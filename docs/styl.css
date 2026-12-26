@@ -1,0 +1,46 @@
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f8,#10171c);--k:light-dark(#fff,#1a242b);--t:light-dark(#13212b,#e8eef2);--m:light-dark(#566773,#9fb0bb);--l:light-dark(#d8e0e6,#2f3d47);--a:light-dark(#0b4f6c,#7cc7e8);--at:light-dark(#fff,#08202c);--ok:light-dark(#1b6e3c,#86d9a4);--okb:light-dark(#e3f4e9,#1b3827);--w:light-dark(#7a4b00,#ffd28a);--wb:light-dark(#fff0d4,#40300f)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--l)}
+header>*,main{max-width:680px;margin-inline:auto}
+.hlava{display:flex;justify-content:space-between;align-items:center}h1{font-size:26px;margin:0}
+#stav{margin:0 auto 10px;color:var(--m);font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--l);background:var(--k);border-radius:10px;padding:0 14px;cursor:pointer}
+#obnov{width:44px;padding:0;font-size:22px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tabs button{padding:0 6px}.tabs [aria-selected=true],.cipy [aria-pressed=true]{background:var(--a);color:var(--at);border-color:var(--a);font-weight:600}
+main{padding:12px 16px calc(env(safe-area-inset-bottom) + 24px)}
+#pozor{background:var(--wb);color:var(--w);padding:10px 12px;border-radius:10px;margin:0 0 12px}
+details#filtre,.karta{background:var(--k);border:1px solid var(--l);border-radius:14px}
+#filtre{padding:0 14px}#filtre>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;cursor:pointer;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}#suhrn{font-weight:400;color:var(--m);text-align:right}
+.pole{display:block;margin-bottom:14px}.n{display:block;font-size:14px;color:var(--m);margin-bottom:4px}
+.pole input,.pole select{width:100%;height:44px;border:1px solid var(--l);border-radius:10px;background:var(--bg);padding:0 10px}
+.cipy{display:flex;flex-wrap:wrap;gap:8px}.dva{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.prep{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:10px}.prep input{width:22px;height:22px;flex:none}
+#reset,#viac{width:100%;margin-bottom:14px}
+.lista{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0;font-size:14px;color:var(--m)}.lista select{height:40px;border:1px solid var(--l);border-radius:10px;background:var(--k);padding:0 8px}
+.karta{padding:14px;margin-bottom:12px}.vrch{display:flex;justify-content:space-between;gap:12px}
+.karta h2{font-size:19px;margin:0}.cena{text-align:right;font-size:21px;font-weight:700;white-space:nowrap}.cena small{display:block;font-size:13px;font-weight:400;color:var(--m)}
+.tip .cena{color:var(--ok)}.meta{margin:2px 0 10px;color:var(--m);font-size:14px}
+.let{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 0;border-top:1px solid var(--l)}.let b{font-variant-numeric:tabular-nums}.let small{color:var(--m)}.let .c{text-align:right}
+.vystraha{background:var(--wb);color:var(--w);border-radius:8px;padding:6px 10px;font-size:14px;margin:0 0 10px}
+.kup{display:flex;gap:8px;margin-top:8px}.kup a{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:4px 10px;border-radius:10px;background:var(--a);color:var(--at);text-decoration:none;font-weight:600}
+.dalsie summary{min-height:44px;display:flex;align-items:center;color:var(--a);cursor:pointer}.kombi{border-top:2px solid var(--l);padding:10px 0}.kombi .vrch{margin-bottom:6px}
+footer{color:var(--m);font-size:14px;margin-top:20px}footer p{margin:0 0 8px}.nic{text-align:center;padding:32px 12px;color:var(--m)}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.kup .byt{background:none;color:var(--a);border:1px solid var(--a);flex:1}.stlpec{flex-direction:column}#btip{margin:14px 0 0;white-space:pre-line}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0}
+@media(min-width:900px){header>*,main{max-width:1120px}.dva{grid-template-columns:repeat(4,minmax(0,1fr))}#zoznam{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}#zoznam .karta{margin:0}#zoznam .nic{grid-column:1/-1}#viac{margin-top:14px}.stlpec{flex-direction:row}}
+.uzke{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.uzke button{padding:0}
+@media(min-width:900px){#rychle{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:20px}}
+#bletenky .kup{margin:0 0 16px}#bletenky a{background:none;color:var(--a);border:1px solid var(--a)}
+.karta h3{font-size:17px;margin:0}#bform>summary{min-height:32px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--a)}#bform[open]>summary{margin-bottom:10px}
+.spolu{margin:0 0 10px;padding:6px 10px;border-radius:8px;background:var(--okb);color:var(--ok);font-size:14px;font-weight:600}
+.topr{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;margin-top:8px;padding:8px 12px}.topr small{display:block;color:var(--m);font-size:13px}.topr>b{white-space:nowrap;color:var(--ok)}
+.riad{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--l)}.riad b{white-space:nowrap}.sucet{font-size:21px;font-weight:700}.tipy{margin-bottom:12px}.tipy button{font-size:14px;padding:0 10px}
+.hotel{padding:0;overflow:hidden}.hotel>img{display:block;width:100%;height:170px;object-fit:cover}.ht{padding:14px}.hotel.vyb{border:2px solid var(--a)}.hod{margin:0;font-size:14px}.hod b{background:var(--a);color:var(--at);border-radius:6px;padding:2px 6px}.hotel ul{margin:0 0 8px;padding-left:18px;font-size:14px}
+.odk{display:flex;gap:16px;margin:4px 0 0;font-size:14px}.odk a{color:var(--a);padding:6px 0}.dalej{width:100%;margin:8px 0 14px}
+.pam{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--l)}.pam img{width:96px;height:96px;object-fit:cover;border-radius:10px;flex:none}.pam>div{min-width:0;overflow-wrap:anywhere}.pam small{display:block;color:var(--m);font-size:14px}
+#byt .lista{flex-wrap:wrap}#byt .lista button{padding:0 10px}
+@media(min-width:900px){.mriezka{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.mriezka .karta{margin:0}}

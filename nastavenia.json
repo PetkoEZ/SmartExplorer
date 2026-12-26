@@ -1,0 +1,8 @@
+{
+  "letiska": ["BTS", "VIE"],
+  "dni_dopredu": 90,
+  "wizz_verzia": "29.33.0",
+  "upozornit_do_eur": { "den": 50, "vikend": 50, "tyzden": 35 },
+  "ubytovanie": { "miest": 25, "terminov_na_mesto": 3, "hotelov": 20, "naraz": 5, "dane_a_poplatky": 1.17 },
+  "upozornit_pri_zlacneni_o_percent": 15
+}

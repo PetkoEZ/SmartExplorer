@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+/* Hotely (Xotelo/Tripadvisor + OpenStreetMap) a pamiatky (OpenStreetMap + Wikidata) pre každé mesto.
+   node mesta.js [najviac_miest] [diel/spolu] – obnoví mestá staršie ako 14 dní. */
+const fs = require("fs"), path = require("path"), { json, km } = require("./zber.js");
+const MESTA = JSON.parse(fs.readFileSync(path.join(__dirname, "mesta.json"), "utf8")), DIR = path.join(__dirname, "docs/mesta");
+const ANGL = {"Londýn": "London", "Miláno": "Milan", "Rím": "Rome", "Benátky": "Venice", "Paríž": "Paris", "Brusel": "Brussels", "Varšava": "Warsaw", "Atény": "Athens", "Neapol": "Naples", "Turín": "Turin", "Solún": "Thessaloniki", "Pafos": "Paphos", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Kolín nad Rýnom": "Cologne", "Krakov": "Kraków", "Bukurešť": "Bucharest", "Štokholm": "Stockholm", "Berlín": "Berlin", "Katánia": "Catania", "Malaga": "Málaga", "Palma de Mallorca": "Palma de Mallorca", "Bazilej": "Basel", "Priština": "Pristina", "Jerevan": "Yerevan", "Malta": "Valletta", "Kišiňov": "Chișinău"};
+const UA = { "User-Agent": "letenky-mobil/1.0" }, spi = ms => new Promise(r => setTimeout(r, ms));
+const { slug } = require("./docs/jadro.js");
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(hotel|hotels|the|by|ihg|b&b|bb|resort|spa|and)\b/g, "").replace(/[^a-z0-9]+/g, "");
+const MENA = { Q4916: "€", Q25224: "£", Q123213: "PLN", Q131016: "Kč", Q47190: "HUF", Q122922: "SEK", Q132643: "NOK", Q131645: "RON" };
+const druh = t => /hostel|camp/i.test(t) ? "" : /condo|villa|apartment|cottage|limited service|vacation|residence/i.test(t) ? "a" : /breakfast|b&b|guest|inn|lodge|pension/i.test(t) ? "p" : "h";
+
+async function hotely(gid, C, ostrov, osm) {
+  if (!gid) return [];
+  const m = new Map();
+  for (const [sort, offset] of [["best_value", 0], ["popularity", 0], ["distance", 0], ["distance", 100]]) {
+    const r = await json(`https://data.xotelo.com/api/list?location_key=g${gid}&limit=100&offset=${offset}&sort=${sort}`, { headers: UA });
+    for (const h of r.result?.list || []) m.set(h.key, h);
+    await spi(250);
+  }
+  const mapa = osm.map(e => ({ t: e.tags, n: norm(e.tags.name), p: { lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon } })).filter(e => e.p.lat && e.n);
+  return [...m.values()].filter(h => h.geo && h.review_summary && druh(h.accommodation_type)).map(h => {
+    const p = { lat: h.geo.latitude, lon: h.geo.longitude }, d = km(C, p), n = norm(h.name), k = druh(h.accommodation_type);
+    if (d > (ostrov ? 45 : 8) || h.review_summary.rating < 3.7 || h.review_summary.count < (k === "a" ? 3 : 15)) return null;
+    const o = mapa.find(e => km(e.p, p) < 0.25 && n.length > 3 && e.n.length > 3 && (e.n.includes(n) || n.includes(e.n)))?.t || {};
+    const web = o.website || o["contact:website"], hv = parseInt(o.stars, 10);
+    return { k: h.key, n: h.name, d: k, r: h.review_summary.rating, c: h.review_summary.count, y: +p.lat.toFixed(5), x: +p.lon.toFixed(5), f: h.image || undefined,
+      s: hv >= 1 && hv <= 5 ? hv : undefined, w: /^https?:\/\//.test(web || "") ? web : undefined, a: o["addr:street"] ? `${o["addr:street"]} ${o["addr:housenumber"] || ""}`.trim() : undefined,
+      b: (h.merchandising_labels || []).some(l => /breakfast/i.test(l)) || undefined };
+  }).filter(Boolean).sort((a, b) => b.r - a.r || b.c - a.c).slice(0, 220);
+}
+async function pamiatky(C, osm) {
+  const m = new Map();
+  for (const e of osm) { const q = e.tags.wikidata; if (/^Q\d+$/.test(q) && !["hotel", "hostel", "guest_house", "apartment"].includes(e.tags.tourism)) { const s = m.get(q); if (!s || (!s.tags.charge && e.tags.charge) || (!s.tags.fee && e.tags.fee)) m.set(q, e); } }
+  const ids = [...m.keys()].sort((a, b) => !m.get(a).tags.wikipedia - !m.get(b).tags.wikipedia).slice(0, 250), von = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const r = await json("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", ids: ids.slice(i, i + 50).join("|"), props: "labels|descriptions|claims|sitelinks", languages: "sk|cs|en", format: "json" }), { headers: UA });
+    for (const w of Object.values(r.entities || {})) {
+      const e = m.get(w.id), z = Object.keys(w.sitelinks || {}).length, L = x => (w[x]?.sk || w[x]?.cs || w[x]?.en)?.value;
+      const y = e?.lat ?? e?.center?.lat, x = e?.lon ?? e?.center?.lon; if (!e || z < 6 || y == null || !(L("labels") || e.tags.name)) continue;
+      const c = p => (w.claims?.[p] || []).filter(s => s.rank !== "deprecated" && !s.qualifiers?.P582).map(s => s.mainsnak?.datavalue?.value).filter(Boolean);
+      // Vstupné: najprv OpenStreetMap, potom Wikidata; bez údaja nič nevymýšľame.
+      const wd = c("P2555").map(v => [+v.amount, MENA[(v.unit || "").split("/").pop()]]).filter(v => v[1]).sort((a, b) => b[0] - a[0])[0];
+      const t = e.tags, web = c("P856")[0] || t.website || t["contact:website"], sl = w.sitelinks;
+      von.push({ q: w.id, n: L("labels") || t.name, o: L("descriptions"), y: +y.toFixed(5), x: +x.toFixed(5), z, f: c("P18")[0],
+        v: t.fee === "no" ? "zdarma" : t.charge ? t.charge.slice(0, 60) : wd ? (wd[0] === 0 ? "zdarma" : `asi ${String(wd[0]).replace(".", ",")} ${wd[1]}`) : t.fee === "yes" ? "platené" : undefined,
+        h: t.opening_hours && t.opening_hours.length < 90 ? t.opening_hours : undefined, w: /^https?:\/\//.test(web || "") ? web : undefined,
+        i: sl.skwiki ? "https://sk.wikipedia.org/wiki/" + encodeURIComponent(sl.skwiki.title.replace(/ /g, "_")) : sl.enwiki ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(sl.enwiki.title.replace(/ /g, "_")) : undefined });
+    }
+    await spi(1200);
+  }
+  return von.sort((a, b) => b.z - a.z).filter((p, i, A) => A.findIndex(q => q.n === p.n) === i).slice(0, 30);
+}
+/* Overpass dovolí naraz len málo dotazov; počkáme na voľné miesto podľa jeho stavu. */
+async function volno() {
+  for (let i = 0; i < 12; i++) {
+    const t = await fetch("https://overpass-api.de/api/status", { headers: UA, signal: AbortSignal.timeout(10000) }).then(r => r.text()).catch(() => "");
+    if (/slots available now/.test(t)) return;
+    await spi(1000 * Math.min(30, Math.max(3, ...[...t.matchAll(/in (\d+) seconds/g)].map(m => +m[1]).sort((a, b) => a - b).slice(0, 1))));
+  }
+}
+/* Vstupné a hodiny z Wikivoyage; páruje sa len podľa Wikidata ID, nie podľa podobného názvu. */
+function sablony(txt) {
+  const von = {};
+  for (const m of txt.matchAll(/\{\{\s*(?:see|do|listing|buy)\s*\|/gi)) {
+    let i = m.index + 2, h = 1; while (i < txt.length && h) { if (txt.startsWith("{{", i)) { h++; i += 2; } else if (txt.startsWith("}}", i)) { h--; i += 2; } else i++; }
+    const t = txt.slice(m.index, i), pole = n => t.match(new RegExp(`\\|\\s*${n}\\s*=([^|\\n]*)`, "i"))?.[1].replace(/\{\{[^}]*\}\}|<[^>]*>|\[\[|\]\]|'{2,}|\}\}$/g, "").replace(/&nbsp;/g, " ").trim();
+    const q = pole("wikidata"), v = pole("price"), rok = pole("lastedit")?.slice(0, 4); if (/^Q\d+$/.test(q || "") && v && v.length > 1) von[q] ??= { v: v.slice(0, 110), rok };
+  }
+  return von;
+}
+async function vstupne(anglicky) {
+  const api = "https://en.wikivoyage.org/w/api.php?", z = { action: "query", format: "json", prop: "revisions", rvprop: "content", rvslots: "main" }; let t = "";
+  for (const x of [{ titles: anglicky, redirects: 1 }, { generator: "allpages", gapprefix: anglicky + "/", gaplimit: 40 }]) {
+    for (let i = 0, dalej = {}; dalej && i < 4; i++) {
+      const r = await json(api + new URLSearchParams({ ...z, ...x, ...dalej }), { headers: UA }); await spi(1500); dalej = r.continue;
+      for (const s of Object.values(r.query?.pages || {})) t += (s.revisions?.[0]?.slots?.main?.["*"] || "") + "\n";
+    }
+  }
+  return sablony(t);
+}
+async function mesto(nazov, rychlo) {
+  if (!rychlo) await volno();
+  const [gid, lat, lon, ostrov] = MESTA[nazov], a = `(around:${ostrov ? 20000 : 5000},${lat},${lon})`, C = { lat, lon };
+  const q = `[out:json][timeout:50];(nwr["tourism"~"^(hotel|guest_house|apartment)$"]["name"]${a};);out tags center 1500;(nwr["wikidata"]["tourism"~"^(attraction|museum|gallery|viewpoint|zoo|theme_park|aquarium)$"]${a};nwr["wikidata"]["historic"~"^(castle|monument|ruins|archaeological_site|palace|fort|city_gate|church|cathedral|building|tower)$"]${a};nwr["wikidata"]["building"~"^(cathedral|basilica|palace|castle)$"]${a};);out tags center 1500;`;
+  const osm = rychlo ? [] : (await json("https://overpass-api.de/api/interpreter", { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), cas: 60000 })).elements.filter(e => e.tags);
+  const [h, p] = await Promise.all([hotely(gid, C, ostrov, osm.filter(e => e.tags.tourism && e.tags.name)), pamiatky(C, osm)]);
+  const wv = !p.length ? {} : await vstupne(ANGL[nazov] || nazov).catch(e => (console.error(`${nazov}: vstupné – ${e.message}`), {}));
+  for (const x of p) { const w = wv[x.q]; if (!w) continue; const zd = /^free\b[^0-9]*$/i.test(w.v) ? "zdarma" : w.v; if (!x.v || x.v === "platené" || x.v.startsWith("asi")) { x.v = zd; x.r = w.rok || undefined; } }
+  if (!h.length && !p.length) throw new Error("žiadne údaje");
+  const f = path.join(DIR, slug(nazov) + ".js");
+  fs.writeFileSync(f + ".tmp", `(window.MESTO??={})[${JSON.stringify(nazov)}]=${JSON.stringify({ kedy: new Date().toISOString(), uplne: !rychlo, c: C, ostrov: !!ostrov, hotely: h, pamiatky: p })};\n`); fs.renameSync(f + ".tmp", f);
+  return `${nazov}: ${h.length} ubytovaní (${h.filter(x => x.s).length} s hviezdičkami), ${p.length} pamiatok (${p.filter(x => x.v).length} so vstupným)`;
+}
+async function obnov(max = 6, diel = 0, spolu = 1, rychlo = false) {
+  fs.mkdirSync(DIR, { recursive: true });
+  const vek = m => { try { const t = fs.readFileSync(path.join(DIR, slug(m) + ".js"), "utf8"); return /"q":"Q|"uplne":true/.test(t) ? Date.parse(t.match(/"kedy":"([^"]+)"/)[1]) : 1; } catch { return 0; } };
+  const z = Object.keys(MESTA).filter((m, i) => i % spolu === diel && (rychlo ? !vek(m) : Date.now() - vek(m) > 14 * 864e5)).sort((a, b) => vek(a) - vek(b)).slice(0, max); let zle = 0;
+  for (const m of z) { try { console.log(await mesto(m, rychlo)); } catch (e) { console.error(`${m}: ${e.message}`); if (++zle >= 4) break; } await spi(1500); }
+}
+module.exports = { sablony, obnov, slug, MESTA };
+if (require.main === module) { const [d, s] = (process.argv[3] || "0/1").split("/").map(Number); obnov(+process.argv[2] || 6, d, s, process.argv[4] === "rychlo"); }

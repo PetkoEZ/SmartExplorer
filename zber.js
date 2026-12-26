@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+/* Denný zber letov: Ryanair + Wizz Air + (voliteľne) Travelpayouts. Výsledok ukladá do docs/data.js. */
+const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
+const J = require("./docs/jadro.js");
+const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "nastavenia.json"), "utf8"));
+const DATA = path.join(__dirname, "docs/data.js"), STAV = path.join(__dirname, "stav.json");
+const DOMOV = cfg.letiska, FR = "https://services-api.ryanair.com";
+const dnes = new Date().toLocaleDateString("sv", { timeZone: "Europe/Bratislava" });
+const OD = J.plus(dnes, 1), DO = J.plus(dnes, cfg.dni_dopredu);
+const spi = ms => new Promise(r => setTimeout(r, ms));
+
+const MESTA = { STN: "Londýn", LTN: "Londýn", LGW: "Londýn", LHR: "Londýn", LCY: "Londýn", SEN: "Londýn", MXP: "Miláno", BGY: "Miláno", LIN: "Miláno",
+  CIA: "Rím", FCO: "Rím", TSF: "Benátky", VCE: "Benátky", BVA: "Paríž", CDG: "Paríž", ORY: "Paríž", CRL: "Brusel", BRU: "Brusel", WMI: "Varšava", WAW: "Varšava",
+  ATH: "Atény", NAP: "Neapol", TRN: "Turín", SKG: "Solún", PFO: "Pafos", LCA: "Larnaka", SUF: "Lamezia Terme", BRI: "Bari", TPS: "Trapani", TIA: "Tirana",
+  DUB: "Dublin", EIN: "Eindhoven", LIS: "Lisabon", OPO: "Porto", CGN: "Kolín nad Rýnom", KRK: "Krakov", OTP: "Bukurešť", BBU: "Bukurešť", SOF: "Sofia", CPH: "Kodaň",
+  ARN: "Štokholm", NYO: "Štokholm", HEL: "Helsinki", BER: "Berlín", BLQ: "Bologna", CTA: "Katánia", AGP: "Malaga", PMI: "Palma de Mallorca", FAO: "Faro",
+  BSL: "Bazilej", MLH: "Bazilej", KSC: "Košice", SKP: "Skopje", PRN: "Priština", SJJ: "Sarajevo", EVN: "Jerevan", GYD: "Baku", TLV: "Tel Aviv", TGD: "Podgorica",
+  KUT: "Kutaisi", RMO: "Kišiňov", VIE: "Viedeň", VAR: "Varna", BEG: "Belehrad", NCE: "Nice", VNO: "Vilnius", IST: "Istanbul", SAW: "Istanbul", LPA: "Gran Canaria", TFS: "Tenerife", TFN: "Tenerife", EDI: "Edinburgh",
+  FRA: "Frankfurt", HHN: "Frankfurt", MUC: "Mníchov", AMS: "Amsterdam", OSL: "Oslo", TRF: "Oslo", GVA: "Ženeva", ZRH: "Zürich", HAM: "Hamburg", LUX: "Luxemburg", PRG: "Praha", CFU: "Korfu" };
+const TZ = { AL: "Europe/Tirane", AM: "Asia/Yerevan", AZ: "Asia/Baku", BA: "Europe/Sarajevo", XK: "Europe/Belgrade", RS: "Europe/Belgrade", ME: "Europe/Podgorica", MK: "Europe/Skopje",
+  GE: "Asia/Tbilisi", IL: "Asia/Jerusalem", EG: "Africa/Cairo", MA: "Africa/Casablanca", MD: "Europe/Chisinau", GB: "Europe/London", IE: "Europe/Dublin", PT: "Europe/Lisbon", GR: "Europe/Athens",
+  CY: "Asia/Nicosia", BG: "Europe/Sofia", RO: "Europe/Bucharest", TR: "Europe/Istanbul", FI: "Europe/Helsinki", LT: "Europe/Vilnius", LV: "Europe/Riga", EE: "Europe/Tallinn", IS: "Atlantic/Reykjavik",
+  AE: "Asia/Dubai", SA: "Asia/Riyadh", JO: "Asia/Amman", KW: "Asia/Kuwait", UZ: "Asia/Tashkent", KZ: "Asia/Almaty", MV: "Indian/Maldives" };
+
+const brzda = {};
+class Http extends Error {}
+async function json(url, opt = {}, typ = "json") {
+  for (let i = 0; ; i++) {
+    // Keď nás server opakovane brzdí, prestaneme sa ho v tejto kontrole pýtať.
+    if (brzda[new URL(url).host] >= 6) throw new Error(`server nás dočasne brzdí (${new URL(url).host})`);
+    try {
+      const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(opt.cas || 20000) });
+      if (!r.ok) { const e = new Http(`HTTP ${r.status} (${new URL(url).host})`); e.stav = r.status; e.cakaj = Math.min(60, +r.headers?.get("retry-after") || 0); throw e; }
+      return await r[typ]();
+    } catch (e) {
+      // Odmietnutie (401/403) neopakujeme ani neobchádzame.
+      if (e.stav === 429 || e.stav === 503) { const h = new URL(url).host; if ((brzda[h] = (brzda[h] || 0) + 1) >= 6) throw e; }
+      if (i >= 2 || [400, 401, 403, 404].includes(e.stav)) throw e;
+      await spi(1000 * Math.max(e.cakaj || 0, 2 ** i));
+    }
+  }
+}
+/* Spustí úlohy, zlyhané skúsi ešte raz po prestávke a vráti aj zoznam tých, čo nevyšli. */
+async function vsetky(ulohy, naraz, fn, prestavka = 5000) {
+  const vysl = []; let posledna = "";
+  const kolo = async zoznam => {
+    const zle = []; let i = 0;
+    await Promise.all(Array.from({ length: naraz }, async () => {
+      while (i < zoznam.length) { const u = zoznam[i++]; try { vysl.push(...await fn(u)); } catch (e) { zle.push(u); posledna = e.message; } }
+    }));
+    return zle;
+  };
+  let zle = await kolo(ulohy);
+  if (zle.length && zle.length <= ulohy.length * 0.5) { await spi(prestavka); zle = await kolo(zle); }
+  if (!ulohy.length || zle.length > ulohy.length * 0.2) throw new Error(`zlyhalo ${zle.length} z ${ulohy.length} požiadaviek (${posledna})`);
+  return { vysl, zle, chyby: zle.length, posledna };
+}
+const vRozsahu = l => l.o.slice(0, 10) >= OD && l.o.slice(0, 10) <= DO;
+const cas = s => s.slice(0, 16);
+
+function posun(tz, utc) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+    .formatToParts(utc).map(x => [x.type, +x.value]));
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(utc / 6e4) * 6e4;
+}
+function km(a, b) {
+  const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+}
+/* Prílet z miestneho odletu a trvania v minútach, vrátane časových pásiem. */
+function prilet(odlet, minut, a, b) {
+  const lok = Date.parse(odlet + "Z"), utc = lok - posun(a.tz, lok - posun(a.tz, lok)), p = utc + minut * 6e4;
+  return new Date(p + posun(b.tz, p)).toISOString().slice(0, 16);
+}
+
+async function ryanair(letiska) {
+  for (const a of await json(`${FR}/views/locate/5/airports/en/active`))
+    letiska[a.code] = { n: a.name, tz: a.timeZone, lat: a.coordinates.latitude, lon: a.coordinates.longitude, kraj: a.country.code.toUpperCase() };
+  const mesiace = []; for (let m = OD.slice(0, 7); m <= DO.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) mesiace.push(m);
+  const u = [];
+  for (const d of DOMOV) {
+    for (const r of await json(`${FR}/views/locate/searchWidget/routes/en/airport/${d}`))
+      for (const m of mesiace) for (const [z, k] of [[d, r.arrivalAirport.code], [r.arrivalAirport.code, d]]) u.push({ z, k, m });
+    // Kalendár dáva na deň len najlacnejší let; tu doplníme dvojice ráno tam – večer späť.
+    for (let x = OD; x <= DO; x = J.plus(x, 1)) u.push({ d, x });
+  }
+  const jeden = (a, z, k, c) => ({ a: "FR", z, k, o: cas(a.departureDate), p: cas(a.arrivalDate), c: a.price.value });
+  return vsetky(u, 4, async q => {
+    if (q.x) {
+      const p = new URLSearchParams({ departureAirportIataCode: q.d, currency: "EUR", market: "sk-sk", adultPaxCount: 1, durationFrom: 0, durationTo: 0,
+        outboundDepartureDateFrom: q.x, outboundDepartureDateTo: q.x, inboundDepartureDateFrom: q.x, inboundDepartureDateTo: q.x,
+        outboundDepartureTimeFrom: "00:00", outboundDepartureTimeTo: "12:00", inboundDepartureTimeFrom: "15:00", inboundDepartureTimeTo: "23:59" });
+      return (await json(`${FR}/farfnd/v4/roundTripFares?${p}`)).fares.flatMap(f => [f.outbound, f.inbound].filter(l => l.price.currencyCode === "EUR")
+        .map(l => jeden(l, l.departureAirport.iataCode, l.arrivalAirport.iataCode)));
+    }
+    const r = await json(`${FR}/farfnd/v4/oneWayFares/${q.z}/${q.k}/cheapestPerDay?outboundMonthOfDate=${q.m}-01&currency=EUR`);
+    return r.outbound.fares.filter(f => f.price && f.price.currencyCode === "EUR" && !f.soldOut && !f.unavailable).map(f => jeden(f, q.z, q.k));
+  });
+}
+
+async function wizz(letiska, znameTrvania) {
+  // Verzia je v nastavenia.json; úvodná stránka Wizz Airu má kontrolu proti robotom, preto ju nečítame.
+  const API = `https://be.wizzair.com/${cfg.wizz_verzia}/Api`, mapa = await json(`${API}/asset/map?languageCode=en-gb`)
+    .catch(e => { throw new Error(`${e.message}, možno treba novú wizz_verzia v nastavenia.json`); });
+  const kurzy = (await json("https://open.er-api.com/v6/latest/EUR")).rates;
+  const maci = new Set(mapa.cities.map(c => c.mac).filter(m => m && !mapa.cities.some(c => c.iata === m && c.mac === m)));
+  for (const c of mapa.cities) if (!letiska[c.iata])
+    letiska[c.iata] = { n: c.shortName, lat: c.latitude, lon: c.longitude, kraj: c.countryCode, tz: TZ[c.countryCode] || "Europe/Vienna" };
+  const u = [];
+  for (const d of DOMOV) for (const s of mapa.cities.find(c => c.iata === d)?.connections || []) {
+    if (maci.has(s.iata) || ["LON", "ROM", "MIL", "PAR"].includes(s.iata)) continue;
+    for (let a = OD; a <= DO; a = J.plus(a, 31)) u.push({ d, k: s.iata, a, b: J.plus(a, 30) < DO ? J.plus(a, 30) : DO });
+  }
+  return vsetky(u, 1, async q => {
+    let r;
+    try {
+      r = await json(`${API}/search/timetable`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        flightList: [[q.d, q.k], [q.k, q.d]].map(([z, k]) => ({ departureStation: z, arrivalStation: k, from: q.a, to: q.b })), priceType: "regular", adultCount: 1, childCount: 0, infantCount: 0 }) });
+    } catch (e) { if (e.stav === 400 || e.stav === 404) return []; throw e; } // trasa sa v tomto období nelieta
+    await spi(600);
+    return [...r.outboundFlights || [], ...r.returnFlights || []].filter(f => f.priceType === "price" && f.price?.amount > 0 && kurzy[f.price.currencyCode]).flatMap(f => {
+      const z = f.departureStation, k = f.arrivalStation, A = letiska[z], B = letiska[k];
+      if (!A || !B) return [];
+      const min = znameTrvania[z + k] || Math.round((km(A, B) / 760 * 60 + 35) / 5) * 5;
+      return f.departureDates.map(o => ({ a: "W6", z, k, o: cas(o), p: prilet(cas(o), min, A, B), c: Math.round(f.price.amount / kurzy[f.price.currencyCode] * 100) / 100, e: 1 }));
+    });
+  });
+}
+
+/* Ďalšie aerolínie: ceny, ktoré za posledné dni našli iní cestujúci. Treba bezplatný kľúč TRAVELPAYOUTS_TOKEN. */
+async function travelpayouts(letiska) {
+  const u = []; for (const d of DOMOV) for (let m = OD.slice(0, 7); m <= DO.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) u.push({ d, m });
+  const pytaj = (z, k, m) => json(`https://api.travelpayouts.com/aviasales/v3/prices_for_dates?${new URLSearchParams({ origin: z, ...(k && { destination: k }), departure_at: m, one_way: true, direct: true, currency: "eur", sorting: "price", limit: 1000 })}`,
+    { headers: { "X-Access-Token": process.env.TRAVELPAYOUTS_TOKEN } });
+  const preved = r => (r.data || []).filter(f => f.transfers === 0 && !["FR", "W6", "RK", "W4", "W9"].includes(f.airline)).flatMap(f => {
+    const z = f.origin_airport, k = f.destination_airport, A = letiska[z], B = letiska[k], min = f.duration_to || f.duration;
+    return A && B && min ? [{ a: f.airline, z, k, o: cas(f.departure_at), p: prilet(cas(f.departure_at), min, A, B), c: f.price }] : [];
+  });
+  const tam = await vsetky(u, 2, async q => preved(await pytaj(q.d, null, q.m)));
+  const trasy = [...new Set(tam.vysl.map(l => l.k + "|" + l.z + "|" + l.o.slice(0, 7)))].map(x => x.split("|"));
+  const spat = trasy.length ? await vsetky(trasy, 2, async ([z, k, m]) => preved(await pytaj(z, k, m))) : { vysl: [], zle: [], chyby: 0 };
+  return { vysl: [...tam.vysl, ...spat.vysl], zle: [], chyby: tam.chyby + spat.chyby };
+}
+
+function nacitajStare() {
+  try { return JSON.parse(fs.readFileSync(DATA, "utf8").replace(/^window\.DATA=/, "").replace(/;\s*$/, "")); } catch { return null; }
+}
+const rozbal = d => d.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e }));
+function uloz(f, t) { fs.writeFileSync(f + ".tmp", t); fs.renameSync(f + ".tmp", f); }
+
+/* Vyberie nové tipy: lacné a ešte neohlásené, alebo citeľne zlacnené. */
+function tipy(data, stav, cfg) {
+  const nove = [];
+  for (const typ of ["den", "vikend", "tyzden"]) if (cfg.upozornit_do_eur[typ]) for (const g of J.zoskup(J.kombinuj(data, { typ }))) {
+    const x = g[0], k = typ + "|" + J.kluc(x);
+    if (x.cena > cfg.upozornit_do_eur[typ]) continue;
+    if (stav[k] == null || x.cena <= stav[k] * (1 - cfg.upozornit_pri_zlacneni_o_percent / 100)) { stav[k] = x.cena; nove.push({ ...x, typ }); }
+  }
+  for (const k of Object.keys(stav)) if (k.split("|")[3] < OD) delete stav[k];
+  return nove.sort((a, b) => a.cena - b.cena);
+}
+async function upozorni(nadpis, text) {
+  if (process.argv.includes("--ticho")) return;
+  if (process.env.NTFY_TEMA) await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, title: nadpis, message: text, tags: ["airplane"] }), signal: AbortSignal.timeout(15000) })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }).catch(e => console.error("ntfy:", e.message));
+  if (process.env.DISPLAY) try { execFileSync("notify-send", ["-a", "Letenky", "-i", "airplane-mode", nadpis, text], { timeout: 10000 }); } catch {}
+}
+
+async function main() {
+  const stare = nacitajStare(), letiska = {}, zdroje = [], teraz = new Date().toISOString(); let lety = [];
+  const pridaj = async (id, nazov, kody, fn) => {
+    try {
+      const { vysl, chyby, zle, posledna } = await fn(), ok = vysl.filter(vRozsahu);
+      if (!ok.length) throw new Error("žiadne lety");
+      const s = stare?.zdroje.find(z => z.id === id);
+      if (chyby && s?.kedy && s.stav === "ok" && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5) {
+        const chyba = l => zle.some(u => { const x = l.o.slice(0, 10);
+          return u.a ? x >= u.a && x <= u.b && [l.z, l.k].includes(u.d) && [l.z, l.k].includes(u.k) : u.m && u.z === l.z && u.k === l.k && x.startsWith(u.m); });
+        const dopln = rozbal(stare).filter(l => vRozsahu(l) && kody?.includes(l.a) && chyba(l) && letiska[l.z] && letiska[l.k]);
+        ok.push(...dopln); console.log(`${nazov}: ${dopln.length} letov doplnených z predošlej kontroly (${posledna})`);
+      }
+      lety.push(...ok); zdroje.push({ id, nazov, stav: chyby ? "ciastocne" : "ok", chyby, kedy: teraz, letov: ok.length });
+      console.log(`${nazov}: ${ok.length} letov, ${chyby} chýb`);
+    } catch (e) {
+      const s = stare?.zdroje.find(z => z.id === id), cerstve = s?.kedy && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5;
+      const zal = cerstve ? rozbal(stare).filter(l => vRozsahu(l) && (kody ? kody.includes(l.a) : !["FR", "W6"].includes(l.a))) : [];
+      if (zal.length) for (const [k, v] of Object.entries(stare.letiska)) letiska[k] ??= v;
+      lety.push(...zal); zdroje.push({ id, nazov, stav: "chyba", kedy: s?.kedy || null, letov: zal.length });
+      console.error(`${nazov}: zlyhalo – ${e.message}; použitých ${zal.length} starších letov`);
+    }
+  };
+  await pridaj("FR", "Ryanair", ["FR"], () => ryanair(letiska));
+  const trv = {};
+  for (const l of lety) if (letiska[l.z]?.tz && letiska[l.k]?.tz) {
+    const a = Date.parse(l.o + "Z"), b = Date.parse(l.p + "Z");
+    trv[l.z + l.k] ??= Math.round((b - posun(letiska[l.k].tz, b) - a + posun(letiska[l.z].tz, a)) / 6e4);
+  }
+  await pridaj("W6", "Wizz Air", ["W6"], () => wizz(letiska, trv));
+  if (process.env.TRAVELPAYOUTS_TOKEN) await pridaj("TP", "Ďalšie aerolínie", null, () => travelpayouts(letiska));
+  if (!lety.length) { await upozorni("Kontrola leteniek zlyhala", "Zostáva posledný prehľad."); process.exit(1); }
+
+  const uniq = new Map();
+  for (const l of lety) { const k = [l.a, l.z, l.k, l.o].join(); if (!uniq.has(k) || uniq.get(k).c > l.c) uniq.set(k, l); }
+  lety = [...uniq.values()].sort((a, b) => (a.o < b.o ? -1 : a.o > b.o ? 1 : 0));
+  const pouzite = new Set(lety.flatMap(l => [l.z, l.k]));
+  const L = Object.fromEntries([...pouzite].map(k => [k, { n: letiska[k]?.n || k, m: MESTA[k] || letiska[k]?.m || letiska[k]?.n || k, kraj: letiska[k]?.kraj }]));
+  const data = { kedy: teraz, domov: DOMOV, limit: cfg.upozornit_do_eur, zdroje, letiska: L, lety };
+  const prvy = !fs.existsSync(STAV), stav = prvy ? {} : JSON.parse(fs.readFileSync(STAV, "utf8")), znamyTyp = new Set(Object.keys(stav).map(k => k.split("|")[0])),
+    nove = tipy(data, stav, cfg).filter(x => znamyTyp.has(x.typ)); // nový druh výletov prvýkrát neohlasujeme
+  uloz(DATA, "window.DATA=" + JSON.stringify({ ...data, lety: lety.map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e || 0]) }) + ";\n");
+  uloz(STAV, JSON.stringify(stav, null, 0));
+  console.log(`Spolu ${lety.length} letov, ${nove.length} nových tipov.`);
+  const zle = zdroje.filter(z => z.stav === "chyba");
+  if (zle.length) await upozorni("Letenky: výpadok zdroja", zle.map(z => z.nazov).join(", ") + " – ceny nemusia byť aktuálne.");
+  if (nove.length && !prvy) await upozorni(`Letenky: ${nove.length} nových tipov`, nove.slice(0, 5)
+    .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
+}
+module.exports = { tipy, prilet, km, json, vsetky };
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
