@@ -138,11 +138,16 @@ async function wizz(letiska, znameTrvania, casy) {
 }
 
 /* Ďalšie aerolínie: ceny, ktoré za posledné dni našli iní cestujúci. Treba bezplatný kľúč TRAVELPAYOUTS_TOKEN. */
+/* Doplní letiská, na ktoré Ryanair ani Wizz Air nelietajú. */
+function doplnLetiska(letiska, zoznam) {
+  for (const l of zoznam) if (l.iata_type === "airport" && l.coordinates && l.time_zone) { const s = letiska[l.code]; if (!s) letiska[l.code] = { n: l.name_translations?.en?.replace(/ (International )?Airport$/, "") || l.code, lat: l.coordinates.lat, lon: l.coordinates.lon, kraj: l.country_code, tz: l.time_zone }; else { s.lat ??= l.coordinates.lat; s.lon ??= l.coordinates.lon; s.tz ??= l.time_zone; } }
+}
 async function travelpayouts(letiska) {
+  doplnLetiska(letiska, await json("https://api.travelpayouts.com/data/en/airports.json"));
   const u = []; for (const d of DOMOV) for (let m = OD.slice(0, 7); m <= DO.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) u.push({ d, m });
   const pytaj = (z, k, m) => json(`https://api.travelpayouts.com/aviasales/v3/prices_for_dates?${new URLSearchParams({ origin: z, ...(k && { destination: k }), departure_at: m, one_way: true, direct: true, currency: "eur", sorting: "price", limit: 1000 })}`,
     { headers: { "X-Access-Token": process.env.TRAVELPAYOUTS_TOKEN } });
-  const preved = r => (r.data || []).filter(f => f.transfers === 0 && !["FR", "W6", "RK", "W4", "W9"].includes(f.airline)).flatMap(f => {
+  const preved = r => (r.data || []).filter(f => f.transfers === 0 && f.price > 0 && cfg.dalsie_aerolinie.includes(f.airline)).flatMap(f => {
     const z = f.origin_airport, k = f.destination_airport, A = letiska[z], B = letiska[k], min = f.duration_to || f.duration;
     return A && B && min ? [{ a: f.airline, z, k, o: cas(f.departure_at), p: prilet(cas(f.departure_at), min, A, B), c: f.price }] : [];
   });
@@ -186,13 +191,16 @@ function historia(lety, dnes) {
 }
 /* Raz denne stačí: čo už dnes stiahol počítač, GitHub neopakuje a naopak. Neúspešný Ryanair sa skúsi znova. */
 const denSK = t => new Date(t).toLocaleDateString("sv", { timeZone: "Europe/Bratislava" });
-const dnesHotovo = (d, teraz) => !!d?.kedy && denSK(d.kedy) === denSK(teraz) && d.zdroje.some(z => z.id === "FR" && z.stav !== "chyba");
+const zdrojDnes = (d, id, teraz) => !!d?.zdroje.some(z => z.id === id && z.stav !== "chyba" && z.kedy && denSK(z.kedy) === denSK(teraz));
+const dnesHotovo = (d, teraz, kluc = !!process.env.TRAVELPAYOUTS_TOKEN) => !!d?.kedy && denSK(d.kedy) === denSK(teraz) && zdrojDnes(d, "FR", teraz) && (!kluc || zdrojDnes(d, "TP", teraz));
 async function main() {
   if (!process.argv.includes("--znova") && dnesHotovo(nacitajStare(), Date.now())) return console.log("Lety sú dnes už skontrolované.");
   const stare = nacitajStare(), letiska = {}, zdroje = [], teraz = new Date().toISOString(); let lety = [];
   let casyW = {}; try { casyW = JSON.parse(fs.readFileSync(STAV_W, "utf8")); } catch {}
   const pridaj = async (id, nazov, kody, fn) => {
     try {
+      // Zdroj, ktorý sa dnes už podaril, sa znova nepýtame.
+      if (!process.argv.includes("--znova") && zdrojDnes(stare, id, teraz)) { const l = rozbal(stare).filter(l => vRozsahu(l) && (kody ? kody.includes(l.a) : !["FR", "W6"].includes(l.a))); for (const [k, v] of Object.entries(stare.letiska)) letiska[k] ??= { ...v }; lety.push(...l); zdroje.push(stare.zdroje.find(z => z.id === id)); return console.log(`${nazov}: dnes už skontrolované, ${l.length} letov`); }
       const { vysl, chyby, zle, posledna, trasy, najstarsie } = await fn(), ok = vysl.filter(vRozsahu);
       if (!ok.length) throw new Error("žiadne lety");
       const s = stare?.zdroje.find(z => z.id === id);
@@ -223,7 +231,9 @@ async function main() {
   }
   await pridaj("W6", "Wizz Air", ["W6"], () => wizz(letiska, trv, casyW));
   uloz(STAV_W, JSON.stringify(casyW));
+  const tpStare = stare?.zdroje.find(z => z.id === "TP");
   if (process.env.TRAVELPAYOUTS_TOKEN) await pridaj("TP", "Ďalšie aerolínie", null, () => travelpayouts(letiska));
+  else if (tpStare?.kedy && Date.parse(teraz) - Date.parse(tpStare.kedy) < 3 * 864e5) await pridaj("TP", "Ďalšie aerolínie", null, () => { throw new Error("tu nie je kľúč"); }); // záloha na GitHube nechá ceny z počítača
   if (!lety.length) { await upozorni("Kontrola leteniek zlyhala", "Zostáva posledný prehľad."); process.exit(1); }
 
   const uniq = new Map();
@@ -245,5 +255,5 @@ async function main() {
   if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Letenky: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
 }
-module.exports = { dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
+module.exports = { travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

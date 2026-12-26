@@ -1,6 +1,7 @@
 {
   "letiska": ["BTS", "VIE"],
   "dni_dopredu": 90,
+  "dalsie_aerolinie": ["U2", "EC", "DS", "VY", "HV", "TO", "EW", "PC", "DY", "D8", "V7", "BT", "XQ", "QS", "VF", "I2", "LS", "DE", "4Y", "X3", "GQ", "U5"],
   "wizz_verzia": "29.33.0",
   "upozornit_do_eur": { "den": 50, "vikend": 50, "tyzden": 35 },
   "upozornit_spolu": { "osob": 2, "den_do_eur": 150, "viac_do_eur": 180, "hodnotenie_od": 4 },

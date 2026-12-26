@@ -197,6 +197,13 @@
     for (const d of PL || []) for (const b of d.body) pr(b.obed ? "obed" : "miesto", `${d.d}T${cas(b.od)}`, x.t.k, { b });
     pr("odchod", min(x.s.o, -180), x.s.z, { z: x.s.z }); pr("let", x.s.o, x.s.z, { l: x.s }); pr("doma", x.s.p, x.s.k, {}); return K.sort((a, b) => a.u - b.u);
   }
+  /* Denník: uskutočnené výlety po rokoch. ulo = uložené výlety, roz = výdavky, mesta = ručne pridané navštívené mestá. */
+  function dennik(ulo, roz, mesta, kraj, dnes) {
+    const v = ulo.filter(u => u.kup && u.s.o.slice(0, 10) < dnes).map(u => ({ u, m: u.m, rok: u.t.o.slice(0, 4), dni: u.noci + 1, stal: Math.max((roz[u.id]?.v || []).reduce((a, y) => a + y.c, 0), u.kup.c) })).sort((a, b) => (a.u.t.o < b.u.t.o ? 1 : -1));
+    const vsetky = [...new Set([...v.map(y => y.m), ...mesta])], sum = l => ({ vyletov: l.length, dni: l.reduce((a, y) => a + y.dni, 0), stalo: Math.round(l.reduce((a, y) => a + y.stal, 0)) });
+    return { vylety: v, mesta: vsetky, krajiny: [...new Set(vsetky.map(kraj).filter(Boolean))], spolu: sum(v), roky: [...new Set(v.map(y => y.rok))].map(r => ({ rok: r, ...sum(v.filter(y => y.rok === r)) })) };
+  }
+  const kupene = k => (Array.isArray(k) && k[0] >= 0 && k[0] < 1e5 && /^20\d\d-\d\d-\d\d$/.test(k[1]) ? { c: +k[0], d: k[1], i: /^[0-9a-f]{12}$/.test(k[2]) ? k[2] : "" } : null);
   /* Spoločný účet: m = {kľúč: [čas, hodnota alebo null (zmazané)]}. Novšia zmena vyhráva. */
   function zmeny(m, lok, teraz) { let z = false; for (const [k, v] of Object.entries(lok)) { const s = JSON.stringify(v); if (!m[k] || JSON.stringify(m[k][1]) !== s) { m[k] = [Math.max(teraz, (m[k]?.[0] || 0) + 1), v]; z = true; } } for (const k of Object.keys(m)) if (m[k][1] !== null && !(k in lok)) { m[k] = [Math.max(teraz, m[k][0] + 1), null]; z = true; } return z; }
   function zluc(m, r, teraz) { const z = []; for (const [k, v] of Object.entries(r || {})) { if (typeof k !== "string" || k.length > 200 || !/^[univ]\|/.test(k) || !Array.isArray(v) || !Number.isFinite(v[0]) || v[0] > teraz + 864e5) continue; const a = m[k]; if (!a || v[0] > a[0] || (v[0] === a[0] && JSON.stringify(v[1] ?? null) > JSON.stringify(a[1]))) { if (JSON.stringify(a?.[1]) !== JSON.stringify(v[1] ?? null)) z.push(k); m[k] = [v[0], v[1] ?? null]; } } return z; }
@@ -243,5 +250,5 @@
     for (const y of l) if ((t -= y.s) < 0) return { ...y.k, moznosti: l.length }; return { ...l[l.length - 1].k, moznosti: l.length };
   }
   const navstivene = (g, mesta, rezim) => { const je = y => mesta.includes(y[0].m); return rezim === "skry" ? g.filter(y => !je(y)) : [...g.filter(y => !je(y)), ...g.filter(je)]; };
-  return { suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  return { dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });
