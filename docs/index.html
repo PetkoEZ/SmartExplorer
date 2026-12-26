@@ -11,14 +11,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" href="ikona-192.png">
-<link rel="stylesheet" href="styl.css?v=9">
+<link rel="stylesheet" href="styl.css?v=11">
 </head>
 <body>
 <header>
   <div class="hlava"><h1>Letenky</h1><button id="obnov" aria-label="Obnoviť">↻</button></div>
   <p id="stav" role="status">Načítavam…</p>
   <div class="tabs" role="tablist">
-    <button role="tab" data-typ="den">Jeden deň</button><button role="tab" data-typ="viac">Viac dní</button><button role="tab" data-typ="byt">Ubytovanie</button>
+    <button role="tab" data-typ="den">Jeden deň</button><button role="tab" data-typ="viac">Viac dní</button><button role="tab" data-typ="byt">Ubytovanie</button><button role="tab" data-typ="ulo">Uložené</button>
   </div>
 </header>
 <main>
@@ -41,14 +41,17 @@
     </div>
     <label class="pole"><span class="n">Batožina</span><select id="bat"><option value="0">Len malý batoh (v cene)</option><option value="1">Kufrík do kabíny 10 kg</option><option value="2">Podaná batožina 20 kg</option></select></label>
     <label class="pole" id="batpole"><span class="n">Odhad ceny batožiny (€ na osobu a let)</span><input id="batcena" type="number" inputmode="decimal" min="0"></label>
+    <label class="pole"><span class="n">Ako na letisko (z Bratislavy)</span><select id="auto"><option value="0">Verejnou dopravou</option><option value="1">Autom</option></select></label>
+    <div class="dva" id="dopr"></div>
     <label class="prep"><input id="ine" type="checkbox"><span>Povoliť odlet z Bratislavy a návrat do Viedne (alebo naopak)</span></label>
     <button id="reset" type="button">Zrušiť filtre</button>
   </details>
-  <div class="lista"><span id="pocet"></span><label>Zoradiť <select id="zorad"><option value="cena">podľa ceny letenky</option><option value="spolu">letenky + ubytovanie</option><option value="datum">podľa dátumu</option><option value="hodin">podľa času na mieste</option></select></label></div>
+  <div class="lista"><span id="pocet"></span><label>Zoradiť <select id="zorad"><option value="cena">podľa ceny letenky</option><option value="spolu">podľa skutočnej ceny</option><option value="datum">podľa dátumu</option><option value="hodin">podľa času na mieste</option></select></label></div>
   <div id="top" class="vik"></div>
   <div id="zoznam"></div>
   <button id="viac" hidden>Zobraziť viac</button>
   </div>
+  <section id="ulo" hidden></section>
   <section id="byt" hidden>
     <div id="sumar" class="karta" hidden><p id="btrip" class="meta"></p><div id="bsuma"></div><div id="bletenky"></div></div>
     <details id="bform" class="karta"><summary>Mesto, dátumy a filtre</summary>
@@ -81,7 +84,7 @@
   </section>
   <footer id="pata"></footer>
 </main>
-<script src="jadro.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="jadro.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

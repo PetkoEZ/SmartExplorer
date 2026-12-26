@@ -8,7 +8,7 @@ const vaha = h => (h.r * h.c + 4 * 40) / (h.c + 40);
 
 function vylety(D) {
   const od = J.plus(new Date().toLocaleDateString("sv"), 1), m = new Map();
-  for (const x of J.kombinuj(D, { typ: "viac", od })) { const k = [x.m, x.t.p.slice(0, 10), x.s.o.slice(0, 10)].join("|"); if (!m.has(k) || m.get(k).cena > x.cena) m.set(k, { k, m: x.m, a: x.t.p.slice(0, 10), b: x.s.o.slice(0, 10), noci: x.noci, cena: x.cena }); }
+  for (const x of J.kombinuj(D, { typ: "viac", od })) { const k = [x.m, J.prichod(x), x.s.o.slice(0, 10)].join("|"); if (!m.has(k) || m.get(k).cena > x.cena) m.set(k, { k, m: x.m, a: J.prichod(x), b: x.s.o.slice(0, 10), noci: J.hotelNoci(x), cena: x.cena }); }
   const mesta = new Map();
   for (const v of [...m.values()].sort((a, b) => a.cena - b.cena)) { const l = mesta.get(v.m) || []; if (l.length < cfg.terminov_na_mesto && !l.some(y => y.noci === v.noci)) l.push(v); mesta.set(v.m, l); }
   return [...mesta.values()].slice(0, cfg.miest);

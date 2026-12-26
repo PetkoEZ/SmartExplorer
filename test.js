@@ -19,3 +19,10 @@ t("pri brzdení servera sa prestane pýtať", async () => { const f = global.fet
 t("zlyhaná úloha sa zopakuje", async () => { let n = 0; const r = await Z.vsetky([1, 2, 3], 1, async u => { if (u === 2 && !n++) throw new Error("x"); return [u]; }, 1); a.deepEqual(r.vysl, [1, 3, 2]); a.equal(r.chyby, 0); });
 t("vstupné z Wikivoyage", () => { const s = require("./mesta.js").sablony("x {{see\n| name=A | wikidata=Q1 | price=€15, {{small|x}} | lastedit=2024-05-01}} {{see|name=B|wikidata=Q2|price=}} {{do|name=C|price=€3}}"); a.deepEqual(Object.keys(s), ["Q1"]); a.equal(s.Q1.rok, "2024"); a.match(s.Q1.v, /^€15/); });
 t("odhad pobytu a vzdialenosť", () => { a.equal(J.pobyt(100, 2, 1, 1.17), 234); a.ok(Math.abs(J.km({ lat: 48.1486, lon: 17.1077 }, { y: 48.2082, x: 16.3738 }) - 55) < 1); });
+t("doprava autom aj verejnou dopravou", () => { const x = { noci: 2, t: { z: "BTS", k: "BCN" }, s: { z: "BCN", k: "VIE" } };
+  a.deepEqual(J.doprava(x, 2, { bus: { BTS: 1.5, VIE: 10 } }), { doma: 23, park: 0, ciel: 29.8 });
+  a.deepEqual(J.doprava(x, 2, { auto: 1, park: { BTS: 8 }, palivo: { BTS: "5" }, vlastne: { BCN: 0 } }), { doma: 5, park: 24, ciel: 0 }); });
+t("uložený výlet sa nájde aj po posune času", () => { const l = (z, k, o, c) => ({ a: "FR", z, k, o, p: o, c }), u = { t: l("BTS", "BCN", "2027-02-01T07:00", 20), s: l("BCN", "BTS", "2027-02-03T20:00", 20) };
+  const D = { lety: [l("BTS", "BCN", "2027-02-01T07:30", 15), l("BCN", "BTS", "2027-02-03T20:00", 12.5)] }; const n = J.najdi(D, u); a.equal(n.cena, 27.5); a.equal(n.posun, true); a.equal(J.najdi({ lety: [] }, u), null); });
+t("prílet po polnoci potrebuje hotel od predošlého dňa", () => { const x = p => ({ t: { p }, s: { o: "2027-01-19T20:40" } });
+  a.equal(J.prichod(x("2027-01-18T00:20")), "2027-01-17"); a.equal(J.hotelNoci(x("2027-01-18T00:20")), 2); a.equal(J.prichod(x("2027-01-18T08:20")), "2027-01-18"); a.equal(J.hotelNoci(x("2027-01-18T08:20")), 1); });

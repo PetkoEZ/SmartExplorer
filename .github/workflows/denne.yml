@@ -16,6 +16,7 @@ jobs:
         env:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
           NTFY_TEMA: ${{ secrets.NTFY_TEMA }}
+          APP_URL: https://${{ github.repository_owner }}.github.io/letenky/
       - run: node mesta.js 6 || true
       - run: node ceny.js || true
       - run: |

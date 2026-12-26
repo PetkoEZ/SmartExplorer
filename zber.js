@@ -161,7 +161,7 @@ function tipy(data, stav, cfg) {
 }
 async function upozorni(nadpis, text) {
   if (process.argv.includes("--ticho")) return;
-  if (process.env.NTFY_TEMA) await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, title: nadpis, message: text, tags: ["airplane"] }), signal: AbortSignal.timeout(15000) })
+  if (process.env.NTFY_TEMA) await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, title: nadpis, message: text, tags: ["airplane"], ...(process.env.APP_URL && { click: process.env.APP_URL }) }), signal: AbortSignal.timeout(15000) })
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }).catch(e => console.error("ntfy:", e.message));
   if (process.env.DISPLAY) try { execFileSync("notify-send", ["-a", "Letenky", "-i", "airplane-mode", nadpis, text], { timeout: 10000 }); } catch {}
 }

@@ -92,5 +92,22 @@
     return 12742 * Math.asin(Math.sqrt(Math.sin((y2 - y1) / 2) ** 2 + Math.cos(y1) * Math.cos(y2) * Math.sin(dx / 2) ** 2)); };
   /* Odhad za celý pobyt: cena za noc bez daní × noci × izby × prirážka na dane. */
   const pobyt = (noc, noci, izby, dane) => Math.round(noc * noci * izby * dane);
-  return { kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  /* Doprava z letiska do centra, € na osobu a jednu cestu. o = nájdené na webe 12/2026, ostatné sú hrubý odhad. */
+  const DOCENTRA = { BCN: 7.45, FCO: 14, BGY: 8, MXP: 13, DUB: 9, NAP: 5, ATH: 9, WMI: 8, STN: 16, KSC: 1, CIA: 6, AGP: 2, LTN: 14, LIS: 2, CGN: 4, MAN: 6, TSF: 12, ALC: 4, TFS: 4, MLA: 3, CTA: 4, AGA: 10, BVA: 18, MAD: 5, VLC: 5, BRI: 6, OPO: 3, PMO: 7, SOF: 1, SKP: 4, PMI: 5, BLQ: 13, TIA: 4, EDI: 7, CRL: 18, SKG: 2, LPA: 3, HEL: 5, KRK: 5, PFO: 2, BNX: 10, ARN: 15, EVN: 2, PRN: 3, KUT: 2, OTP: 2, HRG: 8, LCA: 2, FAO: 3, SUF: 5, OSL: 12, FUE: 2, BER: 5, VNO: 1, BSL: 5, RMO: 1, ACE: 2, TPS: 5, SJJ: 3, GYD: 1, EIN: 4, TRN: 8, TZL: 10 };
+  const OVERENE = ["BCN", "FCO", "BGY", "MXP", "DUB", "NAP", "ATH", "WMI", "STN"];
+  /* n = { auto, bus: {BTS, VIE} €/osoba/cesta, park: {..} €/deň, palivo: {..} €/tam aj späť, vlastne: {letisko: €} } */
+  function doprava(x, osob, n) {
+    const cislo = v => Math.max(0, +v || 0), c = k => (n.vlastne?.[k] != null ? cislo(n.vlastne[k]) : DOCENTRA[k] ?? 8);
+    const doma = n.auto ? cislo(n.palivo?.[x.t.z]) : (cislo(n.bus?.[x.t.z]) + cislo(n.bus?.[x.s.k])) * osob;
+    return { doma, park: n.auto ? cislo(n.park?.[x.t.z]) * (x.noci + 1) : 0, ciel: (c(x.t.k) + c(x.s.z)) * osob };
+  }
+  /* Uložený výlet v dnešnej ponuke: rovnaká aerolínia, trasa a deň; čas sa mohol posunúť. */
+  function najdi(D, u) {
+    const f = l => { const m = D.lety.filter(y => y.a === l.a && y.z === l.z && y.k === l.k && y.o.slice(0, 10) === l.o.slice(0, 10)); return m.find(y => y.o === l.o) || (m.length === 1 ? m[0] : null); };
+    const t = f(u.t), s = f(u.s); return t && s ? { t, s, cena: Math.round((t.c + s.c) * 100) / 100, posun: t.o !== u.t.o || s.o !== u.s.o } : null;
+  }
+  /* Prvá hotelová noc: pri prílete po polnoci treba izbu už od predošlého dňa. */
+  const prichod = x => { const d = x.t.p.slice(0, 10); return x.t.p.slice(11) < "05:00" ? plus(d, -1) : d; };
+  const hotelNoci = x => Math.round((Date.parse(x.s.o.slice(0, 10)) - Date.parse(prichod(x))) / 864e5);
+  return { prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });
