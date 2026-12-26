@@ -63,3 +63,4 @@ button.kd{border:1px solid var(--l);color:var(--t)}button.kd.c1{background:light
 @media(min-width:900px){#prek>*{max-width:640px}}
 @media(max-width:480px){.cmp{table-layout:fixed;font-size:13px}.cmp th,.cmp td{min-width:0;padding:8px 4px;hyphens:auto}.cmp thead th{font-size:14px}.cmp thead td{width:23%}}
 #ulo>details.karta{margin-bottom:12px}#ulo>details.karta>summary{font-weight:600;cursor:pointer;min-height:28px}#ulo>details[open]>summary{margin-bottom:12px}
+.roz{margin-top:12px}.roz>summary{font-weight:600;cursor:pointer;min-height:28px}.roz h3{font-size:16px;margin:14px 0 6px}.roz .pole{margin:12px 0 0}.vf .hl{margin-top:14px}.vyd small{display:block;color:var(--m)}

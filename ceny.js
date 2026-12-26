@@ -21,19 +21,32 @@ const cena = (v, h) => json("https://data.xotelo.com/api/rates?" + new URLSearch
   return [{ v, h, b: b?.rate || 0, n: n.rate, kde: n.name }];
 });
 /* Výlety, ktorých skutočná cena (letenky, doprava, ubytovanie) je pod limitom a sú nové alebo aspoň o X % lacnejšie. */
-function vyhodne(D, V, stav, u = CFG.upozornit_spolu, pokles = CFG.upozornit_pri_zlacneni_o_percent, vynechat = []) {
-  const dnes = new Date().toLocaleDateString("sv"), von = [], naj = new Map(), dop = x => { const d = J.doprava(x, u.osob, { bus: u.bus }); return x.cena * u.osob + d.doma + d.ciel; };
-  const skus = (typ, x, suma, h) => { if (D.letiska[x.t.k]?.kraj === "SK" || vynechat.includes(x.m)) return; const k = [typ, J.kluc(x)].join("|"); if (suma <= u[typ + "_do_eur"] && (!naj.has(k) || naj.get(k).suma > suma)) naj.set(k, { typ, x, suma, h }); };
-  for (const x of J.kombinuj(D, { typ: "den", od: J.plus(dnes, 1) })) skus("den", x, dop(x));
-  for (const x of J.kombinuj(D, { typ: "viac", od: J.plus(dnes, 1) })) {
+function moznosti(D, V, u, vynechat = []) {
+  const zajtra = J.plus(new Date().toLocaleDateString("sv"), 1), von = [], dop = x => { const d = J.doprava(x, u.osob, { bus: u.bus }); return x.cena * u.osob + d.doma + d.ciel; };
+  const skus = (typ, x, suma, h) => { if (D.letiska[x.t.k]?.kraj !== "SK" && !vynechat.includes(x.m)) von.push({ typ, x, suma, h }); };
+  for (const x of J.kombinuj(D, { typ: "den", od: zajtra })) skus("den", x, dop(x));
+  for (const x of J.kombinuj(D, { typ: "viac", od: zajtra })) {
     const h = (V[[x.m, J.prichod(x), x.s.o.slice(0, 10)].join("|")] || []).filter(y => y[5] && y[3] >= u.hodnotenie_od).sort((a, b) => a[5] - b[5])[0];
     if (h) skus("viac", x, dop(x) + J.pobyt(h[5], J.hotelNoci(x), Math.ceil(u.osob / 2), cfg.dane_a_poplatky), h);
   }
+  return von;
+}
+function vyhodne(D, V, stav, u = CFG.upozornit_spolu, pokles = CFG.upozornit_pri_zlacneni_o_percent, vynechat = []) {
+  const dnes = new Date().toLocaleDateString("sv"), von = [], naj = new Map();
+  for (const y of moznosti(D, V, u, vynechat)) { const k = [y.typ, J.kluc(y.x)].join("|"); if (y.suma <= u[y.typ + "_do_eur"] && (!naj.has(k) || naj.get(k).suma > y.suma)) naj.set(k, y); }
   for (const [k, y] of naj) if (stav[k] == null || y.suma <= stav[k] * (1 - pokles / 100)) { stav[k] = Math.round(y.suma); von.push(y); }
   for (const k of Object.keys(stav)) if (k.split("|")[3] <= dnes) delete stav[k];
   return von.sort((a, b) => a.suma - b.suma);
 }
-async function oznam(D, V) {
+/* Nedeľný súhrn: najlepší jednodňový a dva viacdňové výlety z rôznych miest (cena, čas na mieste, zľava oproti bežnej cene). */
+function suhrn(D, V, u, vynechat = []) {
+  const B = J.bezne(D), l = moznosti(D, V, u, vynechat).map(y => ({ ...y, pct: J.hodnot(y.x, B)?.pct || 0 })).map(y => ({ ...y, s: (1 + Math.max(0, y.pct) / 50) * Math.sqrt(y.x.hodin) / y.suma })).sort((a, b) => b.s - a.s), von = [];
+  const ber = (typ, n) => { for (const y of l) { if (von.length >= n) return; if ((!typ || y.typ === typ) && !von.some(z => z.x.m === y.x.m)) von.push(y); } };
+  ber("den", 1); ber("viac", 3); ber(null, 3); return von;
+}
+/* Nedeľa, za ktorú treba poslať súhrn, alebo null. Zmeškanú nedeľu dobehne pri ďalšej kontrole. */
+const nedela = (dnes, posledna) => { const n = J.plus(dnes, -J.dow(dnes)); return posledna === n || (!posledna && n !== dnes) ? null : n; };
+async function oznam(D, V, dnes = new Date().toLocaleDateString("sv")) {
   if (!CFG.upozornit_spolu || process.argv.includes("--ticho")) return;
   if (!process.env.NTFY_TEMA) return console.log("Upozornenia: chýba NTFY_TEMA, nič neposielam ani neoznačujem.");
   const { n, nove } = SUK.preber(), stav = SUK.stav(), u = n ? { ...CFG.upozornit_spolu, osob: n.osob, den_do_eur: n.den, viac_do_eur: n.viac, hodnotenie_od: n.hod } : CFG.upozornit_spolu;
@@ -46,6 +59,10 @@ async function oznam(D, V) {
   const tipy = { ...stav.tipy }, v = vyhodne(D, V, tipy, u, undefined, n?.navstivene), m = new Set(), t = v.filter(y => !m.has(y.typ + y.x.m) && m.add(y.typ + y.x.m)).slice(0, 5);
   if (!t.length || await upozorni(`Výhodné výlety pre ${u.osob}: ${t[0].x.m} asi ${Math.round(t[0].suma)} €`, t.map(y => `${y.x.m}, ${kedy(y.x)}: asi ${Math.round(y.suma)} € spolu${y.h ? ` (hotel ${y.h[1]}, ${y.h[3]}/5)` : " (jeden deň)"}`).join("\n") + dalsie(v.length - t.length), "#v=" + J.zabal(t[0].x, u.osob, t[0].h?.[0]))) { stav.tipy = tipy; SUK.ulozStav(stav); }
   else console.log("Upozornenia: správu sa nepodarilo odoslať, skúsim znova nabudúce.");
+  const ned = n?.suhrn === false ? null : nedela(dnes, stav.suhrn);
+  if (ned) { const w = suhrn(D, V, u, n?.navstivene);
+    if (w.length && await upozorni(`Nedeľný súhrn: ${w.map(y => y.x.m).join(", ")}`, w.map((y, i) => `${i + 1}. ${y.x.m}, ${kedy(y.x)}: asi ${Math.round(y.suma)} € pre ${u.osob}${y.h ? ` aj s hotelom ${y.h[1]}` : ", jeden deň"}, ${Math.floor(y.x.hodin)} h na mieste${y.pct >= 10 ? `, letenky o ${y.pct} % pod bežnou cenou` : ""}`).join("\n"), "#v=" + J.zabal(w[0].x, u.osob, w[0].h?.[0]), w.map(y => [y.x.m, "#v=" + J.zabal(y.x, u.osob, y.h?.[0])]))) { stav.suhrn = ned; SUK.ulozStav(stav); }
+    console.log(`Nedeľný súhrn: ${w.map(y => `${y.x.m} ${Math.round(y.suma)} €`).join(", ")}`); }
   console.log(`Upozornenia: ${v.length} výhodných výletov, v správe ${t.length}`);
 }
 async function main() {
@@ -61,6 +78,6 @@ async function main() {
   console.log(`Ubytovanie: ${Object.keys(V).length} termínov v ${z.length} mestách, ${r1.vysl.length + r2.vysl.length} cien, ${r1.chyby + r2.chyby} chýb`);
   await oznam(D, V);
 }
-module.exports = { vyhodne, oznam };
+module.exports = { vyhodne, oznam, suhrn, nedela };
 if (require.main === module && process.argv.includes("--len-oznam")) { const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e })); oznam(D, nacitaj("ceny.js").CENY.v); }
 else if (require.main === module) main().catch(e => { console.error("Ubytovanie: " + e.message); process.exit(1); });

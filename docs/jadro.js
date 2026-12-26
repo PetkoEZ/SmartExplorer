@@ -169,11 +169,20 @@
   function hodnot(x, B) { const a = B.get(x.t.z + x.t.k), b = B.get(x.s.z + x.s.k); return a && b ? { bezna: Math.round(a + b), pct: Math.round((1 - (x.t.c + x.s.c) / (a + b)) * 100) } : null; }
   const zoznamDoOdkazu = v => v.slice(0, 15).map(x => zabal(x, 2)).join(".");
   const zoznamZOdkazu = t => t.split(".").slice(0, 15).map(rozbal).filter(Boolean).map(o => o.x);
+  /* Vstupné dospelého v € z voľného textu: prvá suma s menou. 0 = zdarma, null = neznáme. Iné meny približným kurzom. */
+  const KURZ = [[/^(€|eur)/i, 1], [/^(£|gbp)/i, 1.15], [/^(lei|ron)/i, 0.2], [/^(pln|z[łl])/i, 0.23], [/^sek/i, 0.09], [/^leke?/i, 0.01], [/^лв/i, 0.51]];
+  function cenaVstupu(v) {
+    if (!v || v === "platené") return null; if (/^(zdarma|free)\b/i.test(v)) return 0;
+    const M = "€|eur|£|gbp|lei|ron|pln|z[łl]|sek|leke?|лв", C = "\\d+(?:[.,]\\d{1,2})?", m = v.match(new RegExp(`(${M})\\s?(${C})|(${C})\\s?(${M})`, "i")); if (!m) return null;
+    return Math.round(parseFloat((m[2] || m[3]).replace(",", ".")) * KURZ.find(([q]) => q.test(m[1] || m[4]))[1] * 100) / 100;
+  }
+  /* Vyúčtovanie dvoch ľudí. v = [{c, kto: "ja"|"druha", len}] (len = výdavok len pre platiaceho); dlh > 0: druhá osoba dá mne. */
+  function vyrovnaj(v) { const c = f => v.filter(f).reduce((a, y) => a + Math.round(y.c * 100), 0), ja = c(y => y.kto === "ja" && !y.len), dr = c(y => y.kto !== "ja" && !y.len); return { spolu: c(() => true) / 100, dlh: Math.round((ja - dr) / 2) / 100 }; }
   /* Nastavenie upozornení (súbor alebo odkaz). Cudzí vstup, preto sa kontroluje každé pole. */
   function nastUpoz(o) {
     if (!o || o.typ !== "letenky-upozornenia" || !/^20\d\d-\d\d-\d\dT[\d:.]+Z$/.test(o.kedy) || isNaN(Date.parse(o.kedy))) return null;
     const c = (v, a, b, z) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : z), t = (v, max, n) => (Array.isArray(v) ? v.filter(q => typeof q === "string" && q && q.length <= max).slice(0, n) : []);
-    return { typ: o.typ, kedy: o.kedy, osob: Math.floor(c(o.osob, 1, 9, 2)), den: c(o.den, 0, 5000, 150), viac: c(o.viac, 0, 9000, 180), hod: c(o.hod, 1, 5, 4), pokles: c(o.pokles, 1, 90, 10), navstivene: t(o.navstivene, 40, 200), ulozene: t(o.ulozene, 4000, 20).filter(rozbal) };
+    return { typ: o.typ, kedy: o.kedy, osob: Math.floor(c(o.osob, 1, 9, 2)), den: c(o.den, 0, 5000, 150), viac: c(o.viac, 0, 9000, 180), hod: c(o.hod, 1, 5, 4), pokles: c(o.pokles, 1, 90, 10), suhrn: o.suhrn !== false, navstivene: t(o.navstivene, 40, 200), ulozene: t(o.ulozene, 4000, 20).filter(rozbal) };
   }
   const nastDoOdkazu = n => b64(JSON.stringify(n));
   const nastZOdkazu = t => { try { return t.length > 60000 ? null : nastUpoz(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))))); } catch { return null; } };
@@ -212,5 +221,5 @@
     for (const y of l) if ((t -= y.s) < 0) return { ...y.k, moznosti: l.length }; return { ...l[l.length - 1].k, moznosti: l.length };
   }
   const navstivene = (g, mesta, rezim) => { const je = y => mesta.includes(y[0].m); return rezim === "skry" ? g.filter(y => !je(y)) : [...g.filter(y => !je(y)), ...g.filter(je)]; };
-  return { nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  return { cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });
