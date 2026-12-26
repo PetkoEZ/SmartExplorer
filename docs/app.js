@@ -338,6 +338,7 @@ const zavriPlan = () => { hash(""); S.typ = spat === "plan" ? "viac" : spat; kre
 const spatZPlanu = () => { if (history.state?.plan) history.back(); else zavriPlan(); };
 addEventListener("popstate", () => { if (S.typ === "plan" && !location.hash.startsWith("#v=")) zavriPlan(); });
 function zOdkazu() {
+  const pz = location.hash.match(/^#p=([\w.-]+)$/); if (pz && D) { const ok = pozvanka(pz[1]); hash(""); S.typ = "ulo"; kresli(); if (!ok) { $("pozor").hidden = false; $("pozor").textContent = "Pozvánka je poškodená."; } return; }
   const u = location.hash.match(/^#u=([\w.-]+)$/); if (u && D) { const ok = prijmi(u[1]); hash(""); S.typ = "ulo"; kresli(); if (!ok) { $("pozor").hidden = false; $("pozor").textContent = "Odkaz s výletmi je poškodený."; } return; }
   const nn = location.hash.match(/^#n=([\w-]+)$/); if (nn && D) { PRIJATE = J.nastZOdkazu(nn[1]); hash(""); S.typ = "ulo"; kresli(); if (!PRIJATE) { $("pozor").hidden = false; $("pozor").textContent = "Odkaz s nastavením je poškodený."; } return; }
   const m = location.hash.match(/^#v=([\w-]+)$/); if (!m || !D) return;
@@ -609,7 +610,7 @@ let prvy = true;
 function nacitaj() {
   $("stav").textContent = "Načítavam…";
   const s = document.createElement("script"); s.src = "data.js?t=" + Date.now();
-  s.onload = () => { const d = window.DATA; D = { ...d, lety: d.lety.map(([a, z, k, o, p, c, e, pred]) => ({ a, z, k, o, p, c, e, pred })) }; BEZNE = J.bezne(D); sleduj(); stav(); formular(); navForm(); kresli(); s.remove(); if (S.typ === "byt" && !vylet) $("bform").open = true; zOdkazu(); if (prvy && !location.hash && S.typ !== "plan") { const u = ULO.find(aktivny); if (u) kPlanu({ ...u, cena: u.t.c + u.s.c, ...(J.najdi(D, u) || {}) }, u.hotel); } if (prvy) { ucZMailu(); ucStart(); } prvy = false; document.body.classList.add("hotovo"); };
+  s.onload = () => { const d = window.DATA; D = { ...d, lety: d.lety.map(([a, z, k, o, p, c, e, pred]) => ({ a, z, k, o, p, c, e, pred })) }; BEZNE = J.bezne(D); sleduj(); stav(); formular(); navForm(); kresli(); s.remove(); if (S.typ === "byt" && !vylet) $("bform").open = true; zOdkazu(); if (prvy && !location.hash && S.typ !== "plan") { const u = ULO.find(aktivny); if (u) kPlanu({ ...u, cena: u.t.c + u.s.c, ...(J.najdi(D, u) || {}) }, u.hotel); } if (prvy) ucStart(); prvy = false; document.body.classList.add("hotovo"); };
   s.onerror = () => { s.remove(); if (D) stav(); else $("stav").textContent = "Ceny sa nepodarilo načítať. Ťuknite a skúste znova."; };
   document.head.append(s);
   skript("historia.js", () => { HIST = window.HISTORIA || {}; });

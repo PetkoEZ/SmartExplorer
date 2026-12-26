@@ -2,7 +2,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function ja() { return request.auth.uid; }
-    function overeny() { return request.auth != null && request.auth.token.email_verified == true; }
     function spojenie(x) { return /databases/$(db)/documents/spojenia/$(x); }
     // a pozval b a b to prijal
     function par(a, b) { return exists(spojenie(a)) && get(spojenie(a)).data.b == b && get(spojenie(a)).data.stav == 'ano'; }
@@ -13,16 +12,17 @@ service cloud.firestore {
       allow create, update: if request.auth != null && uid == ja() && request.resource.data.keys().hasOnly(['j']) && request.resource.data.j is string && request.resource.data.j.size() < 700000;
       allow delete: if request.auth != null && uid == ja();
     }
-    // Žiadosť o priateľstvo, id = kto pozýva.
+    // Pozvánka, id = kto pozýva. Prijať ju vie len ten, kto pozná jej tajný kód; platí raz.
     match /spojenia/{id} {
       allow get: if request.auth != null && (id == ja() || resource.data.b == ja());
-      allow list: if overeny() && resource.data.bEmail == request.auth.token.email;
-      allow create: if overeny() && id == ja() && request.resource.data.keys().hasOnly(['aEmail', 'bEmail', 'b', 'stav'])
-        && request.resource.data.aEmail == request.auth.token.email && request.resource.data.bEmail is string && request.resource.data.bEmail.size() < 255
-        && request.resource.data.bEmail != request.auth.token.email && request.resource.data.b == '' && request.resource.data.stav == 'caka';
-      allow update: if overeny() && id != ja() && resource.data.stav == 'caka' && resource.data.bEmail == request.auth.token.email
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['b', 'stav']) && request.resource.data.b == ja() && request.resource.data.stav == 'ano';
-      allow delete: if request.auth != null && (id == ja() || resource.data.b == ja() || (overeny() && resource.data.bEmail == request.auth.token.email));
+      allow list: if request.auth != null && resource.data.b == ja();
+      allow create: if request.auth != null && id == ja() && request.resource.data.keys().hasOnly(['aEmail', 'kod', 'b', 'stav'])
+        && request.resource.data.aEmail == request.auth.token.email && request.resource.data.kod is string && request.resource.data.kod.size() >= 20
+        && request.resource.data.kod.size() < 80 && request.resource.data.b == '' && request.resource.data.stav == 'caka';
+      allow update: if request.auth != null && id != ja() && resource.data.stav == 'caka'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['b', 'bEmail', 'dokaz', 'stav']) && request.resource.data.dokaz == resource.data.kod
+        && request.resource.data.b == ja() && request.resource.data.bEmail == request.auth.token.email && request.resource.data.stav == 'ano';
+      allow delete: if request.auth != null && (id == ja() || resource.data.b == ja());
     }
   }
 }
