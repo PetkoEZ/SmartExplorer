@@ -126,7 +126,7 @@ async function wizz(letiska, znameTrvania, casy) {
       r = await json(`${API}/search/timetable`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         flightList: [[q.d, q.k], [q.k, q.d]].map(([z, k]) => ({ departureStation: z, arrivalStation: k, from: q.a, to: q.b })), priceType: "regular", adultCount: 1, childCount: 0, infantCount: 0 }) });
     } catch (e) { if (e.stav === 400 || e.stav === 404) { casy[q.id] = new Date().toISOString(); return []; } throw e; } // trasa sa v tomto období nelieta
-    casy[q.id] = new Date().toISOString(); await spi(1500);
+    casy[q.id] = new Date().toISOString(); await spi(cfg.wizz_pauza_ms ?? 4000);
     return [...r.outboundFlights || [], ...r.returnFlights || []].filter(f => f.priceType === "price" && f.price?.amount > 0 && kurzy[f.price.currencyCode]).flatMap(f => {
       const z = f.departureStation, k = f.arrivalStation, A = letiska[z], B = letiska[k];
       if (!A || !B) return [];
@@ -184,7 +184,11 @@ function historia(lety, dnes) {
   for (const [k, v] of Object.entries(m)) { v.sort((a, b) => a - b); H[k] = [...(H[k] || []).filter(x => x[0] !== dnes), [dnes, v[0], v[Math.floor(v.length / 2)]]].slice(-60); }
   uloz(f, "window.HISTORIA=" + JSON.stringify(H) + ";\n");
 }
+/* Raz denne stačí: čo už dnes stiahol počítač, GitHub neopakuje a naopak. Neúspešný Ryanair sa skúsi znova. */
+const denSK = t => new Date(t).toLocaleDateString("sv", { timeZone: "Europe/Bratislava" });
+const dnesHotovo = (d, teraz) => !!d?.kedy && denSK(d.kedy) === denSK(teraz) && d.zdroje.some(z => z.id === "FR" && z.stav !== "chyba");
 async function main() {
+  if (!process.argv.includes("--znova") && dnesHotovo(nacitajStare(), Date.now())) return console.log("Lety sú dnes už skontrolované.");
   const stare = nacitajStare(), letiska = {}, zdroje = [], teraz = new Date().toISOString(); let lety = [];
   let casyW = {}; try { casyW = JSON.parse(fs.readFileSync(STAV_W, "utf8")); } catch {}
   const pridaj = async (id, nazov, kody, fn) => {
@@ -241,5 +245,5 @@ async function main() {
   if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Letenky: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
 }
-module.exports = { doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
+module.exports = { dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

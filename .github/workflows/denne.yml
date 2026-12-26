@@ -1,6 +1,7 @@
 name: Denná kontrola leteniek
 on:
-  schedule: [{ cron: "15 5 * * *" }]
+  # Hlavná kontrola beží na počítači o 8:00. Táto je záloha, keď bol počítač dopoludnia vypnutý.
+  schedule: [{ cron: "30 10 * * *" }]
   workflow_dispatch:
   push: { paths: [".github/spusti"] }
 permissions: { contents: write }
@@ -13,12 +14,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node zber.js
+      - id: den
+        run: node -e 'const z=require("./zber.js"),w={};new Function("window",require("fs").readFileSync("docs/data.js","utf8"))(w);const h=z.dnesHotovo(w.DATA,Date.now())&&process.env.GITHUB_EVENT_NAME!=="workflow_dispatch";console.log(h?"dnes uz hotovo":"kontrolujem");require("fs").appendFileSync(process.env.GITHUB_OUTPUT,"treba="+(h?"nie":"ano")+"\n")'
+      - if: steps.den.outputs.treba == 'ano'
+        run: node zber.js --znova
         env:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
-      - run: node mesta.js 6 || true
-      - run: node ceny.js || true
-      - run: |
+      - if: steps.den.outputs.treba == 'ano'
+        run: node mesta.js 6 || true
+      - if: steps.den.outputs.treba == 'ano'
+        run: node ceny.js || true
+      - if: steps.den.outputs.treba == 'ano'
+        run: |
           git config user.name "letenky-bot"
           git config user.email "letenky-bot@users.noreply.github.com"
           git add docs/data.js docs/historia.js docs/ceny.js docs/mesta stav*.json

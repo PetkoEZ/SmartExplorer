@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function ja() { return request.auth.uid; }
+    function overeny() { return request.auth != null && request.auth.token.email_verified == true; }
+    function spojenie(x) { return /databases/$(db)/documents/spojenia/$(x); }
+    // a pozval b a b to prijal
+    function par(a, b) { return exists(spojenie(a)) && get(spojenie(a)).data.b == b && get(spojenie(a)).data.stav == 'ano'; }
+
+    // Výlety a výdavky: píše len majiteľ, číta majiteľ a jeho priateľ.
+    match /ludia/{uid} {
+      allow get: if request.auth != null && (uid == ja() || par(uid, ja()) || par(ja(), uid));
+      allow create, update: if request.auth != null && uid == ja() && request.resource.data.keys().hasOnly(['j']) && request.resource.data.j is string && request.resource.data.j.size() < 700000;
+      allow delete: if request.auth != null && uid == ja();
+    }
+    // Žiadosť o priateľstvo, id = kto pozýva.
+    match /spojenia/{id} {
+      allow get: if request.auth != null && (id == ja() || resource.data.b == ja());
+      allow list: if overeny() && resource.data.bEmail == request.auth.token.email;
+      allow create: if overeny() && id == ja() && request.resource.data.keys().hasOnly(['aEmail', 'bEmail', 'b', 'stav'])
+        && request.resource.data.aEmail == request.auth.token.email && request.resource.data.bEmail is string && request.resource.data.bEmail.size() < 255
+        && request.resource.data.bEmail != request.auth.token.email && request.resource.data.b == '' && request.resource.data.stav == 'caka';
+      allow update: if overeny() && id != ja() && resource.data.stav == 'caka' && resource.data.bEmail == request.auth.token.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['b', 'stav']) && request.resource.data.b == ja() && request.resource.data.stav == 'ano';
+      allow delete: if request.auth != null && (id == ja() || resource.data.b == ja() || (overeny() && resource.data.bEmail == request.auth.token.email));
+    }
+  }
+}
