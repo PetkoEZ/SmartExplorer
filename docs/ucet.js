@@ -8,7 +8,7 @@ const ucHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2,
 const ucUloz = () => { try { UC ? localStorage.setItem("letenky-ucet", JSON.stringify(UC)) : localStorage.removeItem("letenky-ucet"); } catch {} };
 /* Kto platil: "uid" = ten človek, "!uid" = ten druhý. */
 const ucKto = t => (t === UC.uid || (String(t)[0] === "!" && t !== "!" + UC.uid) ? "ja" : "druha");
-const CHYBY = { EMAIL_EXISTS: "Tento e-mail už účet má. Prihláste sa.", INVALID_LOGIN_CREDENTIALS: "Nesprávny e-mail alebo heslo.", INVALID_PASSWORD: "Nesprávny e-mail alebo heslo.", EMAIL_NOT_FOUND: "Nesprávny e-mail alebo heslo.", WEAK_PASSWORD: "Heslo musí mať aspoň 6 znakov.", PASSWORD_DOES_NOT_MEET_REQUIREMENTS: "Heslo je príliš slabé.", INVALID_EMAIL: "Skontrolujte e-mail.", MISSING_PASSWORD: "Zadajte heslo.", TOO_MANY_ATTEMPTS_TRY_LATER: "Priveľa pokusov, skúste neskôr.", USER_DISABLED: "Účet je zablokovaný." };
+const CHYBY = { INVALID_OOB_CODE: "Odkaz už neplatí alebo bol použitý. V appke dajte Poslať znova.", EXPIRED_OOB_CODE: "Odkaz vypršal. V appke dajte Poslať znova.", EMAIL_EXISTS: "Tento e-mail už účet má. Prihláste sa.", INVALID_LOGIN_CREDENTIALS: "Nesprávny e-mail alebo heslo.", INVALID_PASSWORD: "Nesprávny e-mail alebo heslo.", EMAIL_NOT_FOUND: "Nesprávny e-mail alebo heslo.", WEAK_PASSWORD: "Heslo musí mať aspoň 6 znakov.", PASSWORD_DOES_NOT_MEET_REQUIREMENTS: "Heslo je príliš slabé.", INVALID_EMAIL: "Skontrolujte e-mail.", MISSING_PASSWORD: "Zadajte heslo.", TOO_MANY_ATTEMPTS_TRY_LATER: "Priveľa pokusov, skúste neskôr.", USER_DISABLED: "Účet je zablokovaný." };
 async function ucHttp(u, o = {}) { let r; try { r = await fetch(u, { ...o, signal: AbortSignal.timeout(15000) }); } catch { throw Object.assign(new Error("Bez spojenia, skúste neskôr."), { siet: 1 }); } const d = await r.json().catch(() => ({})); if (!r.ok) { const k = String((Array.isArray(d) ? d[0] : d)?.error?.message || "").split(" ")[0]; throw Object.assign(new Error(CHYBY[k] || "Nepodarilo sa, skúste neskôr."), { kod: r.status, k }); } return d; }
 const ucAuth = (c, o) => ucHttp(`${UA}${c}?key=${UK.kluc}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Firebase-Locale": "sk" }, body: JSON.stringify(o) });
 async function ucToken(nanovo) {
@@ -69,6 +69,17 @@ async function ucZmaz() {
   if (UC.pr && (UC.pr.moje || UC.pr.stav === "ano")) await ucDb("/spojenia/" + UC.pr.id, { method: "DELETE" }); await ucDb("/ludia/" + UC.uid, { method: "DELETE" }); await ucAuth("delete", { idToken: d.idToken }); ucForm = { rezim: "novy", email: "", heslo: "", komu: "", zmaz: false }; ucPrec();
 }
 function ucPole(k, typ, t, ac) { const i = el("input", "odkaz"); i.type = typ; i.placeholder = t; i.autocomplete = ac; i.setAttribute("aria-label", t); i.value = ucForm[k]; i.oninput = () => { ucForm[k] = i.value; }; return i; }
+/* Odkaz z e-mailu: potvrdenie adresy alebo nové heslo. Kód sa použije až po ťuknutí, aby ho nespotrebovala kontrola pošty. */
+function ucZMailu() {
+  const q = new URLSearchParams(location.search), kod = q.get("oobCode"), mode = q.get("mode"); if (!kod || !UK.kluc || !["verifyEmail", "resetPassword"].includes(mode)) return false;
+  history.replaceState(null, "", location.pathname); const over = mode === "verifyEmail"; let hotovo = "", chyba = "", heslo = "";
+  const kr = () => panel(over ? "Potvrdenie e-mailu" : "Nové heslo", () => {
+    if (hotovo) return [el("p", "spolu", hotovo), el("p", "meta", "Ak používate appku z plochy telefónu, vráťte sa do nej. Toto okno môžete zavrieť."), tlac("Pokračovať", () => { $("panel").close(); ist("ulo"); }, "hl")];
+    const f = el("form", "ucf"), b = el("button", "hl", over ? "Potvrdiť e-mail" : "Uložiť heslo"), i = el("input", "odkaz"); b.type = "submit"; if (!over) { i.type = "password"; i.placeholder = "Nové heslo (aspoň 6 znakov)"; i.setAttribute("aria-label", "Nové heslo"); i.autocomplete = "new-password"; i.minLength = 6; i.required = true; i.value = heslo; i.oninput = () => { heslo = i.value; }; f.append(i); } f.append(b);
+    f.onsubmit = async e => { e.preventDefault(); b.disabled = true; try { await ucAuth(over ? "update" : "resetPassword", over ? { oobCode: kod } : { oobCode: kod, newPassword: heslo }); hotovo = over ? "Hotovo, e-mail je potvrdený." : "Heslo je zmenené, prihláste sa ním."; if (over && UC) ucSync(); } catch (x) { chyba = x.message; } kr(); };
+    const p = el("p", "chyba", chyba); p.setAttribute("role", "alert"); return [...(over ? [el("p", "", "Ešte jedno ťuknutie a účet je pripravený.")] : []), f, ...(chyba ? [p] : [])];
+  }); kr(); return true;
+}
 let ucOtv = null;
 function ucetKarta() {
   if (!UK.kluc) return null; const k = riadkova("dvaja", UC ? "Účet a priateľ" : "Účet"), w = el("div", "kup"); k.open = ucOtv ?? (!UC || UC.pr?.stav === "caka"); k.ontoggle = () => { if (k.isConnected) ucOtv = k.open; }; const chy = () => { if (ucChyba) { const p = el("p", "chyba", ucChyba); p.setAttribute("role", "alert"); k.append(p); } };
