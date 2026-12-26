@@ -109,5 +109,57 @@
   /* Prvá hotelová noc: pri prílete po polnoci treba izbu už od predošlého dňa. */
   const prichod = x => { const d = x.t.p.slice(0, 10); return x.t.p.slice(11) < "05:00" ? plus(d, -1) : d; };
   const hotelNoci = x => Math.round((Date.parse(x.s.o.slice(0, 10)) - Date.parse(prichod(x))) / 864e5);
-  return { prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  const minuty = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), cas = m => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(Math.round(m) % 60).padStart(2, "0")}`;
+  /* Otváracie hodiny z OpenStreetMap pre daný deň: [[od, do]] v minútach, [] = zatvorené, null = nevieme prečítať. */
+  function otvorene(h, d) {
+    if (!h) return null; if (h.trim() === "24/7") return [[0, 1440]];
+    const T = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"], dnes = dow(d); let von = null;
+    for (const c of h.split(";").map(x => x.trim()).filter(Boolean)) {
+      const m = c.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)*)(off|closed|\d{1,2}:\d\d-\d{1,2}:\d\d(?:\s*,\s*\d{1,2}:\d\d-\d{1,2}:\d\d)*)$/); if (!m) continue;
+      const dni = m[1].match(/(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?/g);
+      if (dni && !dni.some(x => { const [a, b] = x.split("-").map(y => T.indexOf(y)); return a >= 0 && (b == null ? a === dnes : a <= b ? dnes >= a && dnes <= b : dnes >= a || dnes <= b); })) { von ??= []; continue; }
+      von = /off|closed/.test(m[2]) ? [] : m[2].split(",").map(x => { const [a, b] = x.trim().split("-").map(y => minuty(y.padStart(5, "0"))); return [a, b <= a ? b + 1440 : b]; });
+    }
+    return von;
+  }
+  const trvanie = p => { const t = `${p.n} ${p.o || ""}`.toLowerCase();
+    return /múze|muze|musée|muse[ouu]|galér|galler|palác|palace|palazzo|hrad(?![a-zá-ž])|zámok|zámek|castle|castel|tower of|zoo|akvár|aquar/.test(t) ? 90 : /kostol|kostel|katedr|cathedral|bazil|basilic|chrám|church|dóm|kapln|synag|mešit|mosque|kláštor/.test(t) ? 40 : /námest|náměst|square|most\b|bridge|oblúk|arch\b|fontán|fountain|schod|steps|ulica|street|piazza|plaza|socha|statue|brán|gate|pamätník|monument/.test(t) ? 20 : 45; };
+  /* Denný plán: známe miesta majú prednosť, ďalej rozhoduje blízkosť a otváracie hodiny. */
+  function plan(x, zaciatok, pamiatky, vynechat = []) {
+    const zostava = pamiatky.map((p, i) => ({ p, vaha: 1 / (1 + i / 8) })).filter(y => !vynechat.includes(y.p.q || y.p.n)), prvy = x.t.p.slice(0, 10), posledny = x.s.o.slice(0, 10), dni = [];
+    for (let d = prvy; d <= posledny; d = plus(d, 1)) {
+      const pr = minuty(x.t.p.slice(11)); let t = d === prvy ? (pr < 300 ? 600 : Math.max(540, pr + 90)) : 540; const koniec = d === posledny ? Math.min(1140, minuty(x.s.o.slice(11)) - 180) : 1140;
+      const den = { d, od: t, do: koniec, body: [] }; let tu = zaciatok, obed = t > 810;
+      while (den.body.filter(b => b.p).length < 7) {
+        if (!obed && t >= 720) { if (t + 45 > koniec) break; den.body.push({ obed: true, od: t, do: t + 45 }); t += 45; obed = true; }
+        let naj = null;
+        for (const y of zostava) {
+          const k = km(tu, y.p), pesi = k * 1.3 <= 3, cesta = Math.max(3, Math.round(pesi ? k * 1.3 / 0.08 : 15 + k * 3)), tr = trvanie(y.p), o = otvorene(y.p.h, d); let od = t + cesta;
+          if (k > 15) continue;
+          if (o) { const okno = o.find(([a, b]) => Math.max(od, a) + tr <= b); if (!okno) continue; od = Math.max(od, okno[0]); }
+          if (od + tr > koniec || od - t - cesta > 45) continue;
+          const sk = y.vaha / (od - t + 15); if (!naj || sk > naj.sk) naj = { sk, y, od, do: od + tr, cesta, pesi, k, hodiny: !!o };
+        }
+        if (!naj) { if (!obed && t < 720 && zostava.length) { t = 720; continue; } break; }
+        den.body.push({ p: naj.y.p, od: naj.od, do: naj.do, cesta: naj.cesta, pesi: naj.pesi, k: naj.k, hodiny: naj.hodiny }); t = naj.do; tu = naj.y.p; zostava.splice(zostava.indexOf(naj.y), 1);
+      }
+      if (den.body.length && !den.body.some(b => b.p)) den.body = [];
+      dni.push(den);
+    }
+    return dni;
+  }
+  /* Odkaz na výlet. Prijatý odkaz je cudzí vstup, preto sa kontroluje každé pole. */
+  const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const zabal = (x, osob, hotel, vyn = []) => b64(JSON.stringify([1, x.m, [x.t, x.s].map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e ? 1 : 0]), osob, hotel || "", vyn]));
+  function rozbal(t) {
+    try {
+      if (t.length > 4000) return null;
+      const [v, m, L, osob, hotel, vyn] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
+      const let_ = l => { const [a, z, k, o, p, c, e] = l; if (!/^[A-Z0-9]{2}$/.test(a) || ![z, k].every(y => /^[A-Z]{3}$/.test(y)) || ![o, p].every(y => /^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(y) && !isNaN(Date.parse(y))) || !(c >= 0 && c < 5000)) throw 0; return { a, z, k, o, p, c: +c, e: e ? 1 : 0 }; };
+      if (v !== 1 || typeof m !== "string" || m.length > 40 || L.length !== 2) return null;
+      const [t1, s1] = L.map(let_), noci = Math.round((Date.parse(s1.o.slice(0, 10)) - Date.parse(t1.o.slice(0, 10))) / 864e5), hodin = (Date.parse(s1.o + "Z") - Date.parse(t1.p + "Z")) / 36e5; if (noci < 0 || noci > 30 || hodin <= 0) return null;
+      return { x: { m, t: t1, s: s1, noci, hodin, volno: dniVolna(t1.o.slice(0, 10), s1.o.slice(0, 10)), cena: Math.round((t1.c + s1.c) * 100) / 100, ine: t1.z !== s1.k, ineTam: t1.k !== s1.z }, osob: Math.min(9, Math.max(1, Math.floor(osob) || 1)), hotel: /^g\d+-d\d+$/.test(hotel) ? hotel : null, vyn: Array.isArray(vyn) ? vyn.filter(q => typeof q === "string" && q.length < 80).slice(0, 40) : [] };
+    } catch { return null; }
+  }
+  return { minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });

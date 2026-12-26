@@ -159,9 +159,9 @@ function tipy(data, stav, cfg) {
   for (const k of Object.keys(stav)) if (k.split("|")[3] < OD) delete stav[k];
   return nove.sort((a, b) => a.cena - b.cena);
 }
-async function upozorni(nadpis, text) {
+async function upozorni(nadpis, text, odkaz) {
   if (process.argv.includes("--ticho")) return;
-  if (process.env.NTFY_TEMA) await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, title: nadpis, message: text, tags: ["airplane"], ...(process.env.APP_URL && { click: process.env.APP_URL }) }), signal: AbortSignal.timeout(15000) })
+  if (process.env.NTFY_TEMA) await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, title: nadpis, message: text, tags: ["airplane"], ...(process.env.APP_URL && { click: process.env.APP_URL + (odkaz || "") }) }), signal: AbortSignal.timeout(15000) })
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }).catch(e => console.error("ntfy:", e.message));
   if (process.env.DISPLAY) try { execFileSync("notify-send", ["-a", "Letenky", "-i", "airplane-mode", nadpis, text], { timeout: 10000 }); } catch {}
 }
@@ -212,8 +212,8 @@ async function main() {
   console.log(`Spolu ${lety.length} letov, ${nove.length} nových tipov.`);
   const zle = zdroje.filter(z => z.stav === "chyba");
   if (zle.length) await upozorni("Letenky: výpadok zdroja", zle.map(z => z.nazov).join(", ") + " – ceny nemusia byť aktuálne.");
-  if (nove.length && !prvy) await upozorni(`Letenky: ${nove.length} nových tipov`, nove.slice(0, 5)
+  if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Letenky: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
 }
-module.exports = { tipy, prilet, km, json, vsetky };
+module.exports = { upozorni, tipy, prilet, km, json, vsetky };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

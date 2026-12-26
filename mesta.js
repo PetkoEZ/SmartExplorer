@@ -64,7 +64,7 @@ function sablony(txt) {
   const von = {};
   for (const m of txt.matchAll(/\{\{\s*(?:see|do|listing|buy)\s*\|/gi)) {
     let i = m.index + 2, h = 1; while (i < txt.length && h) { if (txt.startsWith("{{", i)) { h++; i += 2; } else if (txt.startsWith("}}", i)) { h--; i += 2; } else i++; }
-    const t = txt.slice(m.index, i), pole = n => t.match(new RegExp(`\\|\\s*${n}\\s*=([^|\\n]*)`, "i"))?.[1].replace(/\{\{[^}]*\}\}|<[^>]*>|\[\[|\]\]|'{2,}|\}\}$/g, "").replace(/&nbsp;/g, " ").trim();
+    const t = txt.slice(m.index, i), pole = n => t.match(new RegExp(`\\|\\s*${n}\\s*=([^|\\n]*)`, "i"))?.[1].replace(/\{\{[^}]*\}\}|<[^>]*>|\[\[|\]\]|'{2,}|\}\}$/g, "").replace(/\[https?:\S+\s*([^\]]*)\]?|\(\s*\)/g, "$1").replace(/&nbsp;/g, " ").trim();
     const q = pole("wikidata"), v = pole("price"), rok = pole("lastedit")?.slice(0, 4); if (/^Q\d+$/.test(q || "") && v && v.length > 1) von[q] ??= { v: v.slice(0, 110), rok };
   }
   return von;

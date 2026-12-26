@@ -2,6 +2,7 @@ name: Denná kontrola leteniek
 on:
   schedule: [{ cron: "15 5 * * *" }]
   workflow_dispatch:
+  push: { paths: [".github/spusti"] }
 permissions: { contents: write }
 concurrency: letenky
 jobs:
@@ -19,9 +20,12 @@ jobs:
           APP_URL: https://${{ github.repository_owner }}.github.io/SmartExplorer/
       - run: node mesta.js 6 || true
       - run: node ceny.js || true
+        env:
+          NTFY_TEMA: ${{ secrets.NTFY_TEMA }}
+          APP_URL: https://${{ github.repository_owner }}.github.io/SmartExplorer/
       - run: |
           git config user.name "letenky-bot"
           git config user.email "letenky-bot@users.noreply.github.com"
-          git add docs/data.js docs/ceny.js docs/mesta stav.json
+          git add docs/data.js docs/ceny.js docs/mesta stav*.json
           git diff --cached --quiet || git commit -m "Ceny $(date -u +%F)"
-          git push
+          git pull --rebase -X theirs && git push
