@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" href="ikona-192.png">
-<link rel="stylesheet" href="styl.css?v=17">
+<link rel="stylesheet" href="styl.css?v=18">
 </head>
 <body>
 <header>
@@ -45,10 +45,13 @@
     <label class="pole"><span class="n">Ako na letisko (z Bratislavy)</span><select id="auto"><option value="0">Verejnou dopravou</option><option value="1">Autom</option></select></label>
     <div class="dva" id="dopr"></div>
     <label class="prep"><input id="ine" type="checkbox"><span>Povoliť odlet z Bratislavy a návrat do Viedne (alebo naopak)</span></label>
+    <div class="pole"><span class="n">Kde sme už boli</span><select id="navpridaj"></select><div class="cipy" id="navst"></div></div>
+    <label class="pole"><span class="n">Navštívené mestá</span><select id="navrezim"><option value="skry">nezobrazovať</option><option value="nizsie">zobraziť až na konci</option></select></label>
     <button id="reset" type="button">Zrušiť filtre</button>
   </details>
   <div class="lista"><span id="pocet"></span><label>Zoradiť <select id="zorad"><option value="cena">podľa ceny letenky</option><option value="spolu">podľa skutočnej ceny</option><option value="datum">podľa dátumu</option><option value="hodin">podľa času na mieste</option></select></label></div>
-  <div class="cipy" id="pohlad"><button type="button" data-p="zoznam">Zoznam</button><button type="button" data-p="kal">Kalendár cien</button></div>
+  <div class="cipy" id="pohlad"><button type="button" data-p="zoznam">Zoznam</button><button type="button" data-p="kal">Kalendár</button><button type="button" data-p="prek">Prekvap nás</button></div>
+  <div id="prek"></div>
   <div id="kal"></div>
   <div id="top" class="vik"></div>
   <div id="zoznam"></div>
@@ -88,7 +91,7 @@
   </section>
   <footer id="pata"></footer>
 </main>
-<script src="jadro.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="jadro.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

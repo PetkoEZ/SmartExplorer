@@ -195,5 +195,14 @@
   const cisloB = t => { const n = parseFloat(String(t).replace(",", ".")); return n >= 1 && n <= 10 ? Math.round(n * 10) / 10 : null; };
   const vyhovuje = (r, b, od) => (b ? b * 10 >= od : r >= ({ 70: 3.7, 80: 4, 90: 4.5 }[od] || 4));
   const kvalita = (r, c, b) => (b ? b / 2 : (r * c + 160) / (c + 40));
-  return { cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  /* Prekvap nás: z výletov v rozpočte vyberie náhodné mesto; výhodnejšie a dlhšie pobyty majú väčšiu šancu.
+     kand = [{x, suma, pct}], nahoda = 0..1, vynechat = mestá, ktoré neponúkať */
+  function prekvap(kand, rozpocet, nahoda, vynechat = []) {
+    const m = new Map(), v = k => (1 + Math.max(0, k.pct || 0) / 50) * Math.sqrt(k.x.hodin);
+    for (const k of kand) if (k.suma != null && k.suma <= rozpocet && !vynechat.includes(k.x.m)) { const y = m.get(k.x.m), s = v(k) / Math.sqrt(k.suma); if (!y || y.s < s) m.set(k.x.m, { k, s }); }
+    const l = [...m.values()]; if (!l.length) return null; let t = nahoda * l.reduce((a, y) => a + y.s, 0);
+    for (const y of l) if ((t -= y.s) < 0) return { ...y.k, moznosti: l.length }; return { ...l[l.length - 1].k, moznosti: l.length };
+  }
+  const navstivene = (g, mesta, rezim) => { const je = y => mesta.includes(y[0].m); return rezim === "skry" ? g.filter(y => !je(y)) : [...g.filter(y => !je(y)), ...g.filter(je)]; };
+  return { prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });
