@@ -95,7 +95,7 @@ async function mesto(nazov, rychlo) {
 async function obnov(max = 6, diel = 0, spolu = 1, rychlo = false) {
   fs.mkdirSync(DIR, { recursive: true });
   const vek = m => { try { const t = fs.readFileSync(path.join(DIR, slug(m) + ".js"), "utf8"); return /"q":"Q|"uplne":true/.test(t) ? Date.parse(t.match(/"kedy":"([^"]+)"/)[1]) : 1; } catch { return 0; } };
-  const z = Object.keys(MESTA).filter((m, i) => i % spolu === diel && (rychlo ? !vek(m) : Date.now() - vek(m) > 14 * 864e5)).sort((a, b) => vek(a) - vek(b)).slice(0, max); let zle = 0;
+  const z = Object.keys(MESTA).filter((m, i) => i % spolu === diel && (rychlo ? !vek(m) : Date.now() - vek(m) > 6.5 * 864e5)).sort((a, b) => vek(a) - vek(b)).slice(0, max); let zle = 0;
   for (const m of z) { try { console.log(await mesto(m, rychlo)); } catch (e) { console.error(`${m}: ${e.message}`); if (++zle >= 4) break; } await spi(1500); }
 }
 module.exports = { sablony, obnov, slug, MESTA };

@@ -1,4 +1,4 @@
-/* Súkromné nastavenie upozornení. Žije len v tomto počítači (~/.config/letenky), do repozitára sa nedostane. */
+/* Súkromné nastavenie upozornení. V repozitári je len zašifrované (zamok.js). */
 const fs = require("fs"), path = require("path"), os = require("os"), { execFileSync } = require("child_process"), J = require("./docs/jadro.js");
 const DIR = () => process.env.LETENKY_DIR || path.join(os.homedir(), ".config/letenky");
 const citaj = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } };

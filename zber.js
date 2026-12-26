@@ -233,7 +233,7 @@ async function main() {
   uloz(STAV_W, JSON.stringify(casyW));
   const tpStare = stare?.zdroje.find(z => z.id === "TP");
   if (process.env.TRAVELPAYOUTS_TOKEN) await pridaj("TP", "Ďalšie aerolínie", null, () => travelpayouts(letiska));
-  else if (tpStare?.kedy && Date.parse(teraz) - Date.parse(tpStare.kedy) < 3 * 864e5) await pridaj("TP", "Ďalšie aerolínie", null, () => { throw new Error("tu nie je kľúč"); }); // záloha na GitHube nechá ceny z počítača
+  else if (tpStare?.kedy && Date.parse(teraz) - Date.parse(tpStare.kedy) < 3 * 864e5) await pridaj("TP", "Ďalšie aerolínie", null, () => { throw new Error("tu nie je kľúč"); }); // bez kľúča ostanú najviac 3 dni staré ceny
   if (!lety.length) { await upozorni("Kontrola leteniek zlyhala", "Zostáva posledný prehľad."); process.exit(1); }
 
   const uniq = new Map();

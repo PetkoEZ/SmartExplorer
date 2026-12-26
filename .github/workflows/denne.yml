@@ -1,7 +1,7 @@
 name: Denná kontrola leteniek
 on:
-  # Hlavná kontrola beží na počítači o 8:00. Táto je záloha, keď bol počítač dopoludnia vypnutý.
-  schedule: [{ cron: "30 10 * * *" }]
+  # Ráno jeden beh. Ďalšie dva časy sú poistka: ak ranný beh prešiel, hneď skončia.
+  schedule: [{ cron: "17 5 * * *" }, { cron: "17 8 * * *" }, { cron: "17 11 * * *" }]
   workflow_dispatch:
   push: { paths: [".github/spusti"] }
 permissions: { contents: write }
@@ -9,25 +9,36 @@ concurrency: letenky
 jobs:
   zber:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      TZ: Europe/Bratislava
+      APP_URL: https://petkoez.github.io/SmartExplorer/
+      TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+      NTFY_TEMA: ${{ secrets.NTFY_TEMA }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - id: den
-        run: node -e 'const z=require("./zber.js"),w={};new Function("window",require("fs").readFileSync("docs/data.js","utf8"))(w);const h=z.dnesHotovo(w.DATA,Date.now())&&process.env.GITHUB_EVENT_NAME!=="workflow_dispatch";console.log(h?"dnes uz hotovo":"kontrolujem");require("fs").appendFileSync(process.env.GITHUB_OUTPUT,"treba="+(h?"nie":"ano")+"\n")'
-      - if: steps.den.outputs.treba == 'ano'
-        run: node zber.js --znova
-        env:
-          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
-      - if: steps.den.outputs.treba == 'ano'
-        run: node mesta.js 6 || true
-      - if: steps.den.outputs.treba == 'ano'
-        run: node ceny.js || true
-      - if: steps.den.outputs.treba == 'ano'
+      - run: echo "LETENKY_DIR=$RUNNER_TEMP/letenky" >> "$GITHUB_ENV"; echo "LETENKY_STIAHNUTE=$RUNNER_TEMP/letenky/stiahnute" >> "$GITHUB_ENV"
+      - run: node zamok.js otvor
+        env: { UPOZORNENIA: "${{ secrets.UPOZORNENIA }}" }
+      - name: Letenky
+        run: node zber.js ${{ github.event_name == 'push' && '--znova' || '' }}
+      - name: Ubytovanie a pamiatky v mestách
+        run: node mesta.js 10 || true
+      - name: Ceny ubytovania
+        id: ceny
+        continue-on-error: true
+        run: node ceny.js
+      - run: node zamok.js zamkni
+      - name: Zverejnenie
         run: |
           git config user.name "letenky-bot"
           git config user.email "letenky-bot@users.noreply.github.com"
           git add docs/data.js docs/historia.js docs/ceny.js docs/mesta stav*.json
-          git diff --cached --quiet || git commit -m "Ceny $(date -u +%F)"
-          git pull --rebase -X theirs && git push
+          test -f stav-sukromny.enc && git add stav-sukromny.enc
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Ceny $(date +%F)"
+          git pull -q --rebase -X theirs && git push -q
+      - if: steps.ceny.outcome == 'failure'
+        run: echo "Ceny ubytovania sa nepodarilo obnoviť" && exit 1
