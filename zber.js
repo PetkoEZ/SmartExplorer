@@ -3,9 +3,11 @@
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const J = require("./docs/jadro.js");
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "nastavenia.json"), "utf8"));
-const DATA = path.join(__dirname, "docs/data.js"), STAV = path.join(__dirname, "stav.json");
+/* OBCHOD=1: verzia pre App Store berie lety len z partnerského zdroja Travelpayouts. Mená miest má z hlavnej verzie. */
+const OBCHOD = process.env.OBCHOD === "1", NAZVY = {}; if (OBCHOD) { const w = {}; new Function("window", fs.readFileSync(path.join(__dirname, "docs/data.js"), "utf8"))(w); for (const [k, l] of Object.entries(w.DATA.letiska)) NAZVY[k] = l.m; }
+const DATA = path.join(__dirname, OBCHOD ? "obchod/data/data.js" : "docs/data.js"), STAV = path.join(__dirname, OBCHOD ? "obchod/data/stav.json" : "stav.json");
 /* Z Budapešti berieme len mestá, ktoré appka pozná, a Wizz Air len z cien iných cestujúcich (priamo by nás brzdil). */
-const DALEKO = Object.keys(J.DALEKO), zDaleka = l => DALEKO.includes(l.z) || DALEKO.includes(l.k), ZNAME = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, "mesta.json"), "utf8")))), zdrojLetu = l => (l.a === "FR" ? "FR" : l.a === "W6" && !zDaleka(l) ? "W6" : "TP");
+const DALEKO = Object.keys(J.DALEKO), zDaleka = l => DALEKO.includes(l.z) || DALEKO.includes(l.k), ZNAME = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, "mesta.json"), "utf8")))), zdrojLetu = l => (OBCHOD ? "TP" : l.a === "FR" ? "FR" : l.a === "W6" && !zDaleka(l) ? "W6" : "TP");
 const DOMOV = cfg.letiska, FR = "https://services-api.ryanair.com";
 const dnes = new Date().toLocaleDateString("sv", { timeZone: "Europe/Bratislava" });
 const OD = J.plus(dnes, 1), DO = J.plus(dnes, cfg.dni_dopredu);
@@ -150,13 +152,13 @@ async function travelpayouts(letiska, pauza = 250) {
   const u = []; for (const d of DOMOV) for (let m = OD.slice(0, 7); m <= DO.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) u.push({ d, m });
   const pytaj = (z, k, m) => json(`https://api.travelpayouts.com/aviasales/v3/prices_for_dates?${new URLSearchParams({ origin: z, ...(k && { destination: k }), departure_at: m, one_way: true, direct: true, currency: "eur", sorting: "price", limit: 1000 })}`,
     { headers: { "X-Access-Token": process.env.TRAVELPAYOUTS_TOKEN } });
-  const preved = r => (r.data || []).filter(f => f.transfers === 0 && f.price > 0 && (cfg.dalsie_aerolinie.includes(f.airline) || (f.airline === "W6" && zDaleka({ z: f.origin_airport, k: f.destination_airport })))).flatMap(f => {
+  const preved = r => (r.data || []).filter(f => f.transfers === 0 && f.price > 0 && (OBCHOD ? ["FR", "W6", ...cfg.dalsie_aerolinie].includes(f.airline) : cfg.dalsie_aerolinie.includes(f.airline) || (f.airline === "W6" && zDaleka({ z: f.origin_airport, k: f.destination_airport })))).flatMap(f => {
     const z = f.origin_airport, k = f.destination_airport, A = letiska[z], B = letiska[k], min = f.duration_to || f.duration;
-    if (DALEKO.some(q => q === z || q === k) && !ZNAME.has(MESTA[DALEKO.includes(z) ? k : z] || (DALEKO.includes(z) ? B : A)?.n)) return [];
+    if (DALEKO.some(q => q === z || q === k) && !ZNAME.has(MESTA[DALEKO.includes(z) ? k : z] || NAZVY[DALEKO.includes(z) ? k : z] || (DALEKO.includes(z) ? B : A)?.n)) return [];
     return A && B && min ? [{ a: f.airline, z, k, o: cas(f.departure_at), p: prilet(cas(f.departure_at), min, A, B), c: f.price }] : [];
   });
   // Bez cieľa vráti API len najlacnejší let dňa (väčšinou Ryanair), preto sa pýtame na každé mesto zvlášť. Limit je 600 dopytov za minútu.
-  const q = u.flatMap(({ d, m }) => cfg.dalsie_ciele[d].flatMap(c => [[d, c, m], [c, d, m]]));
+  const q = u.flatMap(({ d, m }) => [...new Set([...cfg.dalsie_ciele[d], ...(OBCHOD ? cfg.obchod_ciele[d] || [] : [])])].flatMap(c => [[d, c, m], [c, d, m]]));
   const r = await vsetky(q, 3, async ([z, k, m]) => { const v = preved(await pytaj(z, k, m)); await spi(pauza); return v; });
   return { vysl: r.vysl, zle: [], chyby: r.chyby, posledna: r.posledna };
 }
@@ -196,7 +198,7 @@ function historia(lety, dnes) {
 /* Raz denne stačí: čo už dnes stiahol počítač, GitHub neopakuje a naopak. Neúspešný Ryanair sa skúsi znova. */
 const denSK = t => new Date(t).toLocaleDateString("sv", { timeZone: "Europe/Bratislava" });
 const zdrojDnes = (d, id, teraz) => !!d?.zdroje.some(z => z.id === id && z.stav !== "chyba" && z.kedy && denSK(z.kedy) === denSK(teraz));
-const dnesHotovo = (d, teraz, kluc = !!process.env.TRAVELPAYOUTS_TOKEN) => !!d?.kedy && denSK(d.kedy) === denSK(teraz) && zdrojDnes(d, "FR", teraz) && (!kluc || zdrojDnes(d, "TP", teraz));
+const dnesHotovo = (d, teraz, kluc = !!process.env.TRAVELPAYOUTS_TOKEN) => !!d?.kedy && denSK(d.kedy) === denSK(teraz) && (OBCHOD || zdrojDnes(d, "FR", teraz)) && (!kluc || zdrojDnes(d, "TP", teraz));
 async function main() {
   if (!process.argv.some(p => p.startsWith("--znova")) && dnesHotovo(nacitajStare(), Date.now())) return console.log("Lety sú dnes už skontrolované.");
   const stare = nacitajStare(), letiska = {}, zdroje = [], teraz = new Date().toISOString(); let lety = [];
@@ -227,14 +229,13 @@ async function main() {
       console.error(`${nazov}: zlyhalo – ${e.message}; použitých ${zal.length} starších letov`);
     }
   };
-  await pridaj("FR", "Ryanair", ["FR"], () => ryanair(letiska));
+  if (!OBCHOD) await pridaj("FR", "Ryanair", ["FR"], () => ryanair(letiska));
   const trv = {};
   for (const l of lety) if (letiska[l.z]?.tz && letiska[l.k]?.tz) {
     const a = Date.parse(l.o + "Z"), b = Date.parse(l.p + "Z");
     trv[l.z + l.k] ??= Math.round((b - posun(letiska[l.k].tz, b) - a + posun(letiska[l.z].tz, a)) / 6e4);
   }
-  await pridaj("W6", "Wizz Air", ["W6"], () => wizz(letiska, trv, casyW));
-  uloz(STAV_W, JSON.stringify(casyW));
+  if (!OBCHOD) { await pridaj("W6", "Wizz Air", ["W6"], () => wizz(letiska, trv, casyW)); uloz(STAV_W, JSON.stringify(casyW)); }
   const tpStare = stare?.zdroje.find(z => z.id === "TP");
   if (process.env.TRAVELPAYOUTS_TOKEN) await pridaj("TP", "Ďalšie aerolínie", null, () => travelpayouts(letiska));
   else if (tpStare?.kedy && Date.parse(teraz) - Date.parse(tpStare.kedy) < 3 * 864e5) await pridaj("TP", "Ďalšie aerolínie", null, () => { throw new Error("tu nie je kľúč"); }); // bez kľúča ostanú najviac 3 dni staré ceny
@@ -245,9 +246,9 @@ async function main() {
   lety = [...uniq.values()].sort((a, b) => (a.o < b.o ? -1 : a.o > b.o ? 1 : 0));
   // Predošlá cena letu (ak sa zmenila) a denná história najnižšej a bežnej ceny trasy.
   if (stare) { const p = new Map(stare.lety.map(l => [[l[0], l[1], l[2], l[3]].join(), l])); for (const l of lety) { const s = p.get([l.a, l.z, l.k, l.o].join()); const c = s && (s[5] !== l.c ? s[5] : s[7]); if (c) l.pred = c; } }
-  historia(lety, teraz.slice(0, 10));
+  if (!OBCHOD) historia(lety, teraz.slice(0, 10));
   const pouzite = new Set(lety.flatMap(l => [l.z, l.k]));
-  const L = Object.fromEntries([...pouzite].map(k => [k, { n: letiska[k]?.n || k, m: MESTA[k] || letiska[k]?.m || letiska[k]?.n || k, kraj: letiska[k]?.kraj, tz: letiska[k]?.tz || stare?.letiska[k]?.tz }]));
+  const L = Object.fromEntries([...pouzite].map(k => [k, { n: letiska[k]?.n || k, m: MESTA[k] || NAZVY[k] || letiska[k]?.m || letiska[k]?.n || k, kraj: letiska[k]?.kraj, tz: letiska[k]?.tz || stare?.letiska[k]?.tz }]));
   const data = { kedy: teraz, domov: DOMOV, limit: cfg.upozornit_do_eur, zdroje, letiska: L, lety };
   const prvy = !fs.existsSync(STAV), stav = prvy ? {} : JSON.parse(fs.readFileSync(STAV, "utf8")), znamyTyp = new Set(Object.keys(stav).map(k => k.split("|")[0])),
     nove = tipy(data, stav, cfg).filter(x => znamyTyp.has(x.typ)); // nový druh výletov prvýkrát neohlasujeme

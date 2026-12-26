@@ -1,0 +1,18 @@
+"use strict";
+/* Zloží web do www/ pre App Store: bez hotelov z Tripadvisoru, bez priamych cien Ryanairu a Wizz Airu, bez Open-Meteo. */
+const fs = require("fs"), path = require("path"), K = path.join(__dirname, ".."), W = path.join(__dirname, "www"), z = f => fs.readFileSync(f, "utf8");
+const nahrad = (s, ...p) => { for (const [a, b] of p) { if (s.split(a).length !== 2) throw new Error("Nenájdené práve raz: " + a.slice(0, 80)); s = s.replace(a, () => b); } return s; };
+fs.rmSync(W, { recursive: true, force: true }); fs.mkdirSync(W + "/mesta", { recursive: true });
+for (const f of ["app.js", "jadro.js", "fotky.js", "miesta.js", "rady.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "doklady.js", "styl.css", "ikona-192.png"]) fs.copyFileSync(`${K}/docs/${f}`, `${W}/${f}`);
+fs.cpSync(`${K}/docs/fotky`, W + "/fotky", { recursive: true }); for (const f of ["obchod.js", "sukromie.html", "zdroje.html"]) fs.copyFileSync(`${__dirname}/${f}`, `${W}/${f}`);
+const w = {}; new Function("window", z(`${K}/docs/fotky.js`))(w); new Function("window", z(__dirname + "/data/data.js"))(w);
+if (w.DATA.zdroje.some(x => x.id !== "TP")) throw new Error("V údajoch je iný zdroj letov ako Travelpayouts"); if (w.DATA.lety.length < 200) throw new Error("Málo letov");
+fs.copyFileSync(__dirname + "/data/data.js", W + "/data.js"); fs.writeFileSync(__dirname + "/data/obchod.json", JSON.stringify(w.DATA));
+for (const f of fs.readdirSync(`${K}/docs/mesta`)) { const m = {}; new Function("window", z(`${K}/docs/mesta/${f}`))(m); for (const x of Object.values(m.MESTO)) x.hotely = []; fs.writeFileSync(`${W}/mesta/${f}`, `window.MESTO=Object.assign(window.MESTO||{},${JSON.stringify(m.MESTO)});\n`); }
+const h = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+fs.writeFileSync(W + "/zdroje.html", nahrad(z(__dirname + "/zdroje.html"), ["<!--FOTKY-->", Object.entries(w.FOTKY).map(([m, f]) => `<li>${h(m)}: ${h(f[0])}, ${h(f[1])}</li>`).join("\n")]));
+fs.writeFileSync(W + "/index.html", nahrad(z(`${K}/docs/index.html`).replace(/\?v=\d+/g, ""),
+  [" https://services-api.ryanair.com https://api.open-meteo.com https://archive-api.open-meteo.com", " https://petkoez.github.io https://api.met.no"], ["https://dynamic-media-cdn.tripadvisor.com ", ""], ["frame-src blob:", "frame-src 'self' blob:"],
+  ['<link rel="manifest" href="manifest.webmanifest">\n', ""], ['<link rel="apple-touch-icon" href="ikona-180.png">\n', ""], ['<script src="upozornenia.js"></script>', '<script src="obchod.js"></script>']));
+const zle = fs.readdirSync(W, { recursive: true }).filter(f => /\.(js|html)$/.test(f) && f !== "app.js" && /tripadvisor|xotelo|open-meteo|services-api\.ryanair|wizzair\.com/i.test(z(`${W}/${f}`))); if (zle.filter(f => f !== "jadro.js").length) throw new Error("Zakázaný zdroj v " + zle);
+console.log(`www hotové: ${w.DATA.lety.length} letov, ${fs.readdirSync(W + "/mesta").length} miest`);

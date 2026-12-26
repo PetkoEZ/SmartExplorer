@@ -1,0 +1,30 @@
+name: iOS zostavenie
+# Skúšobné zostavenie pre simulátor, bez podpisu a bez účtu Apple.
+on:
+  workflow_dispatch:
+  push: { branches: [app-store] }
+permissions: { contents: read }
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults: { run: { working-directory: obchod } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node zostav.js && npx cap sync ios
+      - run: plutil -lint ios/App/App/Info.plist ios/App/App/PrivacyInfo.xcprivacy && xcodebuild -version
+      - name: Zostavenie
+        run: set -o pipefail; xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -60
+      - name: Spustenie v simulátore
+        run: |
+          APP=build/Build/Products/Release-iphonesimulator/App.app; test -f "$APP/PrivacyInfo.xcprivacy" && test -f "$APP/public/index.html" && du -sh "$APP"
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null; xcrun simctl install "$ID" "$APP"; xcrun simctl launch "$ID" sk.lacneletenky.app; sleep 25
+          xcrun simctl io "$ID" screenshot snimka.png; xcrun simctl spawn "$ID" launchctl list | grep sk.lacneletenky.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: snimka, path: obchod/snimka.png, if-no-files-found: warn }
