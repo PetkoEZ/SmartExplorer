@@ -169,5 +169,27 @@
   function hodnot(x, B) { const a = B.get(x.t.z + x.t.k), b = B.get(x.s.z + x.s.k); return a && b ? { bezna: Math.round(a + b), pct: Math.round((1 - (x.t.c + x.s.c) / (a + b)) * 100) } : null; }
   const zoznamDoOdkazu = v => v.slice(0, 15).map(x => zabal(x, 2)).join(".");
   const zoznamZOdkazu = t => t.split(".").slice(0, 15).map(rozbal).filter(Boolean).map(o => o.x);
-  return { bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  /* Miestny čas letiska -> UTC; bez známeho pásma ostane miestny čas bez zóny. */
+  function doUTC(s, tz) {
+    const lok = Date.parse(s + "Z"); if (!tz) return new Date(lok).toISOString().replace(/[-:]|\.\d+Z$/g, "");
+    const posun = u => { const p = Object.fromEntries(new Intl.DateTimeFormat("en", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(u).map(y => [y.type, +y.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(u / 6e4) * 6e4; };
+    return new Date(lok - posun(lok - posun(lok))).toISOString().replace(/[-:]|\.\d+/g, "");
+  }
+  /* Kalendár (.ics): lety, príchod na letisko a ubytovanie. tz = {letisko: pásmo} */
+  function ics(x, { tz = {}, hotel = "", aero = {}, teraz = new Date() } = {}) {
+    const esc = s => String(s).replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n"), min = (s, m) => new Date(Date.parse(s + "Z") + m * 6e4).toISOString().slice(0, 16), t0 = teraz.toISOString().replace(/[-:]|\.\d+/g, "");
+    const lom = r => { const o = []; let a = "", n = 0; for (const c of r) { const b = new TextEncoder().encode(c).length; if (n + b > 73) { o.push(a); a = " "; n = 1; } a += c; n += b; } o.push(a); return o.join("\r\n"); };
+    const R = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lacne letenky//SK", "CALSCALE:GREGORIAN"], id = [x.t.a, x.t.z, x.t.k, x.t.o, x.s.o].join("").replace(/[^A-Z0-9]/g, "");
+    const udalost = (n, a, b, nazov, popis, miesto, alarm) => { R.push("BEGIN:VEVENT", `UID:${id}-${n}@letenky`, `DTSTAMP:${t0}`, a, b, `SUMMARY:${esc(nazov)}`); if (popis) R.push(`DESCRIPTION:${esc(popis)}`); if (miesto) R.push(`LOCATION:${esc(miesto)}`); if (alarm) R.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(nazov)}`, `TRIGGER:${alarm}`, "END:VALARM"); R.push("END:VEVENT"); };
+    const cas_ = (n, a, za, b, zb, ...z) => udalost(n, "DTSTART:" + doUTC(a, tz[za]), "DTEND:" + doUTC(b, tz[zb]), ...z);
+    for (const [n, l] of [["tam", x.t], ["spat", x.s]]) {
+      cas_(n + "-letisko", min(l.o, -120), l.z, l.o, l.z, `Byť na letisku ${l.z}`, "Check-in a palubný lístok majte pripravený vopred.", "Letisko " + l.z, "-PT1H");
+      cas_(n, l.o, l.z, l.p, l.k, `Let ${l.z} → ${l.k} (${aero[l.a] || l.a})`, l.e ? "Čas príletu je odhad. Časy overte v rezervácii." : "Časy overte v rezervácii.", "Letisko " + l.z, "-P1D");
+    }
+    if (x.noci) udalost("hotel", "DTSTART;VALUE=DATE:" + prichod(x).replace(/-/g, ""), "DTEND;VALUE=DATE:" + x.s.o.slice(0, 10).replace(/-/g, ""), hotel ? `Ubytovanie: ${hotel}` : `Ubytovanie: ${x.m}`, "Rezerváciu overte v potvrdení.", hotel ? `${hotel}, ${x.m}` : x.m);
+    R.push("END:VCALENDAR"); return R.map(lom).join("\r\n") + "\r\n";
+  }
+  /* Najlacnejší výlet pre každý deň odletu. */
+  function poDnoch(g, cenaF) { const m = new Map(); for (const y of g) { const d = y[0].t.o.slice(0, 10), c = cenaF(y[0]); if (c != null && (!m.has(d) || m.get(d).c > c)) m.set(d, { c, n: 0 }); } for (const y of g) { const z = m.get(y[0].t.o.slice(0, 10)); if (z) z.n++; } return m; }
+  return { doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });

@@ -227,7 +227,7 @@ async function main() {
   if (stare) { const p = new Map(stare.lety.map(l => [[l[0], l[1], l[2], l[3]].join(), l])); for (const l of lety) { const s = p.get([l.a, l.z, l.k, l.o].join()); const c = s && (s[5] !== l.c ? s[5] : s[7]); if (c) l.pred = c; } }
   historia(lety, teraz.slice(0, 10));
   const pouzite = new Set(lety.flatMap(l => [l.z, l.k]));
-  const L = Object.fromEntries([...pouzite].map(k => [k, { n: letiska[k]?.n || k, m: MESTA[k] || letiska[k]?.m || letiska[k]?.n || k, kraj: letiska[k]?.kraj }]));
+  const L = Object.fromEntries([...pouzite].map(k => [k, { n: letiska[k]?.n || k, m: MESTA[k] || letiska[k]?.m || letiska[k]?.n || k, kraj: letiska[k]?.kraj, tz: letiska[k]?.tz || stare?.letiska[k]?.tz }]));
   const data = { kedy: teraz, domov: DOMOV, limit: cfg.upozornit_do_eur, zdroje, letiska: L, lety };
   const prvy = !fs.existsSync(STAV), stav = prvy ? {} : JSON.parse(fs.readFileSync(STAV, "utf8")), znamyTyp = new Set(Object.keys(stav).map(k => k.split("|")[0])),
     nove = tipy(data, stav, cfg).filter(x => znamyTyp.has(x.typ)); // nový druh výletov prvýkrát neohlasujeme

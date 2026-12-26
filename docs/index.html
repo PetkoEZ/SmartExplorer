@@ -11,12 +11,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" href="ikona-192.png">
-<link rel="stylesheet" href="styl.css?v=15">
+<link rel="stylesheet" href="styl.css?v=16">
 </head>
 <body>
 <header>
   <div class="hlava"><h1>Letenky</h1><button id="obnov" aria-label="Obnoviť">↻</button></div>
   <p id="stav" role="status">Načítavam…</p>
+  <div id="zdroje"></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-typ="den">Jeden deň</button><button role="tab" data-typ="viac">Viac dní</button><button role="tab" data-typ="byt">Ubytovanie</button><button role="tab" data-typ="ulo">Uložené</button>
   </div>
@@ -47,6 +48,8 @@
     <button id="reset" type="button">Zrušiť filtre</button>
   </details>
   <div class="lista"><span id="pocet"></span><label>Zoradiť <select id="zorad"><option value="cena">podľa ceny letenky</option><option value="spolu">podľa skutočnej ceny</option><option value="datum">podľa dátumu</option><option value="hodin">podľa času na mieste</option></select></label></div>
+  <div class="cipy" id="pohlad"><button type="button" data-p="zoznam">Zoznam</button><button type="button" data-p="kal">Kalendár cien</button></div>
+  <div id="kal"></div>
   <div id="top" class="vik"></div>
   <div id="zoznam"></div>
   <button id="viac" hidden>Zobraziť viac</button>
@@ -85,7 +88,7 @@
   </section>
   <footer id="pata"></footer>
 </main>
-<script src="jadro.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="jadro.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

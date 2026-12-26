@@ -35,6 +35,7 @@ function vyhodne(D, V, stav, u = CFG.upozornit_spolu, pokles = CFG.upozornit_pri
 }
 async function oznam(D, V) {
   if (!CFG.upozornit_spolu || process.argv.includes("--ticho")) return;
+  if (!process.env.NTFY_TEMA) return console.log("Upozornenia: chýba NTFY_TEMA, nič neposielam ani neoznačujem.");
   const f = path.join(__dirname, "stav-spolu.json"), stav = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {}, v = vyhodne(D, V, stav), m = new Set(), u = CFG.upozornit_spolu;
   const t = v.filter(y => !m.has(y.typ + y.x.m) && m.add(y.typ + y.x.m)).slice(0, 5), d = s => `${+s.slice(8, 10)}. ${+s.slice(5, 7)}.`;
   if (t.length) await upozorni(`Výhodné výlety pre ${u.osob}: ${t[0].x.m} asi ${Math.round(t[0].suma)} €`, t.map(y => `${y.x.m}, ${d(y.x.t.o)}${y.x.noci ? " – " + d(y.x.s.o) : ""}: asi ${Math.round(y.suma)} € spolu${y.h ? ` (hotel ${y.h[1]}, ${y.h[3]}/5)` : " (jeden deň)"}`).join("\n"), "#v=" + J.zabal(t[0].x, u.osob, t[0].h?.[0]));
@@ -54,4 +55,5 @@ async function main() {
   await oznam(D, V);
 }
 module.exports = { vyhodne };
-if (require.main === module) main().catch(e => { console.error("Ubytovanie: " + e.message); process.exit(1); });
+if (require.main === module && process.argv.includes("--len-oznam")) { const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e })); oznam(D, nacitaj("ceny.js").CENY.v); }
+else if (require.main === module) main().catch(e => { console.error("Ubytovanie: " + e.message); process.exit(1); });
