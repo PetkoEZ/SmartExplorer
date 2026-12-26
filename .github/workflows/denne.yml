@@ -3,7 +3,7 @@ on:
   # Ráno jeden beh. Ďalšie dva časy sú poistka: ak ranný beh prešiel, hneď skončia.
   schedule: [{ cron: "17 5 * * *" }, { cron: "17 8 * * *" }, { cron: "17 11 * * *" }]
   workflow_dispatch:
-  push: { paths: [".github/spusti"] }
+  push: { branches: [main], paths: [".github/spusti"] }
 permissions: { contents: write }
 concurrency: letenky
 jobs:
