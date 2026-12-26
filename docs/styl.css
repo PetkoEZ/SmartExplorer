@@ -50,3 +50,4 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0}
 .bod{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--l)}.bod .cas{font-variant-numeric:tabular-nums;color:var(--a)}.bod>div{min-width:0;overflow-wrap:anywhere}.bod small{display:block;color:var(--m);font-size:14px}
 .vyn{min-height:0;border:0;background:none;padding:6px 0;color:var(--m);text-decoration:underline;font-size:14px}.trasa{display:flex;align-items:center;min-height:44px;color:var(--a);font-weight:600}
 .odkaz{width:100%;height:44px;border:1px solid var(--l);border-radius:10px;background:var(--bg);padding:0 10px}.kup{flex-wrap:wrap}
+.kup .slabe{background:none;color:var(--a);border:1px solid var(--a)}.dole{color:var(--ok)!important}.zs{min-height:32px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--a)}

@@ -166,6 +166,12 @@ async function upozorni(nadpis, text, odkaz) {
   if (process.env.DISPLAY) try { execFileSync("notify-send", ["-a", "Letenky", "-i", "airplane-mode", nadpis, text], { timeout: 10000 }); } catch {}
 }
 
+function historia(lety, dnes) {
+  const f = path.join(path.dirname(DATA), "historia.js"), w = {}; try { new Function("window", fs.readFileSync(f, "utf8"))(w); } catch {}
+  const H = w.HISTORIA || {}, m = {}; for (const l of lety) (m[l.z + l.k] ??= []).push(l.c);
+  for (const [k, v] of Object.entries(m)) { v.sort((a, b) => a - b); H[k] = [...(H[k] || []).filter(x => x[0] !== dnes), [dnes, v[0], v[Math.floor(v.length / 2)]]].slice(-60); }
+  uloz(f, "window.HISTORIA=" + JSON.stringify(H) + ";\n");
+}
 async function main() {
   const stare = nacitajStare(), letiska = {}, zdroje = [], teraz = new Date().toISOString(); let lety = [];
   const pridaj = async (id, nazov, kody, fn) => {
@@ -202,15 +208,18 @@ async function main() {
   const uniq = new Map();
   for (const l of lety) { const k = [l.a, l.z, l.k, l.o].join(); if (!uniq.has(k) || uniq.get(k).c > l.c) uniq.set(k, l); }
   lety = [...uniq.values()].sort((a, b) => (a.o < b.o ? -1 : a.o > b.o ? 1 : 0));
+  // Predošlá cena letu (ak sa zmenila) a denná história najnižšej a bežnej ceny trasy.
+  if (stare) { const p = new Map(stare.lety.map(l => [[l[0], l[1], l[2], l[3]].join(), l])); for (const l of lety) { const s = p.get([l.a, l.z, l.k, l.o].join()); const c = s && (s[5] !== l.c ? s[5] : s[7]); if (c) l.pred = c; } }
+  historia(lety, teraz.slice(0, 10));
   const pouzite = new Set(lety.flatMap(l => [l.z, l.k]));
   const L = Object.fromEntries([...pouzite].map(k => [k, { n: letiska[k]?.n || k, m: MESTA[k] || letiska[k]?.m || letiska[k]?.n || k, kraj: letiska[k]?.kraj }]));
   const data = { kedy: teraz, domov: DOMOV, limit: cfg.upozornit_do_eur, zdroje, letiska: L, lety };
   const prvy = !fs.existsSync(STAV), stav = prvy ? {} : JSON.parse(fs.readFileSync(STAV, "utf8")), znamyTyp = new Set(Object.keys(stav).map(k => k.split("|")[0])),
     nove = tipy(data, stav, cfg).filter(x => znamyTyp.has(x.typ)); // nový druh výletov prvýkrát neohlasujeme
-  uloz(DATA, "window.DATA=" + JSON.stringify({ ...data, lety: lety.map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e || 0]) }) + ";\n");
+  uloz(DATA, "window.DATA=" + JSON.stringify({ ...data, lety: lety.map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e || 0, ...(l.pred ? [l.pred] : [])]) }) + ";\n");
   uloz(STAV, JSON.stringify(stav, null, 0));
   console.log(`Spolu ${lety.length} letov, ${nove.length} nových tipov.`);
-  const zle = zdroje.filter(z => z.stav === "chyba");
+  const zle = zdroje.filter(z => z.stav === "chyba" && !(z.kedy && Date.now() - Date.parse(z.kedy) < 2 * 864e5)); // krátky výpadok nehlásime
   if (zle.length) await upozorni("Letenky: výpadok zdroja", zle.map(z => z.nazov).join(", ") + " – ceny nemusia byť aktuálne.");
   if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Letenky: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));

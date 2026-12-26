@@ -161,5 +161,13 @@
       return { x: { m, t: t1, s: s1, noci, hodin, volno: dniVolna(t1.o.slice(0, 10), s1.o.slice(0, 10)), cena: Math.round((t1.c + s1.c) * 100) / 100, ine: t1.z !== s1.k, ineTam: t1.k !== s1.z }, osob: Math.min(9, Math.max(1, Math.floor(osob) || 1)), hotel: /^g\d+-d\d+$/.test(hotel) ? hotel : null, vyn: Array.isArray(vyn) ? vyn.filter(q => typeof q === "string" && q.length < 80).slice(0, 40) : [] };
     } catch { return null; }
   }
-  return { minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  /* Bežná cena trasy = medián cien všetkých jej letov v ponuke. */
+  function bezne(D) {
+    const m = new Map(); for (const l of D.lety) { const k = l.z + l.k; m.has(k) ? m.get(k).push(l.c) : m.set(k, [l.c]); }
+    for (const [k, v] of m) { v.sort((a, b) => a - b); m.set(k, v.length >= 8 ? v[Math.floor(v.length / 2)] : null); } return m;
+  }
+  function hodnot(x, B) { const a = B.get(x.t.z + x.t.k), b = B.get(x.s.z + x.s.k); return a && b ? { bezna: Math.round(a + b), pct: Math.round((1 - (x.t.c + x.s.c) / (a + b)) * 100) } : null; }
+  const zoznamDoOdkazu = v => v.slice(0, 15).map(x => zabal(x, 2)).join(".");
+  const zoznamZOdkazu = t => t.split(".").slice(0, 15).map(rozbal).filter(Boolean).map(o => o.x);
+  return { bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });
