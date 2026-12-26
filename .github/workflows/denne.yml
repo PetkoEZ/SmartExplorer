@@ -22,8 +22,10 @@ jobs:
       - run: echo "LETENKY_DIR=$RUNNER_TEMP/letenky" >> "$GITHUB_ENV"; echo "LETENKY_STIAHNUTE=$RUNNER_TEMP/letenky/stiahnute" >> "$GITHUB_ENV"
       - run: node zamok.js otvor
         env: { UPOZORNENIA: "${{ secrets.UPOZORNENIA }}" }
+      - name: Stav kľúčov
+        run: node -e 'const e=process.env,a=x=>x?"áno":"nie";require("./ucty.js").nacitaj().then(l=>"v poriadku, zapnuté upozornenia "+l.length,x=>"chyba "+x.message).then(t=>console.log("::notice::letový kľúč "+a(e.TRAVELPAYOUTS_TOKEN)+", ntfy "+a(e.NTFY_TEMA)+", účty "+t))'
       - name: Letenky
-        run: node zber.js ${{ github.event_name == 'push' && '--znova' || '' }}
+        run: node zber.js
       - name: Ubytovanie a pamiatky v mestách
         run: node mesta.js 10 || true
       - name: Ceny ubytovania

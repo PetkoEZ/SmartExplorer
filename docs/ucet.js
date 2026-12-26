@@ -74,7 +74,7 @@ async function ucVstup() {
 }
 async function ucZmaz() {
   const d = await ucAuth("signInWithPassword", { email: UC.email, password: ucForm.heslo, returnSecureToken: true }); ucTok = { t: d.idToken, do: Date.now() + d.expiresIn * 1000 };
-  if (UC.pr && (UC.pr.moje || UC.pr.stav === "ano")) await ucDb("/spojenia/" + UC.pr.id, { method: "DELETE" }); await ucDb("/ludia/" + UC.uid, { method: "DELETE" }); await ucAuth("delete", { idToken: d.idToken }); ucForm = { rezim: "novy", email: "", heslo: "", komu: "", zmaz: false }; ucPrec();
+  if (UC.pr && (UC.pr.moje || UC.pr.stav === "ano")) await ucDb("/spojenia/" + UC.pr.id, { method: "DELETE" }); await ucDb("/upozornenia/" + UC.uid, { method: "DELETE" }); S.push = false; await ucDb("/ludia/" + UC.uid, { method: "DELETE" }); await ucAuth("delete", { idToken: d.idToken }); ucForm = { rezim: "novy", email: "", heslo: "", komu: "", zmaz: false }; ucPrec();
 }
 function ucPole(k, typ, t, ac) { const i = el("input", "odkaz"); i.type = typ; i.placeholder = t; i.autocomplete = ac; i.setAttribute("aria-label", t); i.value = ucForm[k]; i.oninput = () => { ucForm[k] = i.value; }; return i; }
 let ucOtv = null;
@@ -96,7 +96,7 @@ function ucetKarta() {
     if (ucVloz) { const i = el("input", "odkaz"); i.placeholder = "Sem vložte pozvánku"; i.setAttribute("aria-label", "Pozvánka"); i.oninput = () => { if (pozvanka(i.value)) { ucVloz = false; i.blur(); kresli(); } }; k.append(i); } else w.append(tlac("Mám pozvánku", () => { ucVloz = true; kresli(); }));
     k.append(el("p", "meta", "Na iPhone odkaz z pozvánky skopírujte a vložte sem."));
   }
-  chy(); const d = el("div", "kup ucdole"); d.append(tlac("Odhlásiť", () => { ucChyba = ""; ucPrec(); }), tlac("Zmazať účet", () => { ucForm.zmaz = !ucForm.zmaz; ucForm.heslo = ""; kresli(); })); k.append(d);
+  chy(); const d = el("div", "kup ucdole"); d.append(tlac("Odhlásiť", async () => { ucChyba = ""; if (S.push) await upVypni().catch(() => {}); ucPrec(); }), tlac("Zmazať účet", () => { ucForm.zmaz = !ucForm.zmaz; ucForm.heslo = ""; kresli(); })); k.append(d);
   if (ucForm.zmaz) { const f = el("form", "ucf"), b = el("button", "", "Natrvalo zmazať účet"); b.type = "submit"; f.append(ucPole("heslo", "password", "Heslo na potvrdenie", "current-password"), b); f.onsubmit = e => { e.preventDefault(); ucAkcia(b, ucZmaz); }; k.append(f); }
-  const h = el("p", "meta", "Čo sa ukladá"); h.append(info("Účet", "Ukladá sa e-mail, uložené výlety, výdavky a navštívené mestá, u služby Firebase od Googlu. Vidíte ich vy, váš priateľ a správca appky.", "Po odobratí priateľa už nové zmeny neuvidí. Čo ste mali spoločné, ostane obom.", "Po odhlásení alebo zmazaní účtu ostanú výlety v tomto zariadení.")); k.append(h); return k;
+  const h = el("p", "meta", "Čo sa ukladá"); h.append(info("Účet", "Ukladá sa e-mail, uložené výlety, výdavky, navštívené mestá a nastavenie upozornení, u služby Firebase od Googlu. Vidíte ich vy, váš priateľ a správca appky.", "Po odobratí priateľa už nové zmeny neuvidí. Čo ste mali spoločné, ostane obom.", "Po odhlásení alebo zmazaní účtu ostanú výlety v tomto zariadení.")); k.append(h); return k;
 }

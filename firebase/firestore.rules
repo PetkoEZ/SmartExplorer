@@ -12,6 +12,12 @@ service cloud.firestore {
       allow create, update: if request.auth != null && uid == ja() && request.resource.data.keys().hasOnly(['j']) && request.resource.data.j is string && request.resource.data.j.size() < 700000;
       allow delete: if request.auth != null && uid == ja();
     }
+    // Nastavenie upozornení: píše a číta len majiteľ, server ho smie iba čítať.
+    match /upozornenia/{uid} {
+      allow read: if request.auth != null && request.auth.uid == 'QyyFvGuSQAT70qYmXDl5IM5QASt1';
+      allow get, delete: if request.auth != null && uid == ja();
+      allow create, update: if request.auth != null && uid == ja() && request.resource.data.keys().hasOnly(['j']) && request.resource.data.j is string && request.resource.data.j.size() < 200000;
+    }
     // Pozvánka, id = kto pozýva. Prijať ju vie len ten, kto pozná jej tajný kód; platí raz.
     match /spojenia/{id} {
       allow get: if request.auth != null && (id == ja() || resource.data.b == ja());

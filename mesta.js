@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Hotely (Xotelo/Tripadvisor + OpenStreetMap) a pamiatky (OpenStreetMap + Wikidata) pre každé mesto.
-   node mesta.js [najviac_miest] [diel/spolu] – obnoví mestá staršie ako 14 dní. */
+   node mesta.js [najviac_miest] [diel/spolu] – obnoví mestá staršie ako týždeň. */
 const fs = require("fs"), path = require("path"), { json, km } = require("./zber.js");
 const MESTA = JSON.parse(fs.readFileSync(path.join(__dirname, "mesta.json"), "utf8")), DIR = path.join(__dirname, "docs/mesta");
 const ANGL = {"Londýn": "London", "Miláno": "Milan", "Rím": "Rome", "Benátky": "Venice", "Paríž": "Paris", "Brusel": "Brussels", "Varšava": "Warsaw", "Atény": "Athens", "Neapol": "Naples", "Turín": "Turin", "Solún": "Thessaloniki", "Pafos": "Paphos", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Kolín nad Rýnom": "Cologne", "Krakov": "Kraków", "Bukurešť": "Bucharest", "Štokholm": "Stockholm", "Berlín": "Berlin", "Katánia": "Catania", "Malaga": "Málaga", "Palma de Mallorca": "Palma de Mallorca", "Bazilej": "Basel", "Priština": "Pristina", "Jerevan": "Yerevan", "Malta": "Valletta", "Kišiňov": "Chișinău"};
@@ -69,7 +69,25 @@ function sablony(txt) {
   }
   return von;
 }
-async function vstupne(anglicky) {
+/* Podniky z Wikivoyage (lacné a stredné), ktoré ako fungujúce pozná aj OpenStreetMap. t: 1 = lacné, 2 = stredné, 0 = neuvedené. */
+function podniky(txt) {
+  const von = [], N = [...txt.matchAll(/^={2,6}\s*([^=\n]+?)\s*={2,6}\s*$/gm)].map(m => [m.index, m[1].toLowerCase()]);
+  for (const m of txt.matchAll(/\{\{\s*eat\s*\|/gi)) {
+    let i = m.index + 2, h = 1; while (i < txt.length && h) { if (txt.startsWith("{{", i)) { h++; i += 2; } else if (txt.startsWith("}}", i)) { h--; i += 2; } else i++; }
+    const t = txt.slice(m.index, i), pole = n => t.match(new RegExp(`\\|\\s*${n}\\s*=([^|\\n]*)`, "i"))?.[1].replace(/\{\{[^}]*\}\}|<[^>]*>|\[\[|\]\]|'{2,}|\}\}$/g, "").trim() || "", nad = N.filter(y => y[0] < m.index).at(-1)?.[1] || "", y = +pole("lat"), x = +pole("long"), n = pole("name");
+    if (!n || n.length > 60 || !y || !x || /splurge|high.?end|expensive/.test(nad)) continue; von.push({ n, y: +y.toFixed(5), x: +x.toFixed(5), t: /budget|cheap/.test(nad) ? 1 : /mid/.test(nad) ? 2 : 0 });
+  }
+  return von;
+}
+async function jedla(txt, C) {
+  // Najbližšie k centru; lacné majú miernu prednosť.
+  const dal = p => km(C, { lat: p.y, lon: p.x }) * (p.t === 1 ? 1 : 1.3) + 0.2, k = podniky(txt).sort((a, b) => dal(a) - dal(b)).slice(0, 60); if (!k.length) return [];
+  const r = await json("https://overpass-api.de/api/interpreter", { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, cas: 60000, body: "data=" + encodeURIComponent(`[out:json][timeout:50];(${k.map(p => `nwr["amenity"~"^(restaurant|cafe|fast_food|pub|bar|food_court|biergarten)$"]["name"](around:150,${p.y},${p.x});`).join("")});out tags center 3000;`) });
+  const O = r.elements.map(e => ({ t: e.tags, n: norm(e.tags.name), lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon })).filter(e => e.lat && e.n.length > 2), v = [];
+  for (const p of k) { const n = norm(p.n), o = n.length > 2 && O.find(e => km(e, { lat: p.y, lon: p.x }) < 0.15 && (e.n.includes(n) || n.includes(e.n))); if (o && !v.some(q => q.n === p.n)) v.push({ ...p, y: +o.lat.toFixed(5), x: +o.lon.toFixed(5), k: (o.t.cuisine || "").split(";")[0].slice(0, 24) || undefined, h: o.t.opening_hours?.length < 90 ? o.t.opening_hours : undefined }); }
+  return v.slice(0, 30);
+}
+async function voyage(anglicky) {
   const api = "https://en.wikivoyage.org/w/api.php?", z = { action: "query", format: "json", prop: "revisions", rvprop: "content", rvslots: "main" }; let t = "";
   for (const x of [{ titles: anglicky, redirects: 1 }, { generator: "allpages", gapprefix: anglicky + "/", gaplimit: 40 }]) {
     for (let i = 0, dalej = {}; dalej && i < 4; i++) {
@@ -77,19 +95,20 @@ async function vstupne(anglicky) {
       for (const s of Object.values(r.query?.pages || {})) t += (s.revisions?.[0]?.slots?.main?.["*"] || "") + "\n";
     }
   }
-  return sablony(t);
+  return t;
 }
+const stare = m => { try { const w = {}; new Function("window", fs.readFileSync(path.join(DIR, slug(m) + ".js"), "utf8"))(w); return w.MESTO[m].jedla || []; } catch { return []; } };
 async function mesto(nazov, rychlo) {
   if (!rychlo) await volno();
   const [gid, lat, lon, ostrov] = MESTA[nazov], a = `(around:${ostrov ? 20000 : 5000},${lat},${lon})`, C = { lat, lon };
   const q = `[out:json][timeout:50];(nwr["tourism"~"^(hotel|guest_house|apartment)$"]["name"]${a};);out tags center 1500;(nwr["wikidata"]["tourism"~"^(attraction|museum|gallery|viewpoint|zoo|theme_park|aquarium)$"]${a};nwr["wikidata"]["historic"~"^(castle|monument|ruins|archaeological_site|palace|fort|city_gate|church|cathedral|building|tower)$"]${a};nwr["wikidata"]["building"~"^(cathedral|basilica|palace|castle)$"]${a};);out tags center 1500;`;
   const osm = rychlo ? [] : (await json("https://overpass-api.de/api/interpreter", { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), cas: 60000 })).elements.filter(e => e.tags);
   const [h, p] = await Promise.all([hotely(gid, C, ostrov, osm.filter(e => e.tags.tourism && e.tags.name)), pamiatky(C, osm)]);
-  const wv = !p.length ? {} : await vstupne(ANGL[nazov] || nazov).catch(e => (console.error(`${nazov}: vstupné – ${e.message}`), {}));
+  const txt = await voyage(ANGL[nazov] || nazov).catch(e => (console.error(`${nazov}: Wikivoyage – ${e.message}`), "")), wv = sablony(txt), je = txt ? await jedla(txt, C).catch(e => (console.error(`${nazov}: jedlo – ${e.message}`), stare(nazov))) : stare(nazov);
   for (const x of p) { const w = wv[x.q]; if (!w) continue; const zd = /^free\b[^0-9]*$/i.test(w.v) ? "zdarma" : w.v; if (!x.v || x.v === "platené" || x.v.startsWith("asi")) { x.v = zd; x.r = w.rok || undefined; } }
   if (!h.length && !p.length) throw new Error("žiadne údaje");
   const f = path.join(DIR, slug(nazov) + ".js");
-  fs.writeFileSync(f + ".tmp", `(window.MESTO??={})[${JSON.stringify(nazov)}]=${JSON.stringify({ kedy: new Date().toISOString(), uplne: !rychlo, c: C, ostrov: !!ostrov, hotely: h, pamiatky: p })};\n`); fs.renameSync(f + ".tmp", f);
+  fs.writeFileSync(f + ".tmp", `(window.MESTO??={})[${JSON.stringify(nazov)}]=${JSON.stringify({ kedy: new Date().toISOString(), uplne: !rychlo, c: C, ostrov: !!ostrov, hotely: h, pamiatky: p, jedla: je })};\n`); fs.renameSync(f + ".tmp", f);
   return `${nazov}: ${h.length} ubytovaní (${h.filter(x => x.s).length} s hviezdičkami), ${p.length} pamiatok (${p.filter(x => x.v).length} so vstupným)`;
 }
 async function obnov(max = 6, diel = 0, spolu = 1, rychlo = false) {
@@ -98,5 +117,5 @@ async function obnov(max = 6, diel = 0, spolu = 1, rychlo = false) {
   const z = Object.keys(MESTA).filter((m, i) => i % spolu === diel && (rychlo ? !vek(m) : Date.now() - vek(m) > 6.5 * 864e5)).sort((a, b) => vek(a) - vek(b)).slice(0, max); let zle = 0;
   for (const m of z) { try { console.log(await mesto(m, rychlo)); } catch (e) { console.error(`${m}: ${e.message}`); if (++zle >= 4) break; } await spi(1500); }
 }
-module.exports = { sablony, obnov, slug, MESTA };
+module.exports = { voyage, jedla, podniky, ANGL, sablony, obnov, slug, MESTA };
 if (require.main === module) { const [d, s] = (process.argv[3] || "0/1").split("/").map(Number); obnov(+process.argv[2] || 6, d, s, process.argv[4] === "rychlo"); }
