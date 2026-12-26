@@ -404,7 +404,7 @@ function stav() {
   if (h > 36) p.push(`Ceny sú staré ${Math.round(h / 24)} dni, denná kontrola asi nebeží.`);
   for (const z of zle) p.push(`${z.nazov}: posledná kontrola zlyhala${z.letov ? ", vidíte staršie ceny." : ", lety chýbajú."}`);
   $("pozor").hidden = !p.length; $("pozor").textContent = p.join(" ");
-  $("pata").replaceChildren(el("p", "", "Zdroje: " + D.zdroje.map(z => `${z.nazov} (${z.letov} letov${z.stav === "ciastocne" ? ", neúplné" : ""})`).join(", ") + "."),
+  $("pata").replaceChildren(el("p", "", "Zdroje: " + D.zdroje.map(z => `${z.nazov} (${z.letov} letov${z.stav === "ciastocne" ? `, časť cien je staršia${z.najstarsie ? " od " + new Date(z.najstarsie).toLocaleDateString("sk", { day: "numeric", month: "numeric" }) : ""}` : ""})`).join(", ") + "."),
     el("p", "", "Len priame lety. „asi“ pri prílete znamená odhad. Cena batožiny je odhad, aerolínie ju menia podľa letu. Konečnú cenu a časy si overte pri kúpe."),
     el("p", "", "Pri dvoch samostatných letenkách vám pri zrušení jedného letu druhú nemusia preplatiť."));
 }
