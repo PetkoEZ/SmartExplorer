@@ -191,5 +191,9 @@
   }
   /* Najlacnejší výlet pre každý deň odletu. */
   function poDnoch(g, cenaF) { const m = new Map(); for (const y of g) { const d = y[0].t.o.slice(0, 10), c = cenaF(y[0]); if (c != null && (!m.has(d) || m.get(d).c > c)) m.set(d, { c, n: 0 }); } for (const y of g) { const z = m.get(y[0].t.o.slice(0, 10)); if (z) z.n++; } return m; }
-  return { doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  /* Vlastné hodnotenie z Bookingu (1 až 10) má prednosť pred Tripadvisorom (do 5). */
+  const cisloB = t => { const n = parseFloat(String(t).replace(",", ".")); return n >= 1 && n <= 10 ? Math.round(n * 10) / 10 : null; };
+  const vyhovuje = (r, b, od) => (b ? b * 10 >= od : r >= ({ 70: 3.7, 80: 4, 90: 4.5 }[od] || 4));
+  const kvalita = (r, c, b) => (b ? b / 2 : (r * c + 160) / (c + 40));
+  return { cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });

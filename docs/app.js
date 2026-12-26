@@ -213,7 +213,7 @@ function planuj() {
   const sh = h && cr ? { h: { n: h.n, r: h.r, k: h.k }, hotel: J.pobyt(nocCena(cr), J.hotelNoci(x), Math.ceil(S.osob / 2), CENY.dane) } : null;
   const k = el("section", "karta"), v = el("div", "vrch"), vp = el("div", "vp"); vp.append(cena(x), hviezda(x)); v.append(el("h2", "", "Plán: " + x.m), vp);
   k.append(v, el("p", "meta", `${den(x.t.o)}${x.noci ? " – " + den(x.s.o) : ""} · ${meta(x)}`)); if (P.chyba) k.append(el("p", "vystraha", "Tento let už v dnešnej ponuke nevidím, cena je z odkazu."));
-  k.append(rozpis(x, sh), telo(x)); if (h && x.noci) k.append(el("p", "meta", `Plán začína pri: ${h.n}${h.s ? " " + "★".repeat(h.s) : ""}, ${bod(h.r)}/5`));
+  k.append(rozpis(x, sh), telo(x)); if (h && x.noci) k.append(el("p", "meta", `Plán začína pri: ${h.n}${h.s ? " " + "★".repeat(h.s) : ""}, ${hodn(h.k, h.r)}`));
   const w = el("div", "kup"), b1 = el("button", "byt", "Zdieľať výlet"), b2 = el("button", "byt", "Späť"); b1.type = b2.type = "button"; b1.onclick = () => zdielaj(b1); b2.onclick = () => { S.typ = spat; hash(""); kresli(); }; const b3 = el("a", "slabe", "Do kalendára"); try { if (P.ics) URL.revokeObjectURL(P.ics); P.ics = URL.createObjectURL(new Blob([J.ics(x, { tz: Object.fromEntries(Object.entries(D.letiska).map(([q, l]) => [q, l.tz])), hotel: P.hotel && h ? h.n : "", aero: AERO })], { type: "text/calendar;charset=utf-8" })); b3.href = P.ics; b3.download = `vylet-${J.slug(x.m)}-${x.t.o.slice(0, 10)}.ics`; w.append(b3); } catch {}
   w.append(b1, b2); k.append(w, el("p", "meta", "Do kalendára pridajte výlet až po kúpe leteniek.")); O.push(k);
   O.push(zoznam(x)); if (M) pocasie(x, M.c); const po = POC.get([x.m, x.t.p.slice(0, 10), x.s.o.slice(0, 10)].join()); if (po?.text) k.append(el("p", "meta", "Počasie: " + po.text));
@@ -256,16 +256,19 @@ function rozpis(x, s) {
   const h = s ? s.hotel : 0, c = skutocna(x, h), d = el("details", "real"), su = el("summary"), ch = x.noci && !s;
   su.append(el("span", "", ch ? "Skutočná cena bez ubytovania" : "Skutočná cena"), el("b", "", `asi ${c.suma} €`)); d.append(su);
   d.append(riadok(`Letenky (${sklon(+S.osob, "osoba", "osoby", "osôb")})`, eur(x.cena * S.osob)), ...riadkyDopravy(x, c.d));
-  if (s) d.append(riadok(`${s.h.n}, ${bod(s.h.r)}/5 (${sklon(J.hotelNoci(x), "noc", "noci", "nocí")})`, `asi ${h} €`)); return d;
+  if (s) d.append(riadok(`${s.h.n}, ${hodn(s.h.k, s.h.r)} (${sklon(J.hotelNoci(x), "noc", "noci", "nocí")})`, `asi ${h} €`)); return d;
 }
 const MESTO = {}, DRUH = { h: "Hotel", p: "Penzión / B&B", a: "Apartmán" };
 const bod = r => r.toFixed(1).replace(".", ","), kmt = k => (k < 0.95 ? `${Math.max(50, Math.round(k * 20) * 50)} m` : `${k.toFixed(1).replace(".", ",")} km`);
 const minHod = () => ({ 70: 3.7, 80: 4, 90: 4.5 })[S.bhod] || 4;
+let BH = {}; try { BH = JSON.parse(localStorage.getItem("letenky-booking") || "{}"); } catch {}
+const ulozBH = (k, v) => { if (v) BH[k] = v; else delete BH[k]; try { localStorage.setItem("letenky-booking", JSON.stringify(BH)); } catch {} };
+const hodn = (k, r) => (BH[k] ? `${bod(BH[k])}/10 Booking` : `${bod(r)}/5`);
 const nocCena = h => h[5] || h[6]; // cena Bookingu, inak najnižšia iná
 function skript(u, ok, zle) { const s = document.createElement("script"); s.src = u + "?t=" + new Date().toISOString().slice(0, 13); s.onload = () => { s.remove(); ok(); }; s.onerror = () => { s.remove(); zle?.(); }; document.head.append(s); }
 function spolu(x) {
   const v = x.noci && CENY?.v[[x.m, J.prichod(x), x.s.o.slice(0, 10)].join("|")]; if (!v) return null;
-  const h = v.filter(y => y[5] && y[3] >= minHod()).sort((a, b) => nocCena(a) - nocCena(b))[0]; if (!h) return null;
+  const h = v.filter(y => y[5] && J.vyhovuje(y[3], BH[y[0]], +S.bhod)).sort((a, b) => nocCena(a) - nocCena(b))[0]; if (!h) return null;
   const hotel = J.pobyt(nocCena(h), J.hotelNoci(x), Math.ceil(S.osob / 2), CENY.dane); return { h: { n: h[1], r: h[3], k: h[0] }, hotel, suma: skutocna(x, hotel).suma };
 }
 function najlepsie(g) {
@@ -292,8 +295,8 @@ function hotely(ch) {
   if (!M) { H.replaceChildren(el("p", "nic", MESTO[m] === false ? "Hotely pre toto mesto sa nepodarilo načítať. Použite Booking nižšie." : "Načítavam hotely…")); P.replaceChildren(); return; }
   const n = noci(), ceny = new Map((CENY?.v[[m, S.bod, S.bdo].join("|")] || []).map(c => [c[0], c])), dane = CENY?.dane || 1.17;
   let v = M.hotely.map(h => { const c = ceny.get(h.k); return { ...h, km: J.km(M.c, h), noc: c ? nocCena(c) : 0, suma: c ? J.pobyt(nocCena(c), n, +S.bizby, dane) : 0 }; })
-    .filter(h => h.r >= minHod() && (!+S.bkm || M.ostrov || h.km <= S.bkm / 1000) && (!S.bdruh.length || S.bdruh.includes(h.d)) && (h.d !== "h" || !h.s || S.bhviezdy.includes(String(h.s))) && (!+S.bmax || !h.noc || h.noc * dane <= +S.bmax) && (S.bstrava !== "1" || h.b));
-  const kval = h => (h.r * h.c + 160) / (h.c + 40);
+    .filter(h => J.vyhovuje(h.r, BH[h.k], +S.bhod) && (!+S.bkm || M.ostrov || h.km <= S.bkm / 1000) && (!S.bdruh.length || S.bdruh.includes(h.d)) && (h.d !== "h" || !h.s || S.bhviezdy.includes(String(h.s))) && (!+S.bmax || !h.noc || h.noc * dane <= +S.bmax) && (S.bstrava !== "1" || h.b));
+  const kval = h => J.kvalita(h.r, h.c, BH[h.k]);
   const rad = { price: (a, b) => a.suma - b.suma, distance_from_search: (a, b) => a.km - b.km, bayesian_review_score: (a, b) => kval(b) - kval(a), pomer: (a, b) => a.suma / (kval(a) - 2.5) - b.suma / (kval(b) - 2.5) }[S.bzorad];
   const cenou = ["price", "pomer"].includes(S.bzorad); v.sort((a, b) => (cenou ? !a.suma - !b.suma || (a.suma ? rad(a, b) : kval(b) - kval(a)) : rad(a, b)));
   const x = vylet, V = v.find(h => h.k === vybrany) || v.find(h => ceny.get(h.k)?.[5]) || v[0], sk = x ? skutocna(x) : null, let$ = sk ? sk.suma : 0;
@@ -319,7 +322,7 @@ function hotely(ch) {
     const k = el("article", "karta hotel" + (h === V ? " vyb" : "")), t = el("div", "ht"), vr = el("div", "vrch"), nz = el("div"); if (h.f) k.append(foto(h.f + "?w=500&h=300&s=1"));
     nz.append(el("h3", "", h.n), el("p", "meta", `${DRUH[h.d]}${h.s ? " " + "★".repeat(h.s) : ""}`)); vr.append(nz);
     if (h.suma) { const c = el("div", "cena", `asi ${h.suma} €`); c.append(el("small", "", `${sklon(n, "noc", "noci", "nocí")} · ${Math.round(h.noc * dane)} € za noc${ceny.get(h.k)[5] ? "" : ` · ${ceny.get(h.k)[7]}`}`)); vr.append(c); }
-    t.append(vr); const hod = el("p", "hod"); hod.append(el("b", "", bod(h.r) + "/5"), ` Tripadvisor · ${sklon(h.c, "recenzia", "recenzie", "recenzií")}`); t.append(hod);
+    t.append(vr); const hod = el("p", "hod"); if (BH[h.k]) hod.append(el("b", "bk", bod(BH[h.k])), " Booking (zadané vami) · "); hod.append(el("b", "", bod(h.r) + "/5"), ` Tripadvisor · ${sklon(h.c, "recenzia", "recenzie", "recenzií")}`); t.append(hod);
     t.append(el("p", "meta", [M.ostrov ? "" : `${kmt(h.km)} od centra`, h.b ? "raňajky v ponuke" : ""].filter(Boolean).join(" · ")));
     const d = el("details", "dalsie"); d.append(el("summary", "", "Podrobnosti a okolie")); d.addEventListener("toggle", () => {
       if (!d.open || d.children.length > 1) return; const u = el("ul");
@@ -328,12 +331,16 @@ function hotely(ch) {
       for (const p of M.pamiatky.map(p => [p, J.km(h, p)]).sort((a, b) => a[1] - b[1]).slice(0, 5)) u.append(el("li", "", `${p[0].n}: ${cestou(p[1])}`));
       d.append(u); const o = el("p", "odk"); o.append(ext("Mapa", `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.n + ", " + m)}`), ext("Recenzie", `https://www.tripadvisor.com/Hotel_Review-${h.k}`)); if (h.w) o.append(ext("Web", h.w)); d.append(o);
     }); t.append(d);
+    const bl = el("label", "bz"), bi = el("input"); bi.type = "text"; bi.inputMode = "decimal"; bi.placeholder = "napr. 8,7"; bi.value = BH[h.k] ? bod(BH[h.k]) : "";
+    bi.onchange = () => { const n = bi.value.trim() ? J.cisloB(bi.value) : null; if (bi.value.trim() && !n) { bi.setCustomValidity("Zadajte číslo od 1 do 10."); bi.reportValidity(); bi.setCustomValidity(""); return; } ulozBH(h.k, n); kresli(); };
+    bl.append(el("span", "", "Hodnotenie na Bookingu"), bi); t.append(bl);
     const w = el("div", "kup"); w.append(ceny.has(h.k) && !ceny.get(h.k)[5] ? ext(`Ponuky (${ceny.get(h.k)[7]})`, `https://www.tripadvisor.com/Hotel_Review-${h.k}`) : ext("Pozrieť na Bookingu", kHotelu(h))); if (h !== V) { const b = el("button", "byt", x ? "Počítať s týmto" : "Merať odtiaľto"); b.type = "button"; b.onclick = () => { vybrany = h.k; kresli(); }; w.append(b); }
     t.append(w); k.append(t); zo.append(k);
   }
   const uz = [hl, rada, zo]; if (!v.length) uz.push(el("p", "nic", "Nič nevyhovuje. Uvoľnite hodnotenie, vzdialenosť alebo hviezdičky."));
   if (v.length > ukazH) { const b = el("button", "dalej", "Zobraziť viac ubytovaní"); b.type = "button"; b.onclick = () => { ukazH += 12; kresli(); }; uz.push(b); }
-  if (ceny.size) uz.push(el("p", "meta", `Ceny z ${new Date(CENY.kedy).toLocaleDateString("sk")} sú odhad pre 2 osoby v izbe vrátane približne ${Math.round((dane - 1) * 100)} % daní. Pri cene bez názvu portálu ide o Booking.com. Presnú cenu a voľné izby ukáže až Booking. Skutočná cena sa môže líšiť asi o 20 % oboma smermi. Hodnotenie je z Tripadvisoru, nie z Bookingu.`));
+  for (const h of M.hotely.filter(y => BH[y.k] && !J.vyhovuje(y.r, BH[y.k], +S.bhod))) { const b = el("button", "dalej", `${h.n} je skrytý (Booking ${bod(BH[h.k])}). Zrušiť moje hodnotenie`); b.type = "button"; b.onclick = () => { ulozBH(h.k, null); kresli(); }; uz.push(b); }
+  if (ceny.size) uz.push(el("p", "meta", `Ceny z ${new Date(CENY.kedy).toLocaleDateString("sk")} sú odhad pre 2 osoby v izbe vrátane približne ${Math.round((dane - 1) * 100)} % daní. Pri cene bez názvu portálu ide o Booking.com. Presnú cenu a voľné izby ukáže až Booking. Skutočná cena sa môže líšiť asi o 20 % oboma smermi. Hodnotenie je z Tripadvisoru. Booking automatické čítanie nedovoľuje, jeho číslo si môžete k hotelu zapísať a appka ho uprednostní.`));
   H.replaceChildren(...uz);
   // pamiatky
   const zd = V || M.c, pk = el("section", "karta"); pk.append(el("h2", "", "Čo pozrieť"), el("p", "meta", V ? `Vzdialenosti od: ${V.n}` : "Vzdialenosti od centra"));
