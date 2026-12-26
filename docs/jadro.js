@@ -169,6 +169,14 @@
   function hodnot(x, B) { const a = B.get(x.t.z + x.t.k), b = B.get(x.s.z + x.s.k); return a && b ? { bezna: Math.round(a + b), pct: Math.round((1 - (x.t.c + x.s.c) / (a + b)) * 100) } : null; }
   const zoznamDoOdkazu = v => v.slice(0, 15).map(x => zabal(x, 2)).join(".");
   const zoznamZOdkazu = t => t.split(".").slice(0, 15).map(rozbal).filter(Boolean).map(o => o.x);
+  /* Nastavenie upozornení (súbor alebo odkaz). Cudzí vstup, preto sa kontroluje každé pole. */
+  function nastUpoz(o) {
+    if (!o || o.typ !== "letenky-upozornenia" || !/^20\d\d-\d\d-\d\dT[\d:.]+Z$/.test(o.kedy) || isNaN(Date.parse(o.kedy))) return null;
+    const c = (v, a, b, z) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : z), t = (v, max, n) => (Array.isArray(v) ? v.filter(q => typeof q === "string" && q && q.length <= max).slice(0, n) : []);
+    return { typ: o.typ, kedy: o.kedy, osob: Math.floor(c(o.osob, 1, 9, 2)), den: c(o.den, 0, 5000, 150), viac: c(o.viac, 0, 9000, 180), hod: c(o.hod, 1, 5, 4), pokles: c(o.pokles, 1, 90, 10), navstivene: t(o.navstivene, 40, 200), ulozene: t(o.ulozene, 4000, 20).filter(rozbal) };
+  }
+  const nastDoOdkazu = n => b64(JSON.stringify(n));
+  const nastZOdkazu = t => { try { return t.length > 60000 ? null : nastUpoz(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))))); } catch { return null; } };
   /* Miestny čas letiska -> UTC; bez známeho pásma ostane miestny čas bez zóny. */
   function doUTC(s, tz) {
     const lok = Date.parse(s + "Z"); if (!tz) return new Date(lok).toISOString().replace(/[-:]|\.\d+Z$/g, "");
@@ -204,5 +212,5 @@
     for (const y of l) if ((t -= y.s) < 0) return { ...y.k, moznosti: l.length }; return { ...l[l.length - 1].k, moznosti: l.length };
   }
   const navstivene = (g, mesta, rezim) => { const je = y => mesta.includes(y[0].m); return rezim === "skry" ? g.filter(y => !je(y)) : [...g.filter(y => !je(y)), ...g.filter(je)]; };
-  return { prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  return { nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });

@@ -62,3 +62,4 @@ button.kd{border:1px solid var(--l);color:var(--t)}button.kd.c1{background:light
 .cmpw{overflow-x:auto}.cmp{border-collapse:collapse;width:100%;font-size:14px}.cmp th,.cmp td{text-align:left;vertical-align:top;padding:8px 6px;border-top:1px solid var(--l);min-width:92px;overflow-wrap:anywhere}.cmp thead th{font-size:16px;border-top:0}.cmp tbody th{font-weight:400;color:var(--m);min-width:84px}.cmp .naj{color:var(--ok);font-weight:600}
 @media(min-width:900px){#prek>*{max-width:640px}}
 @media(max-width:480px){.cmp{table-layout:fixed;font-size:13px}.cmp th,.cmp td{min-width:0;padding:8px 4px;hyphens:auto}.cmp thead th{font-size:14px}.cmp thead td{width:23%}}
+#ulo>details.karta{margin-bottom:12px}#ulo>details.karta>summary{font-weight:600;cursor:pointer;min-height:28px}#ulo>details[open]>summary{margin-bottom:12px}

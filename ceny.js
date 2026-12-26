@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Ceny ubytovania (Xotelo) pre najlacnejšie viacdňové výlety. Výsledok: docs/ceny.js
    Kľúč "Mesto|príchod|odchod" -> [[kľúč hotela, názov, druh, hodnotenie, km od centra, € Booking/noc, € najnižšie/noc, kde]] */
-const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), { json, vsetky, upozorni } = require("./zber.js");
+const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), { json, vsetky, upozorni } = require("./zber.js"), SUK = require("./sukromne.js");
 const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, "nastavenia.json"), "utf8")), cfg = CFG.ubytovanie, CIEL = path.join(__dirname, "docs/ceny.js");
 const nacitaj = f => { const w = {}; new Function("window", fs.readFileSync(path.join(__dirname, "docs", f), "utf8"))(w); return w; };
 const vaha = h => (h.r * h.c + 4 * 40) / (h.c + 40);
@@ -21,9 +21,9 @@ const cena = (v, h) => json("https://data.xotelo.com/api/rates?" + new URLSearch
   return [{ v, h, b: b?.rate || 0, n: n.rate, kde: n.name }];
 });
 /* Výlety, ktorých skutočná cena (letenky, doprava, ubytovanie) je pod limitom a sú nové alebo aspoň o X % lacnejšie. */
-function vyhodne(D, V, stav, u = CFG.upozornit_spolu, pokles = CFG.upozornit_pri_zlacneni_o_percent) {
+function vyhodne(D, V, stav, u = CFG.upozornit_spolu, pokles = CFG.upozornit_pri_zlacneni_o_percent, vynechat = []) {
   const dnes = new Date().toLocaleDateString("sv"), von = [], naj = new Map(), dop = x => { const d = J.doprava(x, u.osob, { bus: u.bus }); return x.cena * u.osob + d.doma + d.ciel; };
-  const skus = (typ, x, suma, h) => { if (D.letiska[x.t.k]?.kraj === "SK") return; const k = [typ, J.kluc(x)].join("|"); if (suma <= u[typ + "_do_eur"] && (!naj.has(k) || naj.get(k).suma > suma)) naj.set(k, { typ, x, suma, h }); };
+  const skus = (typ, x, suma, h) => { if (D.letiska[x.t.k]?.kraj === "SK" || vynechat.includes(x.m)) return; const k = [typ, J.kluc(x)].join("|"); if (suma <= u[typ + "_do_eur"] && (!naj.has(k) || naj.get(k).suma > suma)) naj.set(k, { typ, x, suma, h }); };
   for (const x of J.kombinuj(D, { typ: "den", od: J.plus(dnes, 1) })) skus("den", x, dop(x));
   for (const x of J.kombinuj(D, { typ: "viac", od: J.plus(dnes, 1) })) {
     const h = (V[[x.m, J.prichod(x), x.s.o.slice(0, 10)].join("|")] || []).filter(y => y[5] && y[3] >= u.hodnotenie_od).sort((a, b) => a[5] - b[5])[0];
@@ -36,10 +36,17 @@ function vyhodne(D, V, stav, u = CFG.upozornit_spolu, pokles = CFG.upozornit_pri
 async function oznam(D, V) {
   if (!CFG.upozornit_spolu || process.argv.includes("--ticho")) return;
   if (!process.env.NTFY_TEMA) return console.log("Upozornenia: chýba NTFY_TEMA, nič neposielam ani neoznačujem.");
-  const f = path.join(__dirname, "stav-spolu.json"), stav = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {}, v = vyhodne(D, V, stav), m = new Set(), u = CFG.upozornit_spolu;
-  const t = v.filter(y => !m.has(y.typ + y.x.m) && m.add(y.typ + y.x.m)).slice(0, 5), d = s => `${+s.slice(8, 10)}. ${+s.slice(5, 7)}.`;
-  if (t.length) await upozorni(`Výhodné výlety pre ${u.osob}: ${t[0].x.m} asi ${Math.round(t[0].suma)} €`, t.map(y => `${y.x.m}, ${d(y.x.t.o)}${y.x.noci ? " – " + d(y.x.s.o) : ""}: asi ${Math.round(y.suma)} € spolu${y.h ? ` (hotel ${y.h[1]}, ${y.h[3]}/5)` : " (jeden deň)"}`).join("\n"), "#v=" + J.zabal(t[0].x, u.osob, t[0].h?.[0]));
-  fs.writeFileSync(f, JSON.stringify(stav)); console.log(`Upozornenia: ${v.length} výhodných výletov, v správe ${t.length}`);
+  const { n, nove } = SUK.preber(), stav = SUK.stav(), u = n ? { ...CFG.upozornit_spolu, osob: n.osob, den_do_eur: n.den, viac_do_eur: n.viac, hodnotenie_od: n.hod } : CFG.upozornit_spolu;
+  const d = s => `${+s.slice(8, 10)}. ${+s.slice(5, 7)}.`, kedy = x => d(x.t.o) + (x.noci ? " – " + d(x.s.o) : ""), dalsie = k => (k > 0 ? `\nĎalšie v appke: ${k}` : ""), e = c => c.toFixed(2).replace(".", ",") + " €";
+  // Stav sa uloží až po prijatí správy serverom, inak sa skúsi znova pri ďalšej kontrole.
+  if (nove) await upozorni("Letenky: nastavenie prevzaté", `Uložené výlety: ${n.ulozene.length}, vynechané mestá: ${n.navstivene.length}. Limit pre ${n.osob}: jeden deň ${n.den} €, viac dní ${n.viac} €.`);
+  if (n) { const s = { ...stav.ulozene }, z = SUK.straz(D, n, s);
+    if (!z.length || await upozorni(`Uložený výlet ${z[0].x.m} ${z[0].x.cena < z[0].bolo ? "zlacnel" : "zdražel"}: ${e(z[0].x.cena)}`, z.slice(0, 5).map(y => `${y.x.m}, ${kedy(y.x)}: ${e(y.bolo)} → ${e(y.x.cena)} na osobu`).join("\n") + dalsie(z.length - 5), "#v=" + J.zabal(z[0].x, u.osob))) { stav.ulozene = s; SUK.ulozStav(stav); }
+    console.log(`Uložené výlety: ${n.ulozene.length} strážených, ${z.length} zmien ceny`); }
+  const tipy = { ...stav.tipy }, v = vyhodne(D, V, tipy, u, undefined, n?.navstivene), m = new Set(), t = v.filter(y => !m.has(y.typ + y.x.m) && m.add(y.typ + y.x.m)).slice(0, 5);
+  if (!t.length || await upozorni(`Výhodné výlety pre ${u.osob}: ${t[0].x.m} asi ${Math.round(t[0].suma)} €`, t.map(y => `${y.x.m}, ${kedy(y.x)}: asi ${Math.round(y.suma)} € spolu${y.h ? ` (hotel ${y.h[1]}, ${y.h[3]}/5)` : " (jeden deň)"}`).join("\n") + dalsie(v.length - t.length), "#v=" + J.zabal(t[0].x, u.osob, t[0].h?.[0]))) { stav.tipy = tipy; SUK.ulozStav(stav); }
+  else console.log("Upozornenia: správu sa nepodarilo odoslať, skúsim znova nabudúce.");
+  console.log(`Upozornenia: ${v.length} výhodných výletov, v správe ${t.length}`);
 }
 async function main() {
   const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e }));
@@ -54,6 +61,6 @@ async function main() {
   console.log(`Ubytovanie: ${Object.keys(V).length} termínov v ${z.length} mestách, ${r1.vysl.length + r2.vysl.length} cien, ${r1.chyby + r2.chyby} chýb`);
   await oznam(D, V);
 }
-module.exports = { vyhodne };
+module.exports = { vyhodne, oznam };
 if (require.main === module && process.argv.includes("--len-oznam")) { const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e })); oznam(D, nacitaj("ceny.js").CENY.v); }
 else if (require.main === module) main().catch(e => { console.error("Ubytovanie: " + e.message); process.exit(1); });

@@ -1,2 +1,5 @@
 .playwright-mcp/
 *.tmp
+stav-spolu.json
+sukromne.json
+letenky-upozornenia*.json

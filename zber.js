@@ -170,10 +170,12 @@ function tipy(data, stav, cfg) {
   return nove.sort((a, b) => a.cena - b.cena);
 }
 async function upozorni(nadpis, text, odkaz) {
-  if (process.argv.includes("--ticho")) return;
+  if (process.argv.includes("--ticho")) return false;
+  let ok = false;
   if (process.env.NTFY_TEMA) await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, title: nadpis, message: text, tags: ["airplane"], ...(process.env.APP_URL && { click: process.env.APP_URL + (odkaz || "") }) }), signal: AbortSignal.timeout(15000) })
-    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); }).catch(e => console.error("ntfy:", e.message));
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); ok = true; }).catch(e => console.error("ntfy:", e.message));
   if (process.env.DISPLAY) try { execFileSync("notify-send", ["-a", "Letenky", "-i", "airplane-mode", nadpis, text], { timeout: 10000 }); } catch {}
+  return ok;
 }
 
 function historia(lety, dnes) {
