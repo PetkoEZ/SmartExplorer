@@ -16,7 +16,7 @@ const MESTA = { STN: "Londýn", LTN: "Londýn", LGW: "Londýn", LHR: "Londýn", 
   ARN: "Štokholm", NYO: "Štokholm", HEL: "Helsinki", BER: "Berlín", BLQ: "Bologna", CTA: "Katánia", AGP: "Malaga", PMI: "Palma de Mallorca", FAO: "Faro",
   BSL: "Bazilej", MLH: "Bazilej", KSC: "Košice", SKP: "Skopje", PRN: "Priština", SJJ: "Sarajevo", EVN: "Jerevan", GYD: "Baku", TLV: "Tel Aviv", TGD: "Podgorica",
   KUT: "Kutaisi", RMO: "Kišiňov", VIE: "Viedeň", VAR: "Varna", BEG: "Belehrad", NCE: "Nice", VNO: "Vilnius", IST: "Istanbul", SAW: "Istanbul", LPA: "Gran Canaria", TFS: "Tenerife", TFN: "Tenerife", EDI: "Edinburgh",
-  FRA: "Frankfurt", HHN: "Frankfurt", MUC: "Mníchov", AMS: "Amsterdam", OSL: "Oslo", TRF: "Oslo", GVA: "Ženeva", ZRH: "Zürich", HAM: "Hamburg", LUX: "Luxemburg", PRG: "Praha", CFU: "Korfu" };
+  FRA: "Frankfurt", HHN: "Frankfurt", MUC: "Mníchov", AMS: "Amsterdam", OSL: "Oslo", TRF: "Oslo", GVA: "Ženeva", ZRH: "Zürich", HAM: "Hamburg", LUX: "Luxemburg", PRG: "Praha", CFU: "Korfu", DUS: "Düsseldorf", STR: "Stuttgart", RIX: "Riga", TLL: "Tallinn", AYT: "Antalya", ADB: "Izmir" };
 const TZ = { AL: "Europe/Tirane", AM: "Asia/Yerevan", AZ: "Asia/Baku", BA: "Europe/Sarajevo", XK: "Europe/Belgrade", RS: "Europe/Belgrade", ME: "Europe/Podgorica", MK: "Europe/Skopje",
   GE: "Asia/Tbilisi", IL: "Asia/Jerusalem", EG: "Africa/Cairo", MA: "Africa/Casablanca", MD: "Europe/Chisinau", GB: "Europe/London", IE: "Europe/Dublin", PT: "Europe/Lisbon", GR: "Europe/Athens",
   CY: "Asia/Nicosia", BG: "Europe/Sofia", RO: "Europe/Bucharest", TR: "Europe/Istanbul", FI: "Europe/Helsinki", LT: "Europe/Vilnius", LV: "Europe/Riga", EE: "Europe/Tallinn", IS: "Atlantic/Reykjavik",
@@ -142,7 +142,7 @@ async function wizz(letiska, znameTrvania, casy) {
 function doplnLetiska(letiska, zoznam) {
   for (const l of zoznam) if (l.iata_type === "airport" && l.coordinates && l.time_zone) { const s = letiska[l.code]; if (!s) letiska[l.code] = { n: l.name_translations?.en?.replace(/ (International )?Airport$/, "") || l.code, lat: l.coordinates.lat, lon: l.coordinates.lon, kraj: l.country_code, tz: l.time_zone }; else { s.lat ??= l.coordinates.lat; s.lon ??= l.coordinates.lon; s.tz ??= l.time_zone; } }
 }
-async function travelpayouts(letiska) {
+async function travelpayouts(letiska, pauza = 250) {
   doplnLetiska(letiska, await json("https://api.travelpayouts.com/data/en/airports.json"));
   const u = []; for (const d of DOMOV) for (let m = OD.slice(0, 7); m <= DO.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) u.push({ d, m });
   const pytaj = (z, k, m) => json(`https://api.travelpayouts.com/aviasales/v3/prices_for_dates?${new URLSearchParams({ origin: z, ...(k && { destination: k }), departure_at: m, one_way: true, direct: true, currency: "eur", sorting: "price", limit: 1000 })}`,
@@ -151,10 +151,10 @@ async function travelpayouts(letiska) {
     const z = f.origin_airport, k = f.destination_airport, A = letiska[z], B = letiska[k], min = f.duration_to || f.duration;
     return A && B && min ? [{ a: f.airline, z, k, o: cas(f.departure_at), p: prilet(cas(f.departure_at), min, A, B), c: f.price }] : [];
   });
-  const tam = await vsetky(u, 2, async q => preved(await pytaj(q.d, null, q.m)));
-  const trasy = [...new Set(tam.vysl.map(l => l.k + "|" + l.z + "|" + l.o.slice(0, 7)))].map(x => x.split("|"));
-  const spat = trasy.length ? await vsetky(trasy, 2, async ([z, k, m]) => preved(await pytaj(z, k, m))) : { vysl: [], zle: [], chyby: 0 };
-  return { vysl: [...tam.vysl, ...spat.vysl], zle: [], chyby: tam.chyby + spat.chyby };
+  // Bez cieľa vráti API len najlacnejší let dňa (väčšinou Ryanair), preto sa pýtame na každé mesto zvlášť. Limit je 600 dopytov za minútu.
+  const q = u.flatMap(({ d, m }) => cfg.dalsie_ciele[d].flatMap(c => [[d, c, m], [c, d, m]]));
+  const r = await vsetky(q, 3, async ([z, k, m]) => { const v = preved(await pytaj(z, k, m)); await spi(pauza); return v; });
+  return { vysl: r.vysl, zle: [], chyby: r.chyby, posledna: r.posledna };
 }
 
 function nacitajStare() {
@@ -194,13 +194,13 @@ const denSK = t => new Date(t).toLocaleDateString("sv", { timeZone: "Europe/Brat
 const zdrojDnes = (d, id, teraz) => !!d?.zdroje.some(z => z.id === id && z.stav !== "chyba" && z.kedy && denSK(z.kedy) === denSK(teraz));
 const dnesHotovo = (d, teraz, kluc = !!process.env.TRAVELPAYOUTS_TOKEN) => !!d?.kedy && denSK(d.kedy) === denSK(teraz) && zdrojDnes(d, "FR", teraz) && (!kluc || zdrojDnes(d, "TP", teraz));
 async function main() {
-  if (!process.argv.includes("--znova") && dnesHotovo(nacitajStare(), Date.now())) return console.log("Lety sú dnes už skontrolované.");
+  if (!process.argv.some(p => p.startsWith("--znova")) && dnesHotovo(nacitajStare(), Date.now())) return console.log("Lety sú dnes už skontrolované.");
   const stare = nacitajStare(), letiska = {}, zdroje = [], teraz = new Date().toISOString(); let lety = [];
   let casyW = {}; try { casyW = JSON.parse(fs.readFileSync(STAV_W, "utf8")); } catch {}
   const pridaj = async (id, nazov, kody, fn) => {
     try {
       // Zdroj, ktorý sa dnes už podaril, sa znova nepýtame.
-      if (!process.argv.includes("--znova") && zdrojDnes(stare, id, teraz)) { const l = rozbal(stare).filter(l => vRozsahu(l) && (kody ? kody.includes(l.a) : !["FR", "W6"].includes(l.a))); for (const [k, v] of Object.entries(stare.letiska)) letiska[k] ??= { ...v }; lety.push(...l); zdroje.push(stare.zdroje.find(z => z.id === id)); return console.log(`${nazov}: dnes už skontrolované, ${l.length} letov`); }
+      if (!process.argv.some(p => p === "--znova" || p === "--znova=" + id) && zdrojDnes(stare, id, teraz)) { const l = rozbal(stare).filter(l => vRozsahu(l) && (kody ? kody.includes(l.a) : !["FR", "W6"].includes(l.a))); for (const [k, v] of Object.entries(stare.letiska)) letiska[k] ??= { ...v }; lety.push(...l); zdroje.push(stare.zdroje.find(z => z.id === id)); return console.log(`${nazov}: dnes už skontrolované, ${l.length} letov`); }
       const { vysl, chyby, zle, posledna, trasy, najstarsie } = await fn(), ok = vysl.filter(vRozsahu);
       if (!ok.length) throw new Error("žiadne lety");
       const s = stare?.zdroje.find(z => z.id === id);
