@@ -110,7 +110,7 @@ const STAV_W = path.join(__dirname, "stav-wizz.json"), CERSTVE = 3 * 864e5;
 const poradie = (u, casy) => u.map((q, i) => ({ q, i, t: casy[q.id] || "" })).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : a.i - b.i)).map(x => x.q);
 function doplnTrasy(stareLety, zle, casy, teraz) {
   const c = zle.filter(q => casy[q.id] && Date.parse(teraz) - Date.parse(casy[q.id]) < CERSTVE);
-  return stareLety.filter(l => c.some(q => l.o.slice(0, 10) >= q.a && l.o.slice(0, 10) <= q.b && ((l.z === q.d && l.k === q.k) || (l.z === q.k && l.k === q.d))));
+  return stareLety.flatMap(l => { const q = c.find(q => l.o.slice(0, 10) >= q.a && l.o.slice(0, 10) <= q.b && ((l.z === q.d && l.k === q.k) || (l.z === q.k && l.k === q.d))); return q ? [{ ...l, n: denSK(casy[q.id]) }] : []; });
 }
 async function wizz(letiska, znameTrvania, casy) {
   // Verzia je v nastavenia.json; úvodná stránka Wizz Airu má kontrolu proti robotom, preto ju nečítame.
@@ -148,6 +148,8 @@ async function wizz(letiska, znameTrvania, casy) {
 function doplnLetiska(letiska, zoznam) {
   for (const l of zoznam) if (l.iata_type === "airport" && l.coordinates && l.time_zone) { const s = letiska[l.code]; if (!s) letiska[l.code] = { n: l.name_translations?.en?.replace(/ (International )?Airport$/, "") || l.code, lat: l.coordinates.lat, lon: l.coordinates.lon, kraj: l.country_code, tz: l.time_zone }; else { s.lat ??= l.coordinates.lat; s.lon ??= l.coordinates.lon; s.tz ??= l.time_zone; } }
 }
+/* Deň, keď cestujúci cenu našiel, je v odkaze na let (search_date=DDMMRRRR). Keď chýba alebo je nezmyselný, vek neuvádzame. */
+function najdene(link, dnes0 = dnes) { const m = /[?&]search_date=(\d\d)(\d\d)(20\d\d)(?:&|$)/.exec(link || ""), d = m && `${m[3]}-${m[2]}-${m[1]}`; return d && !isNaN(Date.parse(d)) && d < dnes0 && d >= J.plus(dnes0, -30) ? d : undefined; }
 async function travelpayouts(letiska, pauza = 250) {
   doplnLetiska(letiska, await json("https://api.travelpayouts.com/data/en/airports.json"));
   const u = []; for (const d of DOMOV) for (let m = OD.slice(0, 7); m <= DO.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) u.push({ d, m });
@@ -155,7 +157,7 @@ async function travelpayouts(letiska, pauza = 250) {
     { headers: { "X-Access-Token": process.env.TRAVELPAYOUTS_TOKEN } });
   const preved = r => (r.data || []).filter(f => f.transfers === 0 && f.price > 0 && (cfg.dalsie_aerolinie.includes(f.airline) || (WIZZ.includes(f.airline) && zDaleka({ z: f.origin_airport, k: f.destination_airport })))).flatMap(f => {
     const z = f.origin_airport, k = f.destination_airport, A = letiska[z], B = letiska[k], min = f.duration_to || f.duration;
-    return A && B && min ? [{ a: WIZZ.includes(f.airline) ? "W6" : f.airline, z, k, o: cas(f.departure_at), p: prilet(cas(f.departure_at), min, A, B), c: f.price }] : [];
+    return A && B && min ? [{ a: WIZZ.includes(f.airline) ? "W6" : f.airline, z, k, o: cas(f.departure_at), p: prilet(cas(f.departure_at), min, A, B), c: f.price, n: najdene(f.link) }] : [];
   });
   // Bez cieľa vráti API len najlacnejší let dňa (väčšinou Ryanair), preto sa pýtame na každé mesto zvlášť. Limit je 600 dopytov za minútu.
   const q = u.flatMap(({ d, m }) => (cfg.dalsie_ciele[d] || []).flatMap(c => [[d, c, m], [c, d, m]]));
@@ -166,7 +168,9 @@ async function travelpayouts(letiska, pauza = 250) {
 function nacitajStare() {
   try { return JSON.parse(fs.readFileSync(DATA, "utf8").replace(/^window\.DATA=/, "").replace(/;\s*$/, "")); } catch { return null; }
 }
-const rozbal = d => d.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e }));
+const rozbal = d => d.lety.map(([a, z, k, o, p, c, e, , n]) => ({ a, z, k, o, p, c, e, ...(n && { n }) }));
+/* Ceny prevzaté zo staršej kontroly si pamätajú deň, z ktorého sú. */
+const zoDna = (l, kedy) => { const d = denSK(kedy); return l.map(y => ({ ...y, n: y.n || d })); };
 function uloz(f, t) { fs.writeFileSync(f + ".tmp", t); fs.renameSync(f + ".tmp", f); }
 
 /* Vyberie nové tipy: lacné a ešte neohlásené, alebo citeľne zlacnené. */
@@ -217,7 +221,7 @@ async function main() {
         const chyba = l => zle.some(u => { const x = l.o.slice(0, 10);
           return u.a ? x >= u.a && x <= u.b && [l.z, l.k].includes(u.d) && [l.z, l.k].includes(u.k) : u.m && u.z === l.z && u.k === l.k && x.startsWith(u.m); });
         const dopln = rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id && chyba(l) && letiska[l.z] && letiska[l.k]);
-        ok.push(...dopln); console.log(`${nazov}: ${dopln.length} letov doplnených z predošlej kontroly (${posledna})`);
+        ok.push(...zoDna(dopln, s.kedy)); console.log(`${nazov}: ${dopln.length} letov doplnených z predošlej kontroly (${posledna})`);
       }
       lety.push(...ok); zdroje.push({ id, nazov, stav: chyby ? "ciastocne" : "ok", chyby, kedy: teraz, letov: ok.length, ...(trasy && chyby && { najstarsie }) });
       console.log(`${nazov}: ${ok.length} letov, ${chyby} chýb`);
@@ -225,7 +229,7 @@ async function main() {
       const s = stare?.zdroje.find(z => z.id === id), cerstve = s?.kedy && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5;
       const zal = cerstve ? rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id) : [];
       if (zal.length) for (const [k, v] of Object.entries(stare.letiska)) letiska[k] ??= v;
-      lety.push(...zal); zdroje.push({ id, nazov, stav: "chyba", kedy: s?.kedy || null, letov: zal.length });
+      lety.push(...(zal.length ? zoDna(zal, s.kedy) : [])); zdroje.push({ id, nazov, stav: "chyba", kedy: s?.kedy || null, letov: zal.length });
       console.error(`${nazov}: zlyhalo – ${e.message}; použitých ${zal.length} starších letov`);
     }
   };
@@ -256,7 +260,7 @@ async function main() {
   const data = { kedy: teraz, domov: DOMOV, limit: cfg.upozornit_do_eur, zdroje, letiska: L, lety };
   const prvy = !fs.existsSync(STAV), stav = prvy ? {} : JSON.parse(fs.readFileSync(STAV, "utf8")), znamyTyp = new Set(Object.keys(stav).map(k => k.split("|")[0])),
     nove = tipy(data, stav, cfg).filter(x => znamyTyp.has(x.typ)); // nový druh výletov prvýkrát neohlasujeme
-  uloz(DATA, "window.DATA=" + JSON.stringify({ ...data, lety: lety.map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e || 0, ...(l.pred ? [l.pred] : [])]) }) + ";\n");
+  uloz(DATA, "window.DATA=" + JSON.stringify({ ...data, lety: lety.map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e || 0, ...(l.n && l.n < denSK(teraz) ? [l.pred || 0, l.n] : l.pred ? [l.pred] : [])]) }) + ";\n");
   uloz(STAV, JSON.stringify(stav, null, 0));
   console.log(`Spolu ${lety.length} letov, ${nove.length} nových tipov.`);
   const zle = zdroje.filter(z => z.stav === "chyba" && !(z.kedy && Date.now() - Date.parse(z.kedy) < 2 * 864e5)); // krátky výpadok nehlásime
@@ -264,5 +268,5 @@ async function main() {
   if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Letenky: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
 }
-module.exports = { travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
+module.exports = { najdene, zoDna, travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

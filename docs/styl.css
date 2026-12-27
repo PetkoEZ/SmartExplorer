@@ -117,3 +117,5 @@ button,a{transition:transform .12s}button:active{transform:scale(.96)}.vylet{tra
 .seg button,.pas button,.pas select,.cipy button,.medzi .cipy button{min-height:44px}.inf{position:relative}.inf::after{content:"";position:absolute;inset:-6px}.listok small.meta{flex-basis:100%}
 @media(max-width:374px){.hlava h1{font-size:20px}.hlava{gap:8px}.hlava #stav{font-size:12px;gap:5px;overflow:hidden;text-overflow:ellipsis;min-width:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Predajca letenky a vypredaný let. */
+.listok .h{flex-wrap:wrap}.predajca{display:flex;align-items:center;gap:8px;margin-top:12px}.kupbar small.cez{color:var(--w)}.mrtva{border:2px solid var(--w)}
