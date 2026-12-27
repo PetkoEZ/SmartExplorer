@@ -23,7 +23,7 @@ function dvojice(D) {
 }
 const kandidati = M => { const v = M.hotely.map(h => ({ ...h, km: J.km(M.c, h) })).filter(h => h.r >= 3.9 && h.km <= (M.ostrov ? 45 : 3.5)).sort((a, b) => vaha(b) - vaha(a));
   const p = Math.ceil(cfg.hotelov / 4); return [...v.filter(h => h.d === "h").slice(0, cfg.hotelov - 2 * p), ...v.filter(h => h.d === "p").slice(0, p), ...v.filter(h => h.d === "a").slice(0, p)]; };
-const cena = (v, h, osob = 2) => json("https://data.xotelo.com/api/rates?" + new URLSearchParams({ hotel_key: h.k, chk_in: v.a, chk_out: v.b, currency: "EUR", adults: osob, rooms: 1 }), { headers: { "User-Agent": "letenky-mobil/1.0" } }).then(r => {
+const cena = (v, h, osob = 1) => json("https://data.xotelo.com/api/rates?" + new URLSearchParams({ hotel_key: h.k, chk_in: v.a, chk_out: v.b, currency: "EUR", adults: osob, rooms: 1 }), { headers: { "User-Agent": "letenky-mobil/1.0" } }).then(r => {
   const s = (r.result?.rates || []).filter(x => x.rate > 5); if (!s.length) return [];
   const b = s.find(x => x.code === "BookingCom"), n = s.reduce((a, x) => (x.rate < a.rate ? x : a));
   return [{ v, h, b: b?.rate || 0, n: n.rate, kde: n.name }];
@@ -109,7 +109,8 @@ async function main() {
   const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e }));
   let S = null; try { S = nacitaj("ceny.js").CENY; } catch {}
   if (!process.argv.includes("--znova") && S?.kedy && S.kedy >= D.kedy) { console.log("Ubytovanie je k dnešným letom už skontrolované."); return oznam(D, S.v); }
-  const V = {}, zapis = x => (V[x.v.k] ??= []).push([x.h.k, x.h.n, x.h.d, x.h.r, +x.h.km.toFixed(1), x.b, x.n, x.kde]);
+  /* Ceny zisťujeme pre jedného človeka. Izba pre dvoch je do overenia odhad: cena pre jedného + 20 %. */
+  const V = {}, zapis = x => (V[x.v.k] ??= []).push([x.h.k, x.h.n, x.h.d, x.h.r, +x.h.km.toFixed(1), dva(x.b), dva(x.n), x.kde, x.b, x.n]), dva = c => Math.round(c * 1.2);
   const vh = y => y.n / (y.h.r - 2.5);
   const z = vylety(D).map(l => { try { return { l, h: kandidati(Object.values(nacitaj(`mesta/${J.slug(l[0].m)}.js`).MESTO)[0]) }; } catch { return null; } }).filter(x => x?.h.length);
   const r1 = await vsetky(z.flatMap(x => x.h.map(h => ({ v: x.l[0], h }))), cfg.naraz, u => cena(u.v, u.h), 3000); r1.vysl.forEach(zapis);
@@ -120,10 +121,10 @@ async function main() {
   const h6 = {}, u3 = dvojice(D).filter(v => !V[v.k]).flatMap(v => { try { h6[v.m] ??= kandidati(Object.values(nacitaj(`mesta/${J.slug(v.m)}.js`).MESTO)[0]).slice(0, 6); } catch { h6[v.m] = []; } return h6[v.m].map(h => ({ v, h })); });
   if (u3.length) try { const r3 = await vsetky(u3, cfg.naraz, u => cena(u.v, u.h), 3000); r3.vysl.forEach(zapis); console.log(`Dve mestá: ${r3.vysl.length} cien pre ${u3.length} dopytov`); } catch (e) { console.error("Dve mestá: " + e.message); }
   if (!Object.keys(V).length) throw new Error("žiadne ceny ubytovania");
-  // Cena pre jedného: pýtame sa len na štyri najvýhodnejšie hotely termínu, ostatné majú v appke cenu izby pre dvoch.
+  // Izba pre dvoch: skutočnú cenu zistíme len pri štyroch najvýhodnejších hoteloch termínu.
   const T1 = new Map(); for (const y of [...r1.vysl, ...r2.vysl]) { const l = T1.get(y.v.k) || []; l.push(y); T1.set(y.v.k, l); }
   const u4 = [...T1.values()].flatMap(l => [...new Set([...l.filter(y => y.b).sort((a, b) => a.b - b.b).slice(0, 2), ...l.filter(y => y.b).sort((a, b) => vh(a) - vh(b)).slice(0, 4)])].slice(0, 4).map(y => ({ v: y.v, h: y.h })));
-  try { const r4 = await vsetky(u4, cfg.naraz, u => cena(u.v, u.h, 1), 3000); for (const y of r4.vysl) { const q = V[y.v.k]?.find(c => c[0] === y.h.k); if (q) q.push(y.b, y.n); } console.log(`Pre jedného: ${r4.vysl.length} cien pre ${u4.length} dopytov`); } catch (e) { console.error("Pre jedného: " + e.message); }
+  try { const r4 = await vsetky(u4, cfg.naraz, u => cena(u.v, u.h, 2), 3000); for (const y of r4.vysl) { const q = V[y.v.k]?.find(c => c[0] === y.h.k); if (q) { if (y.b && q[5]) q[5] = y.b; q[6] = y.n; } } console.log(`Pre dvoch: ${r4.vysl.length} cien pre ${u4.length} dopytov`); } catch (e) { console.error("Pre dvoch: " + e.message); }
   fs.writeFileSync(CIEL + ".tmp", "window.CENY=" + JSON.stringify({ kedy: new Date().toISOString(), dane: cfg.dane_a_poplatky, v: V }) + ";\n"); fs.renameSync(CIEL + ".tmp", CIEL);
   console.log(`Ubytovanie: ${Object.keys(V).length} termínov v ${z.length} mestách, ${r1.vysl.length + r2.vysl.length} cien, ${r1.chyby + r2.chyby} chýb`);
   await oznam(D, V);

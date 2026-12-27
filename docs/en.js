@@ -542,7 +542,7 @@ const EN = {
  "Penzióny": "Guest houses",
  "Apartmány": "Apartments",
  "O cenách a hodnotení": "About prices and ratings",
- "Ceny{0} sú odhad pre zvolený počet osôb aj s daňami. Ak cenu pre jedného nepoznáme, rátame izbu pre dvoch. Skutočná cena sa môže líšiť asi o 20 %. Presnú ukáže Booking.": "Prices{0} are estimates for the chosen number of people including taxes. If we do not know the price for one person, we use a double room. The real price may differ by about 20%. Booking shows the exact one.",
+ "Ceny{0} sú odhad pre zvolený počet osôb aj s daňami. Skutočná cena sa môže líšiť asi o 20 %. Presnú ukáže Booking.": "Prices{0} are estimates for the chosen number of people including taxes. The real price may differ by about 20%. Booking shows the exact one.",
  "Hodnotenie je z Tripadvisoru. Booking má vlastné, uvidíte ho po otvorení hotela.": "Ratings are from Tripadvisor. Booking has its own, shown when you open the hotel.",
  "Ak Booking v zozname napíše „nedostupné“, kliknite na názov hotela. Pri skúške boli izby aj tak voľné.": "If Booking says “unavailable” in the list, click the hotel name. In our test, rooms were available anyway.",
  "recenzia": "review",
