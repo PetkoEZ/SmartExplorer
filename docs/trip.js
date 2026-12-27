@@ -86,6 +86,7 @@ function tripKresli() {
   if (TRV.zle.size) { const w = el("div", "kup"); w.append(tlac(T("Skúsiť znova"), tripZnova, "", "znova")); k.append(el("p", "vystraha", T("Niektoré lety sa nepodarilo načítať.")), w); }
   { const w = el("div", "kup"); w.append(tlac(T("Späť na návrhy"), () => { OKR.sam = false; nastZast([]); scrollTo(0, 0); }, "", "spat"), tlac(T("Zmeniť letiská"), () => letiskaPanel(), "", "let")); k.append(w); }
   if (z.length) {
+    O.push(...cestaOdkazu(z));
     if (!spatM.has(posl.m)) O.push(el("p", "vystraha", T`Z mesta ${J.mn(posl.m)} domov priamy let nepoznáme. Pridajte ešte jedno mesto, z ktorého sa vrátite.`));
     else { const v = najdiTrip(z), t = el("section", "karta");
       if (!v) t.append(el("p", "nic", T("Hľadám najlacnejšie termíny…"))); else if (!v.length) t.append(el("p", "nic", T("Pre túto cestu sme nenašli termín. Skúste iný počet nocí alebo poradie miest.")));

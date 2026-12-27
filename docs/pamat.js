@@ -23,7 +23,7 @@ function pamPopis(z) {
   if (z.typ === "trip") return z.cesta.map(y => J.mn(y.m)).join(" → "); if (z.typ === "byt") return `${J.mn(z.bmesto)}, ${datum(z.bod)} – ${datum(z.bdo)}`;
   return [z.hladaj || NALADY.find(y => y[0] === z.nalada)?.[2] || T("Hocikam"), { den: T("1 deň"), viac: T("Viac dní"), dve: T("2 mestá") }[z.typ], z.od && z.do ? `${datum(z.od)} – ${datum(z.do)}` : z.od ? T`od ${datum(z.od)}` : z.do ? T`do ${datum(z.do)}` : "", ...(z.odkial || []).map(k => J.mn(J.DOMACE[k]?.n || k)), ...(z.kedy || []).map(k => (k === "vikend" ? T("Víkend") : T("Cez týždeň"))), z.dlzka?.length ? z.dlzka.map(n => +n + 1).sort().join(", ") + " " + T("dní") : "", ...(z.odlet || []).map(n => DNI[n]), z.max ? T`do ${z.max} €` : "", ...(z.aerolinie || []).map(a => AERO[a] || a), z.casOd ? T`odlet od ${z.casOd}` : "", z.casDo ? T`doma do ${z.casDo}` : "", z.volno !== undefined ? T`voľno najviac ${z.volno}` : ""].filter(Boolean).join(" · ");
 }
-const pamPlati = z => { const d = dnesD(); try { return z.typ === "byt" ? !!z.bmesto && z.bod >= d : z.typ === "trip" ? z.cesta.length > 0 : ["den", "viac", "dve"].includes(z.typ) && !((z.do || z.od) < d); } catch { return false; } }, pamHladania = () => PAM.h.filter(pamPlati);
+const pamPlati = z => { const d = dnesD(); try { return z.typ === "byt" ? !!z.bmesto && z.bod >= d && !!pamPopis(z) : z.typ === "trip" ? z.cesta.length > 0 && z.cesta.every(y => typeof y.m === "string") : ["den", "viac", "dve"].includes(z.typ) && !((z.do || z.od) < d) && !!pamPopis(z); } catch { return false; } }, pamHladania = () => PAM.h.filter(pamPlati);
 function pamOtvor(z) {
   if ($("filtre").open) $("filtre").close(); if ($("panel").open) $("panel").close();
   if (z.typ === "byt") { vylet = null; vybrany = null; navratV = null; for (const k of PAMB) S[k] = z[k]; S.typ = "byt"; $("bform").open = false; }
@@ -45,15 +45,16 @@ function pamFiltre() {
 }
 $("filtre").addEventListener("close", () => { if (D) pamHladanie(); });
 /* ---------- porovnanie hotelov ---------- */
-let HOTP = {}; try { HOTP = JSON.parse(localStorage.getItem("letenky-hotely") || "{}") || {}; } catch {}
+let hotVymena = "", HOTP = {}; try { HOTP = JSON.parse(localStorage.getItem("letenky-hotely") || "{}") || {}; } catch {}
 const hotVyb = m => (Array.isArray(HOTP[m]) ? HOTP[m] : []);
-function hotPrepni(m, k) { const l = hotVyb(m), n = l.includes(k) ? l.filter(y => y !== k) : [...l, k].slice(-3), { [m]: _, ...z } = HOTP; HOTP = Object.fromEntries([...Object.entries(z).slice(-11), ...(n.length ? [[m, n]] : [])]); try { localStorage.setItem("letenky-hotely", JSON.stringify(HOTP)); } catch {} kresli(); }
+function hotPrepni(m, k) { const l = hotVyb(m); hotVymena = !l.includes(k) && l.length > 2 ? m : ""; const n = l.includes(k) ? l.filter(y => y !== k) : [...l, k].slice(-3), { [m]: _, ...z } = HOTP; HOTP = Object.fromEntries([...Object.entries(z).slice(-11), ...(n.length ? [[m, n]] : [])]); try { localStorage.setItem("letenky-hotely", JSON.stringify(HOTP)); } catch {} kresli(); }
 const hotTlac = (m, h) => { const a = hotVyb(m).includes(h.k), b = kruh("vaha", a ? T`${h.n}: zrušiť porovnanie` : T`Porovnať ${h.n}`, () => { hotPrepni(m, h.k); if (!a && hotVyb(m).length > 1) $("hotcmp")?.scrollIntoView({ block: "center", behavior: bezPohybu() ? "auto" : "smooth" }); }, "hcb"); b.setAttribute("aria-pressed", a); return b; };
 /* L = všetky hotely mesta s cenou a vzdialenosťou, ponuka = odkaz na predajcu, vyber = zvolenie hotela k výletu */
 function hotPorovnaj(m, L, ostrov, ponuka, vyb, vyber) {
   const R = hotVyb(m).map(k => L.find(h => h.k === k)).filter(Boolean); if (!R.length) return null;
   const k = el("section", "karta"), z = el("div", "vrch"); k.id = "hotcmp"; z.append(el("h2", "", T("Porovnanie hotelov")), kruh("x", T("Zavrieť porovnanie"), () => { const { [m]: _, ...q } = HOTP; HOTP = q; try { localStorage.setItem("letenky-hotely", JSON.stringify(HOTP)); } catch {} kresli(); })); k.append(z);
   if (R.length < 2) { k.append(el("p", "", R[0].n), el("p", "meta", T("Vyberte ešte jeden hotel."))); return k; }
+  if (hotVymena === m) k.append(el("p", "meta", T("Vedľa seba sa zmestia najviac tri, najstarší výber sme vymenili.")));
   const w = el("div", "cmpw"), t = el("table", "cmp"), th = el("thead"), tb = el("tbody"), hl = el("tr"); w.tabIndex = 0; hl.append(el("td")); for (const h of R) { const q = el("th", "", h.n); q.scope = "col"; hl.append(q); } th.append(hl); t.append(th, tb); w.append(t);
   const rad = (n, f, hod, menej) => { const r = el("tr"), q = el("th", "", n), c = hod ? R.map(hod) : [], naj = c.length && c.every(y => y != null) && new Set(c).size > 1 ? Math[menej ? "min" : "max"](...c) : null; q.scope = "row"; r.append(q); R.forEach((h, i) => { const a = naj != null && c[i] === naj, y = f(h), d = el("td", a ? "naj" : ""); if (a) d.append("✓ "); d.append(typeof y === "string" ? mena(y) : y); r.append(d); }); tb.append(r); };
   if (R.some(h => h.suma)) rad(T("Cena spolu"), h => (h.suma ? T`asi ${h.suma} €` : T("neznáma")), h => h.suma || null, true);
@@ -68,15 +69,20 @@ function hotelX(x, k) { if (!x.noci) return null; if (!k || druhe(x)) return spo
 /* Odkaz z mesta, ku ktorému máme fotku, ukáže v správe jeho náhľad. Stránka mesta hneď otvorí appku. */
 const odkazApp = (h, m) => APPKA + (m && window.FOTKY?.[m] ? `m/${JAZ === "en" ? "en/" : ""}${J.slug(m)}.html` : "") + h;
 /* Správy niekedy pridajú za odkaz bodku či zátvorku alebo znaky zakódujú. */
-const cistyHash = () => { let h = location.hash; try { h = decodeURIComponent(h); } catch {} return h.replace(/[^\w=-]+$/, ""); };
+const cistyHash = () => { let h = location.hash; try { h = decodeURIComponent(h); } catch {} return (h.match(/^#[a-z]=[\w.-]+/)?.[0] || h).replace(/[^\w=-]+$/, ""); };
 let odkazZly = ""; const zlyOdkaz = t => { odkazZly = t; stav(); };
 function prijmiCestu(t) {
   const o = J.cestaZOdkazu(t), znam = new Set(Object.values(D.letiska).map(l => l.m)); if (!o || !o.z.every(y => znam.has(y.m))) return false;
-  const moja = zast(); if (moja.length) pamPridaj({ typ: "trip", cesta: moja.map(y => ({ ...y })) }); S.cesta = o.z; TRV.vyb = o.vyb; S.typ = "trip"; S.pohlad = "zoznam"; return true;
+  const moja = zast(); if (moja.length) pamPridaj({ typ: "trip", cesta: moja.map(y => ({ ...y })) }); S.cesta = o.z; TRV.vyb = o.vyb; TRV.odkaz = { m: o.z.map(y => y.m).join(), osob: o.osob, kde: o.kde }; S.typ = "trip"; S.pohlad = "zoznam"; return true;
 }
 /* Odkaz počítaný pre viac ľudí: prijímateľ má ďalej jednu osobu, ale vie o tom a prepne jedným ťuknutím. */
 function osobyOdkazu(n) {
   if (!(n > 1) || n === S.osob) return null; const k = el("p", "vystraha zosob"); k.append(el("span", "", T`Cena v odkaze bola počítaná pre viac osôb (${n}).`), tlac(T`Zobraziť pre ${n}`, () => { S.osob = S.bosob = n; S.bizby = izieb(); formular(); kresli(); })); return k;
+}
+/* Prijatá cesta: pre koľkých a odkiaľ ju odosielateľ počítal, ak to príjemca má inak. */
+function cestaOdkazu(z) {
+  const o = TRV.odkaz; if (!o || o.m !== z.map(y => y.m).join()) return []; const O = [], q = osobyOdkazu(o.osob); if (q) O.push(q);
+  if (o.kde && J.DOMACE[o.kde] && !D.domov.includes(o.kde)) { const k = el("p", "vystraha zosob"); k.append(el("span", "", T`Cesta v odkaze bola počítaná z letiska ${J.mn(J.DOMACE[o.kde].n)}, ktoré nemáte medzi svojimi.`), tlac(T("Pridať letisko"), () => { zmenLetiska([...(S.letiska || J.PREDVOLENE), o.kde]); kresli(); })); O.push(k); } return O;
 }
 /* ---------- zdieľanie ---------- */
 /* o = {nadpis, riadky, hash, mesto, obr}; obr() nakreslí obrázok. V správe je len to, čo človek vidí na obrazovke, nič o ňom. */
@@ -114,8 +120,8 @@ function zdielVylet() {
   zdielPanel({ nadpis: `${nad}, ${termin(x)}`, riadky: hotov ? [] : [`${cena}${x.noci && !h ? T(", bez hotela") : ""} (${T("letenky")} ${Math.round(letenky(x) * S.osob)} €), ${cenaZo()}`, ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])].map(mena), hash: "#v=" + J.zabal(x, S.osob, P.hotel, P.vyn), mesto: x.m,
     obr: hotov ? null : () => obrazokVyletu({ mesto: x.m, nadpis: nad, riadky: riad, cena, malym: (x.noci && !h ? T("letenky a doprava, bez hotela") : x.noci ? T("letenky, doprava aj hotel") : T("letenky aj doprava")) + " · " + cenaZo() }) });
 }
-/* Vlastná cesta: v odkaze sú len mestá, počty nocí a vybraný termín. Ceny si appka príjemcu vypočíta z jeho letísk. */
+/* Vlastná cesta: v odkaze sú len mestá, počty nocí, vybraný termín, počet miest v lietadle a letisko odletu. Ceny si appka príjemcu vypočíta z jeho letísk. */
 function zdielCestu(z, x) {
   const nad = z.map(y => J.mn(y.m)).join(" → "), ter = `${den(x.t.o)} – ${den(x.s.o)}`, cena = T`asi ${x.suma} € ${pre()}`;
-  zdielPanel({ nadpis: nad, riadky: [ter, mena(`${cena}, ${cenaZo()}`)], hash: "#c=" + J.cestaDoOdkazu(z, x.t.o + x.s.o), mesto: z[0].m, obr: () => obrazokVyletu({ mesto: z[0].m, nadpis: nad, riadky: [ter, z.map(y => sklon(y.n, T("noc"), T("noci"), T("nocí"))).join(" + ")], cena, malym: cenaZo() }) });
+  zdielPanel({ nadpis: nad, riadky: [ter, mena(`${cena}, ${cenaZo()}`)], hash: "#c=" + J.cestaDoOdkazu(z, x.t.o + x.s.o, +S.osob, x.t.z), mesto: z[0].m, obr: () => obrazokVyletu({ mesto: z[0].m, nadpis: nad, riadky: [ter, z.map(y => sklon(y.n, T("noc"), T("noci"), T("nocí"))).join(" + ")], cena, malym: cenaZo() }) });
 }

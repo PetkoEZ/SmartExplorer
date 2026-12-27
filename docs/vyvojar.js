@@ -13,8 +13,9 @@ function oznamy() {
   if (S.typ !== "plan") {
     for (const o of OZN) if (Date.parse(o.do) > Date.now() && !OZNV.includes(o.id)) karta0(o.id, o.typ, k => k.append(el("p", "", (JAZ === "en" && o.en) || o.sk)));
     if (podNove) { const k = el("section", "oznam"); k.append(tlac(T("Podpora vám odpovedala"), podporaPanel, "", "dvaja")); O.push(k); }
-    if (localStorage.getItem("letenky-bol") && !OZNV.includes("v" + V.c)) karta0("v" + V.c, "info", k => k.append(el("b", "", T`Nová verzia ${V.c}`), tlac(T("Čo je nové"), () => { videne("v" + V.c); verziaPanel(); }, "odkazb")));
-    else if (!localStorage.getItem("letenky-bol")) { try { localStorage.setItem("letenky-bol", "1"); } catch {} OZNV.push("v" + V.c); videneTicho(); }
+    let bol = "1"; try { bol = localStorage.getItem("letenky-bol"); } catch {}
+    if (bol && !OZNV.includes("v" + V.c)) karta0("v" + V.c, "info", k => k.append(el("b", "", T`Nová verzia ${V.c}`), tlac(T("Čo je nové"), () => { videne("v" + V.c); verziaPanel(); }, "odkazb")));
+    else if (!bol) { try { localStorage.setItem("letenky-bol", "1"); } catch {} OZNV.push("v" + V.c); videneTicho(); }
   }
   w.replaceChildren(...O);
 }

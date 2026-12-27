@@ -264,13 +264,13 @@
       return { x: { m, t: t1, s: s1, noci, hodin, volno: dniVolna(t1.o.slice(0, 10), s1.o.slice(0, 10)), cena: Math.round((t1.c + s1.c) * 100) / 100, ine: t1.z !== s1.k, ineTam: t1.k !== s1.z }, osob: Math.min(9, Math.max(1, Math.floor(osob) || 1)), hotel: /^g\d+-d\d+$/.test(hotel) ? hotel : null, vyn: Array.isArray(vyn) ? vyn.filter(q => typeof q === "string" && q.length < 80).slice(0, 40) : [] };
     } catch { return null; }
   }
-  /* Vlastná cesta v odkaze: [verzia, [[mesto, noci, 1 = letecky]], vybraný termín]. */
-  const cestaDoOdkazu = (z, vyb) => b64(JSON.stringify([1, z.slice(0, 6).map(y => [y.m, y.n, y.cim === "let" ? 1 : 0]), vyb || ""]));
+  /* Vlastná cesta v odkaze: [verzia, [[mesto, noci, 1 = letecky]], vybraný termín, počet osôb, letisko odletu]. Posledné dve v starších odkazoch nie sú. */
+  const cestaDoOdkazu = (z, vyb, osob, kde) => b64(JSON.stringify([1, z.slice(0, 6).map(y => [y.m, y.n, y.cim === "let" ? 1 : 0]), vyb || "", ...(osob ? [osob, kde || ""] : [])]));
   function cestaZOdkazu(t) {
     try {
-      if (t.length > 1000) return null; const [v, z, vyb] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
+      if (t.length > 1000) return null; const [v, z, vyb, osob, kde] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
       if (v !== 1 || !Array.isArray(z) || !z.length || z.length > 6 || !z.every(y => Array.isArray(y) && typeof y[0] === "string" && y[0] && y[0].length <= 40 && Number.isInteger(y[1]) && y[1] >= 1 && y[1] <= 9) || new Set(z.map(y => y[0])).size !== z.length) return null;
-      return { z: z.map(([m, n, l]) => (l === 1 ? { m, n, cim: "let" } : { m, n })), vyb: /^(20\d\d-\d\d-\d\dT\d\d:\d\d){2}$/.test(vyb) ? vyb : "" };
+      return { z: z.map(([m, n, l]) => (l === 1 ? { m, n, cim: "let" } : { m, n })), vyb: /^(20\d\d-\d\d-\d\dT\d\d:\d\d){2}$/.test(vyb) ? vyb : "", ...(Number.isInteger(osob) && osob > 1 && osob <= 9 && { osob }), ...(typeof kde === "string" && /^[A-Z]{3}$/.test(kde) && { kde }) };
     } catch { return null; }
   }
   /* Bežná cena trasy = medián cien všetkých jej letov v ponuke. */
