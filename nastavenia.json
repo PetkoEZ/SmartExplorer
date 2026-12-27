@@ -6,7 +6,7 @@
   "obchod_ciele": { "BTS": ["MIL", "ROM", "NAP", "VCE", "BLQ", "BRI", "CTA", "PMO", "TPS", "TRN", "SUF", "BCN", "MAD", "VLC", "ALC", "AGP", "PMI", "TFS", "LPA", "FUE", "ACE", "LIS", "OPO", "FAO", "DUB", "EDI", "MAN", "BRU", "EIN", "BSL", "BER", "CGN", "ATH", "SKG", "LCA", "PFO", "MLA", "STO", "OSL", "HEL", "VNO", "WAW", "KRK", "OTP", "SOF", "VAR", "TIA", "SKP", "PRN", "SJJ", "TLV", "HRG", "KUT", "EVN", "RMO", "AGA", "KSC"], "VIE": ["DUB", "SOF", "OTP", "TIA", "BRI", "CTA", "PMO", "BLQ", "TRN", "LCA", "PFO", "MLA", "TFS", "LPA", "FUE", "ACE", "FAO", "KRK", "TLV", "SKP", "PRN", "SJJ", "HRG", "EVN", "AGA", "SUF", "KUT", "RMO"] },
   "wizz_verzia": "29.33.0",
   "upozornit_do_eur": { "den": 50, "vikend": 50, "tyzden": 35 },
-  "upozornit_spolu": { "osob": 2, "den_do_eur": 150, "viac_do_eur": 180, "hodnotenie_od": 4 },
+  "upozornit_spolu": { "osob": 1, "den_do_eur": 75, "viac_do_eur": 130, "hodnotenie_od": 4 },
   "ubytovanie": { "miest": 100, "terminov_na_mesto": 3, "hotelov": 20, "naraz": 5, "dane_a_poplatky": 1.17 },
   "upozornit_pri_zlacneni_o_percent": 15
 }
