@@ -488,7 +488,7 @@ function riadkyDopravy(x, d) {
 }
 /* Lístok z letiska do centra: odkaz na dopravcu alebo rada, kde ho kúpiť. */
 let DOPS = false; function nacitajDop() { if (DOPS) return; DOPS = true; skript("doprava.js?v=" + (document.querySelector('script[src*="app.js?v="]')?.src.split("v=")[1] || ""), () => kresli(), () => { DOPS = false; }); }
-const listky = k => (window.DOPR && dopRada(k)) || (JAZ === "en" && window.LISTKY_EN?.[k]) || window.LISTKY?.[k] || [T("Doprava do centra"), T("Lístok kúpte priamo na letisku: v automate, pri informáciách alebo u vodiča."), ""];
+const listky = k => (window.DOPR && dopRada(k)) || (JAZ === "en" && window.LISTKY_EN?.[k] && [...window.LISTKY_EN[k].slice(0, 2), window.LISTKY?.[k]?.[2] || ""]) || window.LISTKY?.[k] || [T("Doprava do centra"), T("Lístok kúpte priamo na letisku: v automate, pri informáciách alebo u vodiča."), ""];
 function listkyKarta(x) {
   const dk = window.DOPR && dopKarta(x); if (dk) return dk;
   const k = el("section", "karta lis"), l = [...new Set([x.t.k, x.s.z])]; k.append(el("h3", "", l.length > 1 ? T("Doprava z letiska a na letisko") : T("Z letiska a späť")));

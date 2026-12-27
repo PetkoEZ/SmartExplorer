@@ -1,119 +1,15 @@
 /* Anglické znenie rád z rady.js. Odkazy dopravcov ostávajú v rady.js. */
 window.LISTKY_EN={
-"STN": [
-"Stansted Express train or National Express coach",
-"Booking online in advance is usually cheaper."
-],
-"LTN": [
-"Train from Luton Airport Parkway",
-"The ticket also covers the DART link from the airport if you choose Luton Airport as the station."
-],
 "LGW": [
 "Train to the centre",
 "You can also pay by contactless card at the gate."
-],
-"EDI": [
-"Tram to the centre",
-"Buy the ticket before boarding, online or from the machine at the stop."
-],
-"MAN": [
-"Train to the centre",
-"Online or from the machine at the airport station."
-],
-"DUB": [
-"Dublin Express coach",
-"Online or at the stop in front of the terminal."
-],
-"BVA": [
-"Aérobus coach to Paris",
-"Usually cheaper online. On the way back leave Paris at least 3 hours before departure."
-],
-"ORY": [
-"Metro line 14",
-"You need an airport ticket, sold at the machine in the station."
-],
-"CRL": [
-"Flibco coach to Brussels",
-"Buy online in advance, seats sell out."
-],
-"FCO": [
-"Leonardo Express train",
-"Online or from a machine. Validate a paper ticket before boarding."
-],
-"CIA": [
-"Coach to Termini station",
-"Online or at the stands in the arrivals hall."
-],
-"BGY": [
-"Coach to Milan (Orio Shuttle, Terravision)",
-"Online or at the stands in the arrivals hall."
-],
-"MXP": [
-"Malpensa Express train",
-"Online or from the machine at the station."
 ],
 "LIN": [
 "Metro M4",
 "A contactless card at the gate is enough."
 ],
-"BLQ": [
-"Marconi Express monorail",
-"Online or by contactless card at the entrance."
-],
-"NAP": [
-"Alibus coach",
-"Online or at the stop in front of the terminal."
-],
-"CTA": [
-"Alibus coach",
-"Buy it on the bus."
-],
-"TSF": [
-"ATVO coach to Venice",
-"Online or at the ticket desk at the airport."
-],
-"BCN": [
-"Aerobús coach",
-"Online or at the stop. Beware, the old address aerobusbcn.com no longer belongs to the operator."
-],
-"MAD": [
-"Metro line 8 or express bus 203",
-"The metro charges an airport supplement, on the bus you can pay by card."
-],
-"AGP": [
-"Cercanías C1 train",
-"Buy it from the machine at the station by the airport."
-],
-"VLC": [
-"Metro lines 3 and 5",
-"Buy it from the machine at the station by the airport."
-],
-"ALC": [
-"Bus C6",
-"Buy it from the driver."
-],
-"PMI": [
-"City bus A1",
-"Buy it from the driver in front of the terminal."
-],
-"LIS": [
-"Metro, red line",
-"Buy a card from the machine at the station or pay contactless."
-],
-"OPO": [
-"Metro line E",
-"Buy an Andante card from the machine and tap it before boarding."
-],
 "FAO": [
 "Próximo city bus",
-"Buy it from the driver."
-],
-"TFS": [
-"Titsa bus",
-"Buy it from the driver, have small change ready."
-],
-"LPA": [
-"Global bus line 60",
 "Buy it from the driver."
 ],
 "FUE": [
@@ -124,45 +20,9 @@ window.LISTKY_EN={
 "Intercity Bus",
 "Buy it from the driver."
 ],
-"ATH": [
-"Metro line 3 or bus X95",
-"The airport needs a special, more expensive ticket, a normal city ticket is not enough."
-],
-"SKG": [
-"Bus 01X",
-"Buy it from a machine or kiosk at the airport."
-],
-"LCA": [
-"City bus",
-"Buy it from the driver."
-],
-"PFO": [
-"Bus 612",
-"Buy it from the driver. Check the times, it does not run often."
-],
-"MLA": [
-"Malta Public Transport bus",
-"Buy it from the driver."
-],
-"SOF": [
-"Metro from Terminal 2",
-"A contactless card at the gate is enough. A free shuttle runs from Terminal 1."
-],
 "VAR": [
 "Bus 409",
 "Buy it on the bus."
-],
-"OTP": [
-"Bus 100 or train",
-"On the bus pay by contactless card."
-],
-"BER": [
-"FEX train, regional train or S-Bahn",
-"You need zones ABC. Validate a paper ticket before boarding."
-],
-"CGN": [
-"S-Bahn or regional train",
-"Online or from the machine at the airport station."
 ],
 "HAM": [
 "S-Bahn S1",
@@ -176,41 +36,13 @@ window.LISTKY_EN={
 "S-Bahn S2 and S3",
 "Online or from the machine at the airport station."
 ],
-"WMI": [
-"ModlinBus coach",
-"Buy online in advance, seats sell out."
-],
-"WAW": [
-"S2 train or bus 175",
-"Buy from a machine and validate it on the bus."
-],
-"KRK": [
-"Train to the centre",
-"Online, from a machine or on the train."
-],
-"VNO": [
-"Bus or train",
-"On the train from the conductor, for the bus online."
-],
-"RIX": [
-"Bus 22",
-"Buy before boarding from a machine or a shop at the airport."
-],
 "TLL": [
 "Tram or bus",
 "Pay by contactless card on board."
 ],
-"ARN": [
-"Flygbussarna coach or Arlanda Express train",
-"The coach is cheaper, the train is faster. Online is usually better value."
-],
 "HEL": [
 "Train I or P",
 "You need zones ABC. Buy in the app or from a machine before boarding."
-],
-"OSL": [
-"Vy regional train",
-"It is cheaper than the Flytoget express and takes only slightly longer."
 ],
 "EIN": [
 "Bus 400 or 401",
@@ -219,10 +51,6 @@ window.LISTKY_EN={
 "BSL": [
 "Bus 50 to Basel",
 "Leave by the Swiss exit, the French one leads elsewhere. Buy the ticket from the machine."
-],
-"SAW": [
-"Havabus coach or metro M4",
-"On the coach pay by card, for the metro buy an Istanbulkart from the machine."
 ],
 "AYT": [
 "Tram or bus",
@@ -235,10 +63,6 @@ window.LISTKY_EN={
 "TLV": [
 "Train to the centre",
 "It does not run from Friday afternoon to Saturday evening."
-],
-"KSC": [
-"Bus 23",
-"Buy from a machine or in the app."
 ],
 "SKP": [
 "Vardar Express coach",
@@ -255,10 +79,6 @@ window.LISTKY_EN={
 "TZL": [
 "Taxi or transfer",
 "Agree on the price before you get in."
-],
-"TIA": [
-"Bus to the centre",
-"Buy it on the bus, have cash ready."
 ],
 "PRN": [
 "Bus 1A",
@@ -284,25 +104,9 @@ window.LISTKY_EN={
 "Taxi",
 "Public transport is poor. Agree on the price before you get in."
 ],
-"PMO": [
-"Prestia e Comandè coach or train",
-"Online or at the coach in front of the terminal."
-],
 "TPS": [
 "Coach to Palermo or Trapani",
 "Check the times in advance, there are few services."
-],
-"BRI": [
-"Train to the centre",
-"Buy from the machine at the station right by the terminal. City bus 16 is cheaper."
-],
-"SUF": [
-"Bus to Lamezia Terme station, then train",
-"Buy the train online, the bus at the airport."
-],
-"TRN": [
-"Coach to the centre",
-"Online, from a machine or from the driver."
 ],
 "HRG": [
 "Taxi or hotel transfer",
