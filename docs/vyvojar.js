@@ -1,7 +1,7 @@
 "use strict";
 /* Oznámenia pre všetkých, podpora a režim vývojára. Práva stráži databáza (firebase/firestore.rules), appka len ukazuje, čo smie. */
 let OZN = [], oznKedy = 0, OZNV = [], POD = null, podNove = false, VY = { zal: "ozn", sk: "", en: "", typ: "info", dni: "7", odp: "", chyba: "", vlakna: null, kto: "" }, podText = "", tukov = 0, spravcaOver = "";
-try { OZN = JSON.parse(localStorage.getItem("letenky-oznamy") || "[]"); OZNV = JSON.parse(localStorage.getItem("letenky-oznamy-videne") || "[]"); } catch {}
+try { const y = JSON.parse(localStorage.getItem("letenky-oznamy")), v = JSON.parse(localStorage.getItem("letenky-oznamy-videne")); if (Array.isArray(y)) OZN = y.filter(o => o && typeof o.id === "string" && typeof o.sk === "string"); if (Array.isArray(v)) OZNV = v; } catch {}
 const platneOzn = l => (Array.isArray(l) ? l : []).filter(o => o && typeof o.id === "string" && o.id.length < 40 && typeof o.sk === "string" && !isNaN(Date.parse(o.do))).slice(0, 10).map(o => ({ id: o.id, typ: o.typ === "pozor" ? "pozor" : "info", sk: o.sk.slice(0, 600), en: String(o.en || "").slice(0, 600), do: o.do }));
 async function nacitajOzn() {
   if (!UK.projekt || Date.now() - oznKedy < 15 * 6e4) return; oznKedy = Date.now();

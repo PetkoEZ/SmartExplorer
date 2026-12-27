@@ -11,7 +11,8 @@ const ZAKLAD = { typ: "viac", deti: [], detiVh: false, odkial: [], aerolinie: []
 const zPamati = (k, z, ok = y => (Array.isArray(z) ? Array.isArray(y) : y && typeof y === "object" && !Array.isArray(y))) => { try { const y = JSON.parse(localStorage.getItem(k)); return ok(y) ? y : z; } catch { return z; } };
 let S = { ...ZAKLAD }, D = null, VSETKO = null, ukaz = 30, vylet = null;
 const otvorene = new Set();
-S = { ...ZAKLAD, ...zPamati("letenky", {}) }; for (const k in ZAKLAD) if (Array.isArray(ZAKLAD[k]) ? !Array.isArray(S[k]) : S[k] == null) S[k] = ZAKLAD[k];
+S = { ...ZAKLAD, ...zPamati("letenky", {}) }; for (const k in ZAKLAD) if (Array.isArray(ZAKLAD[k]) ? !Array.isArray(S[k]) : S[k] == null || (typeof ZAKLAD[k] === "string" && typeof S[k] === "object")) S[k] = ZAKLAD[k];
+for (const k of ["od", "do", "bod", "bdo"]) if (!/^\d{4}-\d\d-\d\d$/.test(S[k]) || isNaN(Date.parse(S[k]))) S[k] = "";
 if (S.typ === "nast") S.typ = S.druh || "viac"; if (!["den", "viac", "dve", "trip", "byt", "ulo", "plan", "vikend"].includes(S.typ)) S.typ = "viac";
 /* Od 27. 12. 2026 je predvolená 1 osoba. Staré predvolené hodnoty sa raz prepíšu, vlastné ostanú. */
 if (!S.v1os) { if (+S.osob === 2) { S.osob = 1; if (+S.uDen === 150) S.uDen = 75; if (+S.uViac === 180) S.uViac = 130; S.uKedy = Date.now(); } S.v1os = 1; }
@@ -90,7 +91,7 @@ function kLetu(x) {
 }
 /* ---------- hotely, súčet a pamiatky ---------- */
 let CENY = null, vybrany = null, navrhH = null, ukazH = 8, ukazP = 8;
-let ULO = zPamati("letenky-ulozene", []).filter(u => u && u.id && u.m && [u.t, u.s].every(l => l && l.z && l.k && typeof l.o === "string" && typeof l.p === "string")).map(u => (Array.isArray(u.h) && u.h.length ? u : { ...u, h: [[u.t.o.slice(0, 10) < "2026-12-01" ? u.t.o.slice(0, 10) : "2026-12-01", Math.round((u.t.c + u.s.c) * 100) / 100]] }));
+let ULO = zPamati("letenky-ulozene", []).filter(u => u && u.id && u.m && [u.t, u.s].every(l => l && l.z && l.k && typeof l.o === "string" && typeof l.p === "string" && !isNaN(Date.parse(l.o)) && !isNaN(Date.parse(l.p)))).map(u => (Array.isArray(u.h) && u.h.length ? u : { ...u, h: [[u.t.o.slice(0, 10) < "2026-12-01" ? u.t.o.slice(0, 10) : "2026-12-01", Math.round((u.t.c + u.s.c) * 100) / 100]] }));
 const uloz = () => { ucZmena(); upZmena(); offZmena(); try { localStorage.setItem("letenky-ulozene", JSON.stringify(ULO)); return true; } catch { return false; } };
 /* Uloženie výletu, keď prehliadač nedovolí zapisovať: povieme to raz, inak by výlet po zatvorení appky potichu zmizol. */
 let neulozPov = false; const ulozPov = () => { if (uloz() || neulozPov) return; neulozPov = true; panel(T("Výlet sa neuloží natrvalo"), () => [el("p", "", T("V prehliadači nie je miesto alebo je zapnutý súkromný režim. Uložené výlety zmiznú po zatvorení appky.")), el("p", "meta", T("Výlet si môžete poslať sebe cez tlačidlo Zdieľať."))]); };
