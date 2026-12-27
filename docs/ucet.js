@@ -28,7 +28,7 @@ const UCL = () => `s|${UC.uid}|letiska`;
 /* Miestne údaje -> položky. s| osobné nastavenie, priateľove sa nepreberajú. u| výlet, n| navštívené mesto, v| výdavok, i| nákupy a iné */
 function ucPolozky() {
   const o = {};
-  for (const u of ULO) o["u|" + u.id] = [J.zabal(u, 2, u.hotel), ...u.h[0], ...(u.kup ? [[u.kup.c, u.kup.d, u.kup.i]] : [])]; for (const m of NAV) o["n|" + m] = 1; Object.assign(o, okuPolozky()); if (S.letiska) o[UCL()] = S.letiska; let nove = false;
+  for (const u of ULO) o["u|" + u.id] = [J.zabal(u, 2, u.hotel), ...u.h[0], ...(u.kup ? [[u.kup.c, u.kup.d, u.kup.i]] : [])]; for (const m of NAV) o["n|" + m] = 1; Object.assign(o, okuPolozky(), prgPolozky()); if (S.letiska) o[UCL()] = S.letiska; let nove = false;
   for (const [id, r] of Object.entries(ROZ)) { if (r.ine) o["i|" + id] = r.ine; for (const y of r.v) { if (!y.i) { y.i = ucHex(crypto.getRandomValues(new Uint8Array(6))); nove = true; } const k = `v|${y.i}|${id}`, s = UC.m[k]?.[1]; o[k] = [y.t, y.c, Array.isArray(s) && ucKto(s[2]) === y.kto ? s[2] : (y.kto === "ja" ? "" : "!") + UC.uid, y.len ? 1 : 0]; } }
   if (nove) try { localStorage.setItem("letenky-rozpocty", JSON.stringify(ROZ)); } catch {} return o;
 }
@@ -36,6 +36,7 @@ function ucPolozky() {
 function ucAplikuj(kluce) {
   for (const k of kluce) { const v = UC.m[k][1], z = k.slice(2);
     if (k[0] === "s") { if (k === UCL() && Array.isArray(v)) zmenLetiska(v, false); continue; }
+    if (k[0] === "p") { prgPrijmi(z, v); continue; }
     if (k[0] === "c" || k[0] === "h") { okuPrijmi(k[0], z, v); continue; }
     if (k[0] === "n") { NAV = NAV.filter(x => x !== z); if (v && z.length <= 40) NAV.push(z); }
     else if (k[0] === "u") { const i = ULO.findIndex(u => u.id === z); if (!v) { if (i >= 0) ULO.splice(i, 1); continue; } const r = Array.isArray(v) && J.rozbal(String(v[0])); if (!r || idV(r.x) !== z) continue; const kup = J.kupene(v[3]); if (i >= 0) Object.assign(ULO[i], { hotel: r.hotel, kup }); else ULO.push({ ...r.x, id: z, hotel: r.hotel, kup, h: [/^20\d\d-\d\d-\d\d$/.test(v[1]) && v[2] >= 0 ? [v[1], +v[2]] : [dnesna(), r.x.cena]] }); }

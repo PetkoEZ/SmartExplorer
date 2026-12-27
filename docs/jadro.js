@@ -238,7 +238,7 @@
       const k = p.y != null ? km(tu, p) : null, pesi = k == null || k * 1.3 <= (male ? 1.5 : 3), cesta = k == null ? 15 : Math.max(3, Math.round(pesi ? k * 1.3 / chodza : 15 + k * 3)), tr = p.trv || trvanie(p), h = hod(p);
       const skus = () => { const pr = t + cesta; if (p.cas != null) return { od: Math.max(pr, p.cas), poz: pr > p.cas ? "neskoro" : h && !h.some(([a, b]) => a <= p.cas && p.cas + tr <= b) ? "zatvorene" : "" }; if (!h) return { od: pr, poz: "" }; if (!h.length) return { od: pr, poz: "zatvorene" }; const o = h.find(([a, b]) => Math.max(pr, a) + tr <= b); return o ? { od: Math.max(pr, o[0]), poz: "" } : { od: pr, poz: "zatvoria" }; };
       let y = skus(); if (!obed && (t >= 720 || (y.od + tr > 840 && (t >= 660 || y.od >= 780))) && Math.max(t, 690) + 45 <= den.do) { const s = t; t = Math.max(t, 690); jedz(); const z = skus(); if (z.poz && !y.poz) { body.pop(); t = s; obed = false; } else y = z; }
-      if (!y.poz && y.od + tr > den.do) y.poz = "vecer"; if (!y.poz && body.some(b => b.p) && y.od - t - cesta > 45) y.poz = "cakanie"; if (prisne && y.poz) return null;
+      if (!y.poz && y.od + tr > (prisne ? den.do : Math.min(den.koniec ?? 1440, p.vl ? 1440 : 1260))) y.poz = "vecer"; if (!y.poz && p.cas == null && body.some(b => b.p) && y.od - t - cesta > 45) y.poz = "cakanie"; if (prisne && y.poz) return null;
       body.push({ p, od: y.od, do: y.od + tr, cesta, pesi, k, hodiny: !!h, ...(y.poz && { poz: y.poz }) }); t = y.od + tr; if (p.y != null) tu = p;
     }
     if (!obed && miesta.length && Math.max(t, 720) + 45 <= den.do) { t = Math.max(t, 720); jedz(); } return body;
@@ -247,15 +247,16 @@
   const cenaDna = (body, zaciatok, chodza) => { let c = 0, t = null, tu = zaciatok; for (const b of body) { if (b.p) { c += b.cesta + (t == null ? 0 : Math.max(0, b.od - t - b.cesta) / 2); if (b.p.y != null) tu = b.p; } t = b.do; } const k = km(tu, zaciatok) * 1.3; return c + (k <= 3 ? k / chodza : 15 + k * 2.3); };
   const dniPobytu = (x, dieta = null) => {
     const { vecer } = tempo(dieta), prvy = x.t.p.slice(0, 10), posledny = x.s.o.slice(0, 10), pr = minuty(x.t.p.slice(11)), dni = [], von = minuty(x.s.o.slice(11)) - zMesta(x.s.z);
-    for (let d = prvy; d <= posledny; d = plus(d, 1)) dni.push({ d, od: d === prvy ? (pr < 300 ? 600 : Math.max(540, pr + doMesta(x.t.k))) : 540, do: d === posledny ? Math.min(vecer, von) : d === plus(posledny, -1) ? Math.min(vecer, von + 1440) : vecer, body: [] });
+    for (let d = prvy; d <= posledny; d = plus(d, 1)) dni.push({ d, od: d === prvy ? (pr < 300 ? 600 : Math.max(540, pr + doMesta(x.t.k))) : 540, do: d === posledny ? Math.min(vecer, von) : d === plus(posledny, -1) ? Math.min(vecer, von + 1440) : vecer, koniec: d === posledny ? von : d === plus(posledny, -1) ? von + 1440 : 1440, body: [] });
     return dni;
   };
   /* Program po dňoch. Miesta sa berú od najznámejších a každé ide do dňa a na miesto v poradí, kde pridá najmenej cesty; potom sa skúša presúvať, kým sa cesta kráti.
      Blízke miesta sa tak zídu v jednom dni a pri dlhom pobyte neostanú dni prázdne. */
   function plan(x, zaciatok, pamiatky, vynechat = [], dieta = null) {
     const { male, chodza, naj } = tempo(dieta), VAHY = { super: 2.5, schody: male ? 0.15 : 0.6 }, dni = dniPobytu(x, dieta), Z = new Map(), H = new Map(), vyn = new Set(vynechat);
-    const hod = i => p => { const k = i + "|" + p.h; if (!H.has(k)) H.set(k, otvorene(p.h, dni[i].d)); return H.get(k); }, cena = (i, l) => { if (!l.length) return 0; const b = rozvrh(dni[i], l, zaciatok, dieta, true, hod(i)); return b ? cenaDna(b, zaciatok, chodza) + l.length * l.length : Infinity; };
-    const zost = pamiatky.map((p, i) => ({ p, v: (dieta != null && dieta < 13 ? VAHY[smerDetmi(p)] ?? 1 : 1) / (1 + i / 8) })).filter(y => !vyn.has(y.p.q || y.p.n) && km(zaciatok, y.p) <= 15).sort((a, b) => b.v - a.v), L = dni.map(() => []), C = dni.map(() => 0);
+    /* Prázdny dlhší deň niečo stojí, preto sa mesto radšej rozdelí na časti po dňoch, ako by sa všetko natlačilo do jedného. */
+    const hod = i => p => { const k = i + "|" + p.h; if (!H.has(k)) H.set(k, otvorene(p.h, dni[i].d)); return H.get(k); }, cena = (i, l) => { if (!l.length) return dni[i].do - dni[i].od >= 180 ? 25 : 0; const b = rozvrh(dni[i], l, zaciatok, dieta, true, hod(i)); return b ? cenaDna(b, zaciatok, chodza) + l.length * l.length : Infinity; };
+    const zost = pamiatky.map((p, i) => ({ p, v: (dieta != null && dieta < 13 ? VAHY[smerDetmi(p)] ?? 1 : 1) / (1 + i / 8) })).filter(y => !vyn.has(y.p.q || y.p.n) && km(zaciatok, y.p) <= 15).sort((a, b) => b.v - a.v), L = dni.map(() => []), C = dni.map((d, i) => cena(i, []));
     const naj1 = p => { let n = null; L.forEach((l, i) => { if (l.length >= naj) return; for (let j = 0; j <= l.length; j++) { const c = cena(i, [...l.slice(0, j), p, ...l.slice(j)]) - C[i]; if (c < Infinity && (!n || c < n.c)) n = { i, j, c, prazdny: !l.length }; } }); return n; };
     const vloz = (p, n) => { L[n.i].splice(n.j, 0, p); C[n.i] = cena(n.i, L[n.i]); };
     const hranica = (n, v) => (n.prazdny ? 150 : 15 + 60 * v), pridaj = () => { for (const y of zost) if (!y.ok) { const n = naj1(y.p); if (n && n.c <= hranica(n, y.v)) { vloz(y.p, n); y.ok = true; } } };
