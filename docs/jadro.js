@@ -302,14 +302,30 @@
   }
   /* Priemerná najvyššia teplota a šanca dažďa počas pobytu; null, ak predpoveď nesiaha na všetky dni. p = {deň: [max °C, dážď %]} */
   function predpoved(x, p) { let t = 0, r = 0, n = 0; for (let d = x.t.p.slice(0, 10); d <= x.s.o.slice(0, 10); d = plus(d, 1)) { const q = p?.[d]; if (!q || q[0] == null || q[1] == null) return null; t += q[0]; r += q[1]; n++; } return { t: Math.round(t / n), r: Math.round(r / n) }; }
-  /* Kroky výletu v čase. o = miestny čas, u = ms UTC, od/kam slúžia na odkaz do mapy. */
+  /* Kroky výletu v čase. o = miestny čas, u = začiatok a k1 = koniec v ms UTC, zdomu = minúty cesty na vzdialené letisko odletu. */
   const ms = (o, tz) => { const u = doUTC(o, tz); return Date.parse(u.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z?$/, "$1-$2-$3T$4:$5:$6Z")); };
-  function kroky(x, PL, tz) {
-    const min = (o, m) => new Date(Date.parse(o + "Z") + m * 6e4).toISOString().slice(0, 16), K = [], pr = (k, o, z, ...r) => K.push({ k, o, u: ms(o, tz[z]), ...r[0] });
-    pr("letisko", min(x.t.o, -120), x.t.z, { z: x.t.z }); pr("let", x.t.o, x.t.z, { l: x.t }); pr("centrum", x.t.p, x.t.k, { z: x.t.k });
-    for (const d of PL || []) for (const b of d.body) pr(b.obed ? "obed" : "miesto", `${d.d}T${cas(b.od)}`, x.t.k, { b });
-    if (x.m2) pr("presun", stred(x) + "T12:30", x.s.z, {});
-    pr("odchod", min(x.s.o, -180), x.s.z, { z: x.s.z }); pr("let", x.s.o, x.s.z, { l: x.s }); pr("doma", x.s.p, x.s.k, {}); return K.sort((a, b) => a.u - b.u);
+  function kroky(x, PL, tz, zdomu = 0) {
+    const min = (o, m) => new Date(Date.parse(o + "Z") + m * 6e4).toISOString().slice(0, 16), K = [], pr = (k, o, z, dlzka, r) => { const u = ms(o, tz[z]); K.push({ k, o, u, k1: u + dlzka * 6e4, tz: tz[z], ...r }); };
+    if (zdomu) pr("zdomu", min(x.t.o, -zdomu - 150), x.t.z, zdomu, { z: x.t.z });
+    const let_ = l => pr("let", l.o, l.z, (ms(l.p, tz[l.k]) - ms(l.o, tz[l.z])) / 6e4, { l });
+    pr("letisko", min(x.t.o, -120), x.t.z, 60, { z: x.t.z }); let_(x.t); pr("centrum", x.t.p, x.t.k, 90, { z: x.t.k });
+    /* V druhom meste platí čas druhého mesta, môže byť v inom pásme. */
+    for (const d of PL || []) for (const b of d.body) pr(b.obed ? "obed" : "miesto", `${d.d}T${cas(b.od)}`, x.m2 && d.m === x.m2 ? x.s.z : x.t.k, Math.max(5, (b.do ?? b.od + 60) - b.od), { b });
+    if (x.m2) pr("presun", stred(x) + "T12:30", x.s.z, 120, {});
+    pr("odchod", min(x.s.o, -180), x.s.z, 120, { z: x.s.z }); let_(x.s); pr("doma", x.s.p, x.s.k, 180, {}); return K.sort((a, b) => a.u - b.u);
+  }
+  /* Čo ukázať teraz: i = krok, ktorý práve trvá alebo nasleduje (-1 = koniec), ide = práve trvá. Pri pamiatke sa včas prepne na ďalšiu, aby zostal čas na cestu. */
+  function naZivo(K, t) {
+    const n = K.findIndex(k => k.u > t); let c = -1; K.forEach((k, i) => { if (k.u <= t && t < k.k1) c = i; }); if (c < 0) return { i: n, ide: false };
+    if (n >= 0 && ["miesto", "obed"].includes(K[c].k) && t >= K[n].u - ((K[n].b?.cesta || 5) + 5) * 6e4) return { i: n, ide: false };
+    return { i: c, ide: true };
+  }
+  /* Odkaz do máp. ciel a od = {y, x} alebo {lat, lon}, prípadne {q: názov}. Waze vie len autom, pešo a trasu odinakiaľ preto otvorí zaloha. */
+  function navOdkaz(app, ciel, sposob = "walking", od = null, zaloha = "google") {
+    const b = c => (c.y ?? c.lat) != null ? `${c.y ?? c.lat},${c.x ?? c.lon}` : c.q; if (app === "waze" && (sposob === "walking" || od)) app = zaloha;
+    if (app === "waze") return "https://waze.com/ul?" + new URLSearchParams({ [(ciel.y ?? ciel.lat) != null ? "ll" : "q"]: b(ciel), navigate: "yes" });
+    if (app === "apple") return "https://maps.apple.com/?" + new URLSearchParams({ ...(od && { saddr: b(od) }), daddr: b(ciel), dirflg: { walking: "w", transit: "r" }[sposob] || "d" });
+    return "https://www.google.com/maps/dir/?api=1&" + new URLSearchParams({ ...(od && { origin: b(od) }), destination: b(ciel), travelmode: sposob });
   }
   /* Denník: uskutočnené výlety po rokoch. ulo = uložené výlety, roz = výdavky, mesta = ručne pridané navštívené mestá. */
   function dennik(ulo, roz, mesta, kraj, dnes) {
@@ -448,5 +464,5 @@
   /* Booking pri slovenskom názve mesta hotel často nenájde, preto mu dávame anglický. */
   const ANGL = {"Atény": "Athens", "Bazilej": "Basel", "Benátky": "Venice", "Berlín": "Berlin", "Brusel": "Brussels", "Budapešť": "Budapest", "Bukurešť": "Bucharest", "Jerevan": "Yerevan", "Katánia": "Catania", "Kišiňov": "Chisinau", "Kolín nad Rýnom": "Cologne", "Košice": "Kosice", "Krakov": "Krakow", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Londýn": "London", "Miláno": "Milan", "Neapol": "Naples", "Pafos": "Paphos", "Paríž": "Paris", "Priština": "Pristina", "Rím": "Rome", "Solún": "Thessaloniki", "Turín": "Turin", "Varšava": "Warsaw", "Viedeň": "Vienna", "Štokholm": "Stockholm", "Praha": "Prague", "Mníchov": "Munich", "Ženeva": "Geneva", "Zürich": "Zurich", "Kodaň": "Copenhagen", "Belehrad": "Belgrade", "Korfu": "Corfu", "Luxemburg": "Luxembourg", "Poznaň": "Poznan", "Rodos": "Rhodes", "Sevilla": "Seville", "Terst": "Trieste", "Dubrovník": "Dubrovnik", "Göteborg": "Gothenburg", "Norimberg": "Nuremberg", "Marakéš": "Marrakesh", "Jasy": "Iasi", "Temešvár": "Timisoara", "Vroclav": "Wroclaw", "Dubaj": "Dubai", "Abú Zabí": "Abu Dhabi", "Ammán": "Amman", "Káhira": "Cairo", "Šarm aš-Šajch": "Sharm El Sheikh", "Lipsko": "Leipzig", "Brašov": "Brasov", "Šardžá": "Sharjah", "Kuvajt": "Kuwait City", "Džidda": "Jeddah"};
   const anglicky = m => ANGL[m.trim()] || m.trim(), SLOV = Object.fromEntries(Object.entries(ANGL).map(([a, b]) => [b.toLowerCase(), a])), slovensky = m => SLOV[m.trim().toLowerCase()] || m;
-  return { ulOkruh, izieb, izbyDeti, smerDetmi, okruhy, taska, priamo, priamyVylet, najprvPriamo, predajca, cestaDoOdkazu, cestaZOdkazu, zPamate, bezZnaciek, tipyPre, trip, doCentra, stihne, odkazLet, odkazGoogle, T, jazyk, mn, anglicky, slovensky, DOMACE, PREDVOLENE, mojeLetiska, cestaNa, preDomov, domace, izby, zatvorene, trend, porad, pripomienky, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, vyhovuje, kvalita, doUTC, ics, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  return { ulOkruh, izieb, izbyDeti, smerDetmi, okruhy, taska, priamo, priamyVylet, najprvPriamo, predajca, cestaDoOdkazu, cestaZOdkazu, zPamate, bezZnaciek, tipyPre, trip, doCentra, stihne, odkazLet, odkazGoogle, T, jazyk, mn, anglicky, slovensky, DOMACE, PREDVOLENE, mojeLetiska, cestaNa, preDomov, domace, izby, zatvorene, trend, porad, pripomienky, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, naZivo, navOdkaz, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, vyhovuje, kvalita, doUTC, ics, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });
