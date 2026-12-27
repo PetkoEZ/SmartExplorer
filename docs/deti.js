@@ -12,6 +12,8 @@ const babaO = x => (babatka() ? Math.round((babaLet(x.t) + babaLet(x.s)) / S.oso
 const cestujuci = () => { const d = deti(); return d.length ? { dosp: dospeli(), deti: d } : +S.osob; };
 const izieb = () => J.izieb(dospeli(), detiSed().length), izbaCena = y => (detiSed().length ? J.izbyDeti(y, dospeli(), detiSed().length) : J.izby(y, +S.osob));
 /* Každé bábätko na kolenách potrebuje vlastného dospelého, inak aerolínia lety vôbec neukáže (Ryanair overený 27. 12. 2026). */
+/* Do odkazu nejde skutočný vek, len skupina, podľa ktorej počítajú aerolínie: do 2, 2 – 11, 12 – 15 a 16 – 17 rokov. */
+const detiOdkaz = () => deti().map(v => (v < 2 ? 1 : v < 12 ? 8 : v < 16 ? 14 : 16));
 const babaVela = () => babatka() > dospeli();
 const babaText = () => T("Na jedného dospelého môže letieť len jedno bábätko na kolenách. Pri tomto počte vám aerolínia lety neukáže, pridajte dospelého.");
 /* Viac izieb ako dospelých sa objednať nedá, deti samy v izbe bývať nemôžu. Booking chce počet detí a vek každého z nich, podľa toho ponúkne postieľku alebo prístelku aj s cenou. */

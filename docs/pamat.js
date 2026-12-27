@@ -78,8 +78,8 @@ function prijmiCestu(t) {
 /* Odkaz počítaný pre viac ľudí: prijímateľ má ďalej jednu osobu, ale vie o tom a prepne jedným ťuknutím. */
 function osobyOdkazu(n, d = []) {
   if (d.length) {
-    const sed = d.filter(v => v >= 2).length, dosp = Math.max(1, n - sed); if (n === +S.osob && d.join() === deti().join()) return null; const k = el("p", "vystraha zosob"), kto = `${sklon(dosp, T("dospelý"), T("dospelí"), T("dospelých"))} + ${sklon(d.length, T("dieťa"), T("deti"), T("detí"))}`;
-    k.append(el("span", "", T`Cena v odkaze bola počítaná pre: ${kto}.`), tlac(T("Zobraziť pre rovnakých cestujúcich"), () => { S.deti = []; S.osob = dosp; detiZmena(d); })); return k;
+    const sed = d.filter(v => v >= 2).length, dosp = Math.max(1, n - sed); if (n === +S.osob && d.join() === detiOdkaz().join()) return null; const k = el("p", "vystraha zosob"), kto = `${sklon(dosp, T("dospelý"), T("dospelí"), T("dospelých"))} + ${sklon(d.length, T("dieťa"), T("deti"), T("detí"))}`;
+    k.append(el("span", "", T`Cena v odkaze bola počítaná pre: ${kto}. Presný vek detí odkaz neprenáša, upravte si ho.`), tlac(T("Zobraziť pre rovnakých cestujúcich"), () => { S.deti = []; S.osob = dosp; detiZmena(d); })); return k;
   }
   if (!(n > 1) || n === S.osob) return null; const k = el("p", "vystraha zosob"); k.append(el("span", "", T`Cena v odkaze bola počítaná pre viac osôb (${n}).`), tlac(T`Zobraziť pre ${n}`, () => { S.osob = S.bosob = Math.max(n, 1 + detiSed().length); S.bizby = izieb(); formular(); kresli(); })); return k;
 }
@@ -121,7 +121,7 @@ const cenaZo = () => T`cena z ${datum(D.kedy)}, môže sa zmeniť`;
 /* Zdieľanie výletu aj s vybraným hotelom. Pri kúpenom výlete sa zaplatená suma neposiela, pri lete mimo ponuky cenu nepoznáme. */
 function zdielVylet() {
   const x = P.x, h = hotelX(x, P.hotel), c = skutocna(x, h?.hotel || 0).suma, hotov = !!kupa(x) || !!P.chyba, cena = T`asi ${c} € ${pre()}`, nad = nazovV(x), riad = [termin(x) + odkial0(x), ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])];
-  zdielPanel({ nadpis: `${nad}, ${termin(x)}`, riadky: hotov ? [] : [`${cena}${x.noci && !h ? T(", bez hotela") : ""} (${T("letenky")} ${Math.round(letenky(x) * S.osob)} €), ${cenaZo()}`, ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])].map(mena), hash: "#v=" + J.zabal(x, S.osob, P.hotel, P.vyn, deti()), mesto: x.m,
+  zdielPanel({ nadpis: `${nad}, ${termin(x)}`, riadky: hotov ? [] : [`${cena}${x.noci && !h ? T(", bez hotela") : ""} (${T("letenky")} ${Math.round(letenky(x) * S.osob)} €), ${cenaZo()}`, ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])].map(mena), hash: "#v=" + J.zabal(x, S.osob, P.hotel, P.vyn, detiOdkaz()), mesto: x.m,
     obr: hotov ? null : () => obrazokVyletu({ mesto: x.m, nadpis: nad, riadky: riad, cena, malym: (x.noci && !h ? T("letenky a doprava, bez hotela") : x.noci ? T("letenky, doprava aj hotel") : T("letenky aj doprava")) + " · " + cenaZo() }) });
 }
 /* Vlastná cesta: v odkaze sú len mestá, počty nocí, vybraný termín, počet miest v lietadle a letisko odletu. Ceny si appka príjemcu vypočíta z jeho letísk. */
