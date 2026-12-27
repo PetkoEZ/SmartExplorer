@@ -7,7 +7,7 @@ const nacitaj = f => { const w = {}; new Function("window", fs.readFileSync(path
 function vzorky(D, rady) {
   const l = a => D.lety.filter(y => y[0] === a && y[3].slice(0, 10) > J.plus(new Date().toISOString(), 7)), V = [];
   for (const [a, n] of [["FR", "Ryanair"], ["W6", "Wizz Air"], ["U2", "Aviasales"]]) { const y = l(a)[0]; if (y) V.push([`Kúpa: ${n}`, J.odkazLet(a, y[1], y[2], y[3].slice(0, 10), "", 1)]); }
-  V.push(["Booking", "https://www.booking.com/searchresults.sk.html?ss=Rome&group_adults=1&no_rooms=1"], ["Google Mapy", "https://www.google.com/maps/search/?api=1&query=Rome"], ["Google Flights", "https://www.google.com/travel/flights?hl=sk"]);
+  V.push(["Booking", "https://www.booking.com/searchresults.sk.html?ss=Rome&group_adults=1&no_rooms=1"], ["Google Mapy", "https://www.google.com/maps/search/?api=1&query=Rome"], ["Google Flights", J.odkazGoogle([{ z: "VIE", k: "BCN", o: J.plus(new Date().toISOString(), 30) }], 1, "sk")]);
   for (const [k, r] of Object.entries(rady)) if (r[2]) V.push([`Lístok z letiska ${k}`, r[2]]); return V;
 }
 const naraz = async (l, n, f) => { const q = [...l]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await f(q.shift()); })); };
@@ -22,7 +22,7 @@ async function main() {
   if (pamZle > Math.max(20, pam * 0.2)) zle.push(`Weby pamiatok: naraz zlyhalo ${pamZle} z ${pam}, nič som neodstránil`);
   else for (const x of M.filter(y => y.zmena)) { const f = path.join(__dirname, "docs/mesta", x.f), s = fs.readFileSync(f, "utf8"), i = s.indexOf("]=") + 2; fs.writeFileSync(f, s.slice(0, i) + JSON.stringify(x.m) + ";\n"); }
   const t = `Odkazy: ${over} v poriadku, ${neover} sa zo servera overiť nedá, ${zle.length} nefunguje. Weby pamiatok: ${pam}, mŕtvych ${pamZle}.`; console.log("::notice::" + t); for (const z of zle) console.log("::warning::" + z);
-  if (zle.length) await upozorni("Letenky: nefunkčné odkazy", zle.slice(0, 12).join("\n"));
+  if (zle.length) await upozorni("Lovec úletov: nefunkčné odkazy", zle.slice(0, 12).join("\n"));
 }
 module.exports = { vzorky };
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });

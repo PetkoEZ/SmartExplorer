@@ -20,22 +20,28 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: echo "LETENKY_DIR=$RUNNER_TEMP/letenky" >> "$GITHUB_ENV"; echo "LETENKY_STIAHNUTE=$RUNNER_TEMP/letenky/stiahnute" >> "$GITHUB_ENV"
+      # Slovo „znova“ v .github/spusti vynúti nový zber, aj keď dnes už prebehol. Platí len pre ručné spustenie, nie pre rozvrh.
+      - if: github.event_name == 'push'
+        run: grep -q "^znova" .github/spusti && echo "ZNOVA=--znova" >> "$GITHUB_ENV" || true
       - run: node zamok.js otvor
         env: { UPOZORNENIA: "${{ secrets.UPOZORNENIA }}" }
       - name: Stav kľúčov
         run: node -e 'const e=process.env,a=x=>x?"áno":"nie";require("./ucty.js").nacitaj().then(l=>"v poriadku, zapnuté upozornenia "+l.length,x=>"chyba "+x.message).then(t=>console.log("::notice::letový kľúč "+a(e.TRAVELPAYOUTS_TOKEN)+", ntfy "+a(e.NTFY_TEMA)+", účty "+t))'
       - name: Letenky
-        run: node zber.js
+        run: node zber.js $ZNOVA
       # Letenky zverejníme hneď, ceny hotelov trvajú dlhšie.
       - name: Zverejnenie letov
         run: .github/zverejni.sh "Lety $(date +%F)" docs/data.js docs/historia.js docs/trend.js stav.json stav-wizz.json
+      - name: Lety na ďalšie mesiace
+        run: node dalej.js || true
+      - run: .github/zverejni.sh "Ďalšie mesiace $(date +%F)" docs/data2.js stav-dalej.json || true
       - run: node sviatky.js || true
       - name: Ubytovanie a pamiatky v mestách
         run: node mesta.js 30 || true
       - name: Ceny ubytovania
         id: ceny
         continue-on-error: true
-        run: node ceny.js
+        run: node ceny.js $ZNOVA
       - run: node zamok.js zamkni
       - name: Zverejnenie
         run: .github/zverejni.sh "Ceny $(date +%F)" docs/data.js docs/historia.js docs/trend.js docs/sviatky.js docs/ceny.js docs/mesta stav.json stav-wizz.json stav-sukromny.enc

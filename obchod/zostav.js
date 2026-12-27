@@ -3,9 +3,10 @@
 const fs = require("fs"), path = require("path"), K = path.join(__dirname, ".."), W = path.join(__dirname, "www"), z = f => fs.readFileSync(f, "utf8");
 const nahrad = (s, ...p) => { for (const [a, b] of p) { if (s.split(a).length !== 2) throw new Error("Nenájdené práve raz: " + a.slice(0, 80)); s = s.replace(a, () => b); } return s; };
 fs.rmSync(W, { recursive: true, force: true }); fs.mkdirSync(W + "/mesta", { recursive: true });
-for (const f of ["app.js", "jadro.js", "jazyk.js", "verzia.js", "rady-en.js", "vyvojar.js", "fotky.js", "miesta.js", "rady.js", "sviatky.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "doklady.js", "styl.css", "ikona-192.png"]) fs.copyFileSync(`${K}/docs/${f}`, `${W}/${f}`);
+for (const f of ["app.js", "jadro.js", "okruh.js", "pamat.js", "predajca.js", "provizia.js", "jazyk.js", "verzia.js", "rady-en.js", "vyvojar.js", "fotky.js", "miesta.js", "rady.js", "sviatky.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "doklady.js", "styl.css", "ikona-192.png"]) fs.copyFileSync(`${K}/docs/${f}`, `${W}/${f}`);
 fs.writeFileSync(W + "/en.js", z(`${K}/docs/en.js`).split("\n").filter(r => !/tripadvisor|xotelo|open-meteo/i.test(r)).join("\n")); // hotely s cenami v appke nie sú
 fs.writeFileSync(W + "/trip.js", nahrad(z(`${K}/docs/trip.js`), ["https://services-api.ryanair.com/farfnd/v4/oneWayFares", ""], ["const r = await fetch(u, { signal: AbortSignal.timeout(20000) });", "const r = { ok: true, json: async () => ({}) };"]));
+for (const f of ["hotely.js", "vycuc.js", "deti.js", "odchod.js"]) fs.writeFileSync(`${W}/${f}`, z(`${K}/docs/${f}`).replace(/https:\/\/(www\.tripadvisor|services-api\.ryanair)\.com[^"`?]*/g, "").replace(/Tripadvisor\w*/g, "webe predajcu").replace(/ cez open-meteo\.com/g, "")); // tieto časti sa v appke nevolajú
 fs.cpSync(`${K}/docs/fotky`, W + "/fotky", { recursive: true }); for (const f of ["obchod.js", "sukromie.html", "zdroje.html"]) fs.copyFileSync(`${__dirname}/${f}`, `${W}/${f}`);
 const w = {}; new Function("window", z(`${K}/docs/fotky.js`))(w); new Function("window", z(__dirname + "/data/data.js"))(w);
 if (w.DATA.zdroje.some(x => x.id !== "TP")) throw new Error("V údajoch je iný zdroj letov ako Travelpayouts"); if (w.DATA.lety.length < 200) throw new Error("Málo letov");

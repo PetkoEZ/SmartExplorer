@@ -21,7 +21,7 @@ async function podpora(ucty, stav, teraz, { vlakna, spravcovia }, posli, ntfy) {
     const id = `podpora|${v.id}|${v.stav}|${v.cas}`, komu = v.stav === "nove" ? ucty.filter(u => spravcovia.includes(u.id)) : v.stav === "odpovedane" ? ucty.filter(u => u.id === v.id) : [];
     if (stav[id] || teraz - Date.parse(v.cas) > 3 * 864e5 || v.stav === "zatvorene") continue; let ok = false;
     for (const u of komu) { J.jazyk(u.n.jazyk === "en" ? require("./docs/en.js") : null); const s = v.stav === "nove" ? { n: J.T("Nová správa pre podporu"), t: J.T("Otvorte Režim vývojára v appke."), h: "" } : { n: J.T("Podpora vám odpovedala"), t: J.T("Odpoveď nájdete v appke v časti Podpora."), h: "" }; ok = (await Promise.all(u.s.map(z => posli(z, s).catch(() => false)))).some(Boolean) || ok; }
-    if (!ok && v.stav === "nove") ok = await ntfy("Letenky: nová správa pre podporu", "Otvorte Režim vývojára v appke.");
+    if (!ok && v.stav === "nove") ok = await ntfy("Lovec úletov: nová správa pre podporu", "Otvorte Režim vývojára v appke.");
     if (ok || !komu.length) stav[id] = teraz + 4 * 864e5;
   }
 }
@@ -36,7 +36,7 @@ const data = () => { const w = {}; new Function("window", fs.readFileSync(path.j
 async function poistka(D, teraz) {
   if (!process.env.NTFY_TEMA) return console.log("Poistka: chýba NTFY_TEMA."); if (denSK(D.kedy) !== denSK(teraz)) return console.log("Poistka: ceny nie sú dnešné, varovanie neodkladám.");
   const kedy = Date.parse(J.doUTC(J.plus(denSK(teraz), 1) + "T14:00", "Europe/Bratislava").replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, "$1-$2-$3T$4:$5:$6Z")) / 1000;
-  const r = await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, sequence_id: "strazca", delay: String(kedy), title: "Letenky: kontrola dnes neprebehla", message: "Od včera sa neobnovili ceny. Pozrite záložku Actions v repozitári na GitHube.", tags: ["warning"], click: process.env.APP_URL }), signal: AbortSignal.timeout(20000) });
+  const r = await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, sequence_id: "strazca", delay: String(kedy), title: "Lovec úletov: kontrola dnes neprebehla", message: "Od včera sa neobnovili ceny. Pozrite záložku Actions v repozitári na GitHube.", tags: ["warning"], click: process.env.APP_URL }), signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error("ntfy HTTP " + r.status); console.log("Poistka: varovanie odložené na zajtra 14:00.");
 }
 async function main() {
@@ -51,7 +51,7 @@ async function main() {
   if (process.env.GITHUB_TOKEN) try {
     const s = strazca(D.kedy, (await gh("runs?per_page=5")).workflow_runs, teraz), id = "strazca|" + denSK(teraz);
     if (s.spusti) { await gh("dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) }); console.log("::notice::Denná kontrola chýbala, spustil som ju."); }
-    if (s.varuj && !stav[id]) { const v = await Promise.all(ucty.flatMap(u => u.s).map(z => P.posli(z, { n: "Letenky: dnešná kontrola chýba", t: "Ceny sú zo včerajška alebo staršie. Skúšame ju spustiť znova.", h: "" }).catch(() => false))); if (v.some(Boolean)) stav[id] = teraz + 2 * 864e5; }
+    if (s.varuj && !stav[id]) { const v = await Promise.all(ucty.flatMap(u => u.s).map(z => P.posli(z, { n: "Lovec úletov: dnešná kontrola chýba", t: "Ceny sú zo včerajška alebo staršie. Skúšame ju spustiť znova.", h: "" }).catch(() => false))); if (v.some(Boolean)) stav[id] = teraz + 2 * 864e5; }
   } catch (e) { chyby.push("strážca: " + e.message); }
   if (JSON.stringify(stav) !== pred) fs.writeFileSync(SUBOR, Z.zasifruj(JSON.stringify(stav), h) + "\n");
   for (const c of chyby) console.log("::warning::" + c);

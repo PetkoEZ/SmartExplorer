@@ -1,6 +1,6 @@
 {
   "appId": "sk.lacneletenky.app",
-  "appName": "Letenky",
+  "appName": "Lovec úletov",
   "webDir": "www",
   "ios": { "contentInset": "never", "backgroundColor": "#f5f6f8" },
   "plugins": { "LocalNotifications": { "iconColor": "#d5341c" } }
