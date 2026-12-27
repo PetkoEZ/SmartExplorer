@@ -9,7 +9,7 @@ concurrency: letenky
 jobs:
   zber:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     env:
       TZ: Europe/Bratislava
       APP_URL: https://petkoez.github.io/SmartExplorer/
@@ -26,23 +26,19 @@ jobs:
         run: node -e 'const e=process.env,a=x=>x?"áno":"nie";require("./ucty.js").nacitaj().then(l=>"v poriadku, zapnuté upozornenia "+l.length,x=>"chyba "+x.message).then(t=>console.log("::notice::letový kľúč "+a(e.TRAVELPAYOUTS_TOKEN)+", ntfy "+a(e.NTFY_TEMA)+", účty "+t))'
       - name: Letenky
         run: node zber.js
+      # Letenky zverejníme hneď, ceny hotelov trvajú dlhšie.
+      - name: Zverejnenie letov
+        run: .github/zverejni.sh "Lety $(date +%F)" docs/data.js docs/historia.js docs/trend.js stav.json stav-wizz.json
       - run: node sviatky.js || true
       - name: Ubytovanie a pamiatky v mestách
-        run: node mesta.js 10 || true
+        run: node mesta.js 30 || true
       - name: Ceny ubytovania
         id: ceny
         continue-on-error: true
         run: node ceny.js
       - run: node zamok.js zamkni
       - name: Zverejnenie
-        run: |
-          git config user.name "letenky-bot"
-          git config user.email "letenky-bot@users.noreply.github.com"
-          git add docs/data.js docs/historia.js docs/trend.js docs/sviatky.js docs/ceny.js docs/mesta stav*.json
-          test -f stav-sukromny.enc && git add stav-sukromny.enc
-          git diff --cached --quiet && exit 0
-          git commit -q -m "Ceny $(date +%F)"
-          for i in 1 2 3 4; do git pull -q --rebase -X theirs && git push -q && exit 0; sleep 5; done; exit 1
+        run: .github/zverejni.sh "Ceny $(date +%F)" docs/data.js docs/historia.js docs/trend.js docs/sviatky.js docs/ceny.js docs/mesta stav.json stav-wizz.json stav-sukromny.enc
       - name: Poistka mimo GitHubu
         run: node pripomienky.js poistka || true
       - if: steps.ceny.outcome == 'failure'

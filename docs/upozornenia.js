@@ -13,14 +13,14 @@ async function upSync() {
     if (upHotovo && upPosl === JSON.stringify([{ ...nastavenie(), kedy: 0 }, moj])) return;
     const d = await upCit(); if (UC?.uid !== uid) return; if (d?.l > (S.uKedy || 0) && d.n) { for (const [a, b] of UPL) S[b] = d.n[a]; S.uSuh = d.n.suhrn ? "1" : "0"; S.uPrip = d.n.pripom === false ? "0" : "1"; S.uKedy = d.l; }
     const n = nastavenie(), sig = JSON.stringify([{ ...n, kedy: 0 }, moj]); if (!d || JSON.stringify([{ ...d.n, kedy: 0 }, d.s?.[upZar]]) !== sig) await upPis({ n, l: S.uKedy || 0, s: Object.fromEntries([...Object.entries(d?.s || {}).filter(([k]) => k !== upZar).slice(-5), [upZar, moj]]) }, d?.cas);
-    upPosl = sig; upHotovo = true; upStav = ""; } catch (e) { upStav = e.dlho ? "Služba upozornení neodpovedá, skúste to o chvíľu." : e.siet ? "Bez spojenia, uložíme neskôr." : "Nastavenie sa zatiaľ neuložilo, skúsime znova."; }
+    upPosl = sig; upHotovo = true; upStav = ""; } catch (e) { upStav = e.dlho ? T("Služba upozornení neodpovedá, skúste to o chvíľu.") : e.siet ? T("Bez spojenia, uložíme neskôr.") : T("Nastavenie sa zatiaľ neuložilo, skúsime znova."); }
 }
 const upZmena = () => { if (!S.push) return; clearTimeout(upCas); upCas = setTimeout(upSync, 1500); };
 async function upZapni() {
-  if (await Notification.requestPermission() !== "granted") throw new Error("Upozornenia sú zakázané. Povoľte ich v nastaveniach telefónu pre túto appku.");
+  if (await Notification.requestPermission() !== "granted") throw new Error(T("Upozornenia sú zakázané. Povoľte ich v nastaveniach telefónu pre túto appku."));
   if (!upZar) { upZar = ucHex(crypto.getRandomValues(new Uint8Array(6))); try { localStorage.setItem("letenky-zariadenie", upZar); } catch {} }
   S.push = true; upHotovo = false; await upSync(); if (upStav) { S.push = false; const t = upStav; upStav = ""; throw new Error(t); }
-  (await navigator.serviceWorker.ready).showNotification("Upozornenia sú zapnuté", { body: "Ozveme sa po dennej kontrole, keď bude čo.", icon: "ikona-192.png" });
+  (await navigator.serviceWorker.ready).showNotification(T("Upozornenia sú zapnuté"), { body: T("Ozveme sa po dennej kontrole, keď bude čo."), icon: "ikona-192.png" });
 }
 async function upVypni() {
   S.push = false; upHotovo = false; const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); await s?.unsubscribe();
@@ -28,9 +28,9 @@ async function upVypni() {
 }
 let upChyba = "";
 function upKarta(k) {
-  const w = el("div", "kup"), akc = (b, f) => { b.disabled = true; upChyba = ""; f().catch(e => { upChyba = e.message || "Nepodarilo sa, skúste neskôr."; }).finally(() => kresli()); };
-  if (!UC) k.append(el("p", "meta", "Najprv si vyššie vytvorte účet, upozornenia prídu podľa neho.")); else if (!upVie()) k.append(el("p", "vystraha", upIos() ? "Na iPhone appku najprv pridajte na plochu: Zdieľať → Pridať na plochu. Potom ju otvorte z plochy." : "Tento prehliadač upozornenia nevie."));
-  else { const b = S.push ? tlac("Vypnúť tu", () => akc(b, upVypni)) : tlac("Zapnúť upozornenia", () => akc(b, upZapni), "hl", "zvon"); w.append(b); if (S.push) k.append(el("p", "spolu", "Zapnuté na tomto zariadení")); k.append(w); }
+  const w = el("div", "kup"), akc = (b, f) => { b.disabled = true; upChyba = ""; f().catch(e => { upChyba = e.message || T("Nepodarilo sa, skúste neskôr."); }).finally(() => kresli()); };
+  if (!UC) k.append(el("p", "meta", T("Najprv si vyššie vytvorte účet, upozornenia prídu podľa neho."))); else if (!upVie()) k.append(el("p", "vystraha", upIos() ? T("Na iPhone appku najprv pridajte na plochu: Zdieľať → Pridať na plochu. Potom ju otvorte z plochy.") : T("Tento prehliadač upozornenia nevie.")));
+  else { const b = S.push ? tlac(T("Vypnúť tu"), () => akc(b, upVypni)) : tlac(T("Zapnúť upozornenia"), () => akc(b, upZapni), "hl", "zvon"); w.append(b); if (S.push) k.append(el("p", "spolu", T("Zapnuté na tomto zariadení"))); k.append(w); }
   if (upChyba || upStav) { const p = el("p", "chyba", upChyba || upStav); p.setAttribute("role", "alert"); k.append(p); }
 }
 setInterval(() => { if (!document.hidden) upSync(); }, 60000);

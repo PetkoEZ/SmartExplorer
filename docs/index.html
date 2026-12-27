@@ -12,17 +12,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" href="ikona-192.png">
-<link rel="stylesheet" href="styl.css?v=33">
+<link rel="stylesheet" href="styl.css?v=34">
 </head>
 <body>
 <header>
-  <div class="hlava"><h1 id="nadpis">Kam vyrazíme?</h1><button id="stav" type="button" role="status">Načítavam…</button></div>
+  <div class="hlava"><h1 id="nadpis">Kam vyrazíme?</h1><span id="beta" class="beta">beta</span><button id="stav" type="button" role="status">Načítavam…</button></div>
   <nav id="nav" aria-label="Hlavné menu"></nav>
 </header>
 <main>
+  <div id="oznamy"></div>
   <p id="pozor" hidden></p>
   <div id="lety">
-    <div class="seg" id="druh"><button type="button" data-typ="den">Jeden deň</button><button type="button" data-typ="viac">Viac dní</button><button type="button" data-typ="dve">Dve mestá</button></div>
+    <div class="seg" id="druh"><button type="button" data-typ="den">1 deň</button><button type="button" data-typ="viac">Viac dní</button><button type="button" data-typ="dve">2 mestá</button><button type="button" data-typ="trip">Vlastný</button></div>
     <div class="pas" id="rychle">
       <button type="button" id="filtreb"></button>
       <select id="bat" aria-label="Batožina"><option value="0">Malá taška</option><option value="1">+ kufrík 10 kg</option><option value="2">+ kufor 20 kg</option></select>
@@ -31,7 +32,7 @@
     </div>
     <div class="pas" id="nalady" role="group" aria-label="Nálada"></div>
     <div id="prek"></div>
-    <div id="kal"></div>
+    <div id="trip" hidden></div>
     <div id="okna"></div>
     <div id="mapa" hidden></div>
     <p id="pocet"></p>
@@ -77,7 +78,7 @@
   <div class="ph"><h2>Filtre</h2><button type="button" class="kruh" data-zavri aria-label="Zavrieť"></button></div>
   <div class="pt">
     <label class="pole"><span class="n">Kam</span><input id="hladaj" type="search" placeholder="Hocikam" autocomplete="off"></label>
-    <div class="pole"><span class="n">Odkiaľ</span><div class="cipy" id="odkial"></div></div>
+    <div class="pole"><span class="n">Odkiaľ</span><div class="cipy" id="odkial"></div><button type="button" id="ulet" class="odkazb">Zmeniť letiská</button></div>
     <div class="dva">
       <label class="pole"><span class="n">Osoby</span><input id="osob" type="number" inputmode="numeric" min="1" max="9"></label>
       <label class="pole"><span class="n">Letenka najviac (€/os.)</span><input id="max" type="number" inputmode="numeric" min="0" placeholder="bez limitu"></label>
@@ -87,11 +88,15 @@
       <label class="pole"><span class="n">Mám voľno od</span><input id="od" type="date"></label>
       <label class="pole"><span class="n">do</span><input id="do" type="date"></label>
     </div>
+    <div class="dva">
+      <label class="pole"><span class="n">Odlety najskôr</span><select id="casOd"><option value="">kedykoľvek</option><option value="06:00">od 6:00</option><option value="07:00">od 7:00</option><option value="08:00">od 8:00</option><option value="09:00">od 9:00</option><option value="10:00">od 10:00</option></select></label>
+      <label class="pole"><span class="n">Doma najneskôr</span><select id="casDo"><option value="">kedykoľvek</option><option value="20:00">do 20:00</option><option value="21:00">do 21:00</option><option value="22:00">do 22:00</option><option value="23:00">do 23:00</option><option value="23:59">do polnoci</option></select></label>
+    </div>
     <label class="pole"><span class="n">Najviac dní voľna</span><input id="volno" type="number" inputmode="numeric" min="0" max="5" placeholder="hocikoľko"></label>
     <label class="pole" id="batpole"><span class="n">Koľko kufrov spolu</span><input id="batks" type="number" inputmode="numeric" min="1" max="9"></label>
     <details class="viacm"><summary>Aerolínie a letiská</summary>
       <div class="pole"><div class="cipy" id="aerolinie"></div></div>
-      <label class="prep"><input id="ine" type="checkbox"><span>Odlet z Bratislavy a návrat do Viedne alebo naopak</span></label>
+      <label class="prep"><input id="ine" type="checkbox"><span>Návrat aj na iné blízke letisko</span></label>
     </details>
     <details class="viacm"><summary>Kde sme už boli</summary>
       <div class="pole"><select id="navpridaj" aria-label="Pridať navštívené mesto"></select><div class="cipy" id="navst"></div></div>
@@ -101,14 +106,20 @@
   <div class="pd"><button id="reset" type="button">Zrušiť</button><button id="ukazb" type="button" class="hl" data-zavri>Zobraziť</button></div>
 </dialog>
 <dialog id="panel" class="panel" aria-labelledby="paneln"><div class="ph"><h2 id="paneln"></h2><button type="button" class="kruh" data-zavri aria-label="Zavrieť"></button></div><div class="pt" id="panelt"></div></dialog>
-<script src="jadro.js?v=33"></script>
-<script src="fotky.js?v=33"></script>
-<script src="miesta.js?v=33"></script>
-<script src="rady.js?v=33"></script>
-<script src="ucet-nastavenie.js?v=33"></script>
-<script src="ucet.js?v=33"></script>
-<script src="upozornenia.js?v=33"></script>
-<script src="doklady.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="jadro.js?v=34"></script>
+<script src="en.js?v=34"></script>
+<script src="jazyk.js?v=34"></script>
+<script src="verzia.js?v=34"></script>
+<script src="fotky.js?v=34"></script>
+<script src="miesta.js?v=34"></script>
+<script src="rady.js?v=34"></script>
+<script src="rady-en.js?v=34"></script>
+<script src="ucet-nastavenie.js?v=34"></script>
+<script src="ucet.js?v=34"></script>
+<script src="upozornenia.js?v=34"></script>
+<script src="doklady.js?v=34"></script>
+<script src="vyvojar.js?v=34"></script>
+<script src="trip.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>

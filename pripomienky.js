@@ -2,18 +2,28 @@
 /* Beží niekoľkokrát za hodinu (.github/workflows/pripomienky.yml): pripomienky kúpených letov a strážca dennej kontroly.
    node pripomienky.js            pošle, čo je na rade, a ak denná kontrola chýba, spustí ju
    node pripomienky.js poistka    odloží varovanie na ntfy.sh na zajtra; ak ho ďalšia kontrola neodloží znova, ntfy ho doručí aj bez GitHubu */
-const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), P = require("./push.js"), UCTY = require("./ucty.js"), Z = require("./zamok.js"), { denSK } = require("./zber.js");
+const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), P = require("./push.js"), UCTY = require("./ucty.js"), Z = require("./zamok.js"), { denSK, upozorni } = require("./zber.js");
 const SUBOR = path.join(__dirname, "stav-pripomienky.enc");
 const hodinaSK = t => +new Date(t).toLocaleString("en-GB", { timeZone: "Europe/Bratislava", hour: "2-digit", hourCycle: "h23" });
 /* Pošle pripomienky, ktoré sú na rade. stav = {id: kedy sa dá zabudnúť}; zapíše sa až po prijatí správy, inak sa skúsi znova. */
 async function pripomen(ucty, tz, stav, teraz, posli) {
   let ok = 0, zle = 0;
   for (const u of ucty) if (u.n.pripom) for (const t of u.n.kupene) { const x = J.rozbal(t)?.x; if (!x) continue;
-    for (const p of J.pripomienky(x, tz)) { const id = u.id + "|" + p.id; if (teraz < p.od || teraz > p.do || stav[id]) continue;
+    for (const p of (J.jazyk(u.n.jazyk === "en" ? require("./docs/en.js") : null), J.pripomienky(x, tz, u.n.letiska[0]))) { const id = u.id + "|" + p.id; if (teraz < p.od || teraz > p.do || stav[id]) continue;
       const r = await Promise.all(u.s.map(s => posli(s, { n: p.n, t: p.t, h: "#v=" + J.zabal(x, u.n.osob) }, Math.max(60, Math.round((p.do - teraz) / 1000))).catch(e => (console.error("Telefón: " + e.message), false))));
       if (r.some(Boolean)) { stav[id] = p.do + 864e5; ok++; } else zle++; } }
   for (const [k, v] of Object.entries(stav)) if (v < teraz) delete stav[k];
   return { ok, zle };
+}
+/* Nová správa pre podporu ide vývojárom, odpoveď používateľovi. Každú zmenu konverzácie ohlási raz. */
+async function podpora(ucty, stav, teraz, { vlakna, spravcovia }, posli, ntfy) {
+  for (const v of vlakna) {
+    const id = `podpora|${v.id}|${v.stav}|${v.cas}`, komu = v.stav === "nove" ? ucty.filter(u => spravcovia.includes(u.id)) : v.stav === "odpovedane" ? ucty.filter(u => u.id === v.id) : [];
+    if (stav[id] || teraz - Date.parse(v.cas) > 3 * 864e5 || v.stav === "zatvorene") continue; let ok = false;
+    for (const u of komu) { J.jazyk(u.n.jazyk === "en" ? require("./docs/en.js") : null); const s = v.stav === "nove" ? { n: J.T("Nová správa pre podporu"), t: J.T("Otvorte Režim vývojára v appke."), h: "" } : { n: J.T("Podpora vám odpovedala"), t: J.T("Odpoveď nájdete v appke v časti Podpora."), h: "" }; ok = (await Promise.all(u.s.map(z => posli(z, s).catch(() => false)))).some(Boolean) || ok; }
+    if (!ok && v.stav === "nove") ok = await ntfy("Letenky: nová správa pre podporu", "Otvorte Režim vývojára v appke.");
+    if (ok || !komu.length) stav[id] = teraz + 4 * 864e5;
+  }
 }
 /* Čo spraviť, keď dnešné ceny chýbajú. behy = posledné behy dennej kontroly z GitHubu. */
 function strazca(kedy, behy, teraz) {
@@ -37,6 +47,7 @@ async function main() {
   try { ucty = await UCTY.nacitaj(); } catch (e) { chyby.push("účty: " + e.message); }
   const r = await pripomen(ucty, Object.fromEntries(Object.entries(D.letiska).map(([k, l]) => [k, l.tz])), stav, teraz, P.posli);
   console.log(`Pripomienky: ${ucty.length} účtov, ${r.ok} odoslaných, ${r.zle} zlyhalo`);
+  try { await podpora(ucty, stav, teraz, await UCTY.podpora(), P.posli, upozorni); } catch (e) { chyby.push("podpora: " + e.message); }
   if (process.env.GITHUB_TOKEN) try {
     const s = strazca(D.kedy, (await gh("runs?per_page=5")).workflow_runs, teraz), id = "strazca|" + denSK(teraz);
     if (s.spusti) { await gh("dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) }); console.log("::notice::Denná kontrola chýbala, spustil som ju."); }
@@ -45,5 +56,5 @@ async function main() {
   if (JSON.stringify(stav) !== pred) fs.writeFileSync(SUBOR, Z.zasifruj(JSON.stringify(stav), h) + "\n");
   for (const c of chyby) console.log("::warning::" + c);
 }
-module.exports = { pripomen, strazca };
+module.exports = { podpora, pripomen, strazca };
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
