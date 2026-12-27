@@ -20,6 +20,7 @@ function oznamy() {
   w.replaceChildren(...O);
 }
 const videneTicho = () => { try { localStorage.setItem("letenky-oznamy-videne", JSON.stringify(OZNV)); } catch {} };
+const sukromie = () => { const p = el("p", "meta"), a = el("a", "", T("Ochrana súkromia")); a.href = "sukromie.html" + (JAZ === "en" ? "#en" : ""); a.target = "_blank"; p.append(a); return p; };
 const verziaText = () => `${T("Verzia")} ${window.VERZIA.c}${window.VERZIA.beta ? " beta" : ""}`;
 function verziaPanel() { panel(T("Čo je nové"), () => { const V = window.VERZIA, u = el("ul"); for (const t of V[JAZ] || V.sk) u.append(el("li", "", t)); return [el("p", "meta", `${verziaText()} · ${datum(V.dna)}`), u, ...(V.beta ? [el("p", "meta", T("Appka je v beta verzii. Niečo ešte nemusí fungovať, napíšte nám o tom cez Podporu."))] : [])]; }); }
 /* ---------- podpora ---------- */
@@ -43,7 +44,7 @@ function podporaPanel() {
 function podporaKarty() {
   const O = [], r = (i, t, f) => { const b = tlac("", f, "karta dnk"), s = el("span"); s.append(el("b", "", t)); b.append(ik(i), s, ik("dalej")); return b; };
   if (UK.projekt) O.push(r("dvaja", T("Podpora"), podporaPanel)); if (UC?.spr) O.push(r("filt", T("Režim vývojára"), vyvojarPanel));
-  const v = tlac(verziaText(), () => { if (++tukov >= 7) { tukov = 0; if (UC && !UC.spr) return spravcaPanel(); } clearTimeout(tukCas); tukCas = setTimeout(() => { if (tukov && tukov < 3) verziaPanel(); tukov = 0; }, 600); }, "odkazb"); v.style.cssText = "display:block;margin:8px auto 0;color:var(--m)"; O.push(v); return O;
+  const v = tlac(verziaText(), () => { if (++tukov >= 7) { tukov = 0; if (UC && !UC.spr) return spravcaPanel(); } clearTimeout(tukCas); tukCas = setTimeout(() => { if (tukov && tukov < 3) verziaPanel(); tukov = 0; }, 600); }, "odkazb"); v.style.cssText = "display:block;margin:8px auto 0;color:var(--m)"; O.push(v); { const s = sukromie(); s.style.textAlign = "center"; O.push(s); } return O;
 }
 let tukCas = 0;
 /* ---------- režim vývojára ---------- */

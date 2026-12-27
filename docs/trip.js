@@ -38,9 +38,9 @@ function moznosti(z, i) { const a = z[i].m, b = z[i + 1].m, zem = J.spoj(a, b), 
 /* Lety z domu do mesta a z mesta domov. Zo vzdialených letísk len v hodinách, keď sa tam dá dostať. */
 let ldPre = null, ldM = null;
 function letyDomov(m) {
-  const id = [D.lety.length, dnesD()].join(); if (ldPre !== D || ldM.id !== id) {
+  const id = [D.lety.length, dnesD(), S.casOd, S.casDo].join(); if (ldPre !== D || ldM.id !== id) {
     ldPre = D; ldM = new Map(); ldM.id = id; const dom = new Set(D.domov), dal = D.daleko || {}, od = dnesD(), daj = n => ldM.get(n) || ldM.set(n, { tam: [], spat: [] }).get(n);
-    for (const l of D.lety) { if (dom.has(l.z)) { const n = D.letiska[l.k]?.m; if (n && l.o.slice(0, 10) > od && (!dal[l.z] || l.o.slice(11) >= dal[l.z].od)) daj(n).tam.push(l); } if (dom.has(l.k)) { const n = D.letiska[l.z]?.m; if (n && (!dal[l.k] || (l.p.slice(11) <= dal[l.k].do && l.p.slice(11) >= "05:00"))) daj(n).spat.push(l); } }
+    for (const l of D.lety) { if (dom.has(l.z)) { const n = D.letiska[l.k]?.m; if (n && l.o.slice(0, 10) > od && !(S.casOd && l.o.slice(11) < S.casOd) && (!dal[l.z] || l.o.slice(11) >= dal[l.z].od)) daj(n).tam.push(l); } if (dom.has(l.k)) { const n = D.letiska[l.z]?.m; if (n && !(S.casOd && l.o.slice(11) < S.casOd) && !(S.casDo && (l.p.slice(0, 10) !== l.o.slice(0, 10) || l.p.slice(11) > S.casDo)) && (!dal[l.k] || (l.p.slice(11) <= dal[l.k].do && l.p.slice(11) >= "05:00"))) daj(n).spat.push(l); } }
   } return ldM.get(m) || { tam: [], spat: [] };
 }
 function najdiTrip(z) {
@@ -93,7 +93,7 @@ function tripKresli() {
     else { const v = najdiTrip(z), t = el("section", "karta");
       if (!v) t.append(el("p", "nic", T("Hľadám najlacnejšie termíny…"))); else if (!v.length) t.append(el("p", "nic", T("Pre túto cestu sme nenašli termín. Skúste iný počet nocí alebo poradie miest.")));
       else { for (const x of v) x.Z.forEach((c, i) => { c.noci0 = z[i].n; }); const bez0 = z.some(y => !nocMesta(y.m)), id = x => x.t.o + x.s.o, x = v.find(y => id(y) === TRV.vyb) || v[0]; t.append(el("h2", "", T("Najlacnejšie termíny"))); for (const y of v.slice(0, 5)) { const b = tlac("", () => { TRV.vyb = id(y); kresli(); }, "okno"), L = el("span"), R = el("span"); b.setAttribute("aria-pressed", y === x); L.append(el("b", "", `${den(y.t.o)} – ${den(y.s.o)}`), el("small", "", `${y.t.z} → ${y.t.k} · ${y.s.z} → ${y.s.k}`)); R.append(el("b", "", `${y.suma} €`), el("small", "", pre())); b.append(L, R); t.append(b); }
-        t.append(el("p", "meta", S.spanie === "bez" ? T("V cene sú letenky a doprava, bez ubytovania.") : bez0 ? T("V cene sú letenky a doprava. Ceny hotelov pre niektoré mesto ešte nepoznáme.") : T("V cene sú letenky, doprava a približná cena hotelov."))); if (TRV.vyb && id(x) !== TRV.vyb) t.append(el("p", "meta", T("Vybraný termín už nenájdeme, ukazujeme najlacnejší."))); overCesta(x); t.append(...cestaCena(x)); { const u = okrUsetri(z, x); if (u) t.append(u); } { const q = el("div", "kup"); q.append(tlac(T("Zdieľať cestu"), () => zdielCestu(z, x), "", "zdiel")); t.append(q); } pamCesta(z); O.push(t, tripDetail(x)); $("trip").replaceChildren(...O); return; }
+        t.append(el("p", "meta", S.spanie === "bez" ? T("V cene sú letenky a doprava, bez ubytovania.") : bez0 ? T("V cene sú letenky a doprava. Ceny hotelov pre niektoré mesto ešte nepoznáme.") : T("V cene sú letenky, doprava a približná cena hotelov."))); if (TRV.vyb && id(x) !== TRV.vyb) t.append(el("p", "meta", T("Vybraný termín už nenájdeme, ukazujeme najlacnejší."))); overCesta(x); t.append(...cestaCena(x)); { const u = okrUsetri(z, x); if (u) t.append(u); } { const q = el("div", "kup"); q.append(okuTlac(z, x), tlac(T("Zdieľať cestu"), () => zdielCestu(z, x), "", "zdiel")); t.append(q); } pamCesta(z); O.push(t, tripDetail(x)); $("trip").replaceChildren(...O); return; }
       O.push(t); }
   }
   $("trip").replaceChildren(...O);

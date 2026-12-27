@@ -17,5 +17,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - run: node bookhotel.js || echo "::warning::Presné stránky hotelov sa neobnovili"
       - run: node linky.js
-      - run: .github/zverejni.sh "Odstránené mŕtve weby pamiatok" docs/mesta
+      - run: .github/zverejni.sh "Odstránené mŕtve weby pamiatok" docs/mesta docs/bookhotel.js

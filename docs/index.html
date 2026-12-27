@@ -22,7 +22,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" href="ikona-192.png">
-<link rel="stylesheet" href="styl.css?v=41">
+<link rel="stylesheet" href="styl.css?v=42">
+<link rel="preload" as="script" href="data.js">
 </head>
 <body>
 <header>
@@ -50,7 +51,7 @@
     <div id="mapa" hidden></div>
     <div id="prevas"></div>
     <p id="pocet"></p>
-    <div id="zoznam" class="mriezka"></div>
+    <div id="zoznam" class="mriezka"><div class="kostra" aria-hidden="true"><i></i><i></i><i></i></div></div>
     <button id="prepni" type="button" hidden></button>
     <button id="viac" type="button" hidden>Zobraziť viac</button>
   </div>
@@ -59,16 +60,15 @@
   <section id="byt" hidden>
     <div id="sumar" hidden></div>
     <details id="bform" class="karta"><summary id="bsuhrn">Mesto a dátumy</summary>
-    <label class="pole"><span class="n">Mesto</span><input id="bmesto" list="mesta" autocomplete="off" placeholder="napr. Turín"></label><datalist id="mesta"></datalist>
-    <div class="dva">
-      <label class="pole"><span class="n">Príchod</span><input id="bod" type="date"></label>
-      <label class="pole"><span class="n">Odchod</span><input id="bdo" type="date"></label>
+    <div class="bgr">
+      <div class="pole siroke nasw"><label class="n" for="bmesto">Mesto</label><input id="bmesto" type="text" role="combobox" aria-expanded="false" aria-controls="bnas" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="napr. Turín"><ul id="bnas" class="nas" role="listbox" aria-label="Mesto" hidden></ul></div>
+      <div class="pole siroke"><span class="n" id="bdatn">Príchod a odchod</span><button type="button" id="bdat" class="polet" aria-describedby="bdatn"></button><input id="bod" type="hidden"><input id="bdo" type="hidden"></div>
       <label class="pole"><span class="n">Osoby</span><input id="bosob" type="number" inputmode="numeric" min="1" max="9"></label>
       <label class="pole"><span class="n">Izby</span><input id="bizby" type="number" inputmode="numeric" min="1" max="9"></label>
       <label class="pole"><span class="n">Hodnotenie</span><select id="bhod"><option value="70">7 a viac</option><option value="80">8 a viac</option><option value="90">9 a viac</option></select></label>
       <label class="pole"><span class="n">Od centra</span><select id="bkm"><option value="1000">do 1 km</option><option value="3000">do 3 km</option><option value="5000">do 5 km</option><option value="0">nezáleží</option></select></label>
+      <label class="pole siroke"><span class="n">Zoradiť</span><select id="bzorad"><option value="pomer">najlepší pomer cena a kvalita</option><option value="bayesian_review_score">od najlepšie hodnotených</option><option value="price">od najlacnejších</option><option value="distance_from_search">od najbližších k centru</option></select></label>
     </div>
-    <label class="pole"><span class="n">Zoradiť</span><select id="bzorad"><option value="pomer">najlepší pomer cena a kvalita</option><option value="bayesian_review_score">od najlepšie hodnotených</option><option value="price">od najlacnejších</option><option value="distance_from_search">od najbližších k centru</option></select></label>
     <details class="viacm"><summary>Ďalšie možnosti</summary>
     <div class="pole"><span class="n">Hviezdičky hotela</span><div class="cipy" id="bhviezdy"></div></div>
     <div class="dva">
@@ -97,10 +97,7 @@
       <label class="pole"><span class="n">Letenka najviac (€/os.)</span><input id="max" type="number" inputmode="numeric" min="0" placeholder="bez limitu"></label>
     </div>
     <div class="pole vik"><span class="n">Deň odletu</span><div class="cipy uzke" id="odlet"></div></div>
-    <div class="dva">
-      <label class="pole"><span class="n">Mám voľno od</span><input id="od" type="date"></label>
-      <label class="pole"><span class="n">do</span><input id="do" type="date"></label>
-    </div>
+    <div class="pole"><span class="n" id="fdatn">Kedy máte voľno</span><button type="button" id="fdat" class="polet" aria-describedby="fdatn"></button><input id="od" type="hidden"><input id="do" type="hidden"></div>
     <div class="dva">
       <label class="pole"><span class="n">Odlety najskôr</span><select id="casOd"><option value="">kedykoľvek</option><option value="06:00">od 6:00</option><option value="07:00">od 7:00</option><option value="08:00">od 8:00</option><option value="09:00">od 9:00</option><option value="10:00">od 10:00</option></select></label>
       <label class="pole"><span class="n">Doma najneskôr</span><select id="casDo"><option value="">kedykoľvek</option><option value="20:00">do 20:00</option><option value="21:00">do 21:00</option><option value="22:00">do 22:00</option><option value="23:00">do 23:00</option><option value="23:59">do polnoci</option></select></label>
@@ -120,30 +117,32 @@
   <div class="pd"><button id="reset" type="button">Zrušiť</button><button id="ukazb" type="button" class="hl" data-zavri>Zobraziť</button></div>
 </dialog>
 <dialog id="panel" class="panel" aria-labelledby="paneln"><div class="ph"><h2 id="paneln"></h2><button type="button" class="kruh" data-zavri aria-label="Zavrieť"></button></div><div class="pt" id="panelt"></div></dialog>
-<script src="jadro.js?v=41"></script>
-<script src="en.js?v=41"></script>
-<script src="jazyk.js?v=41"></script>
-<script src="verzia.js?v=41"></script>
-<script src="fotky.js?v=41"></script>
-<script src="miesta.js?v=41"></script>
-<script src="rady.js?v=41"></script>
-<script src="rady-en.js?v=41"></script>
-<script src="ucet-nastavenie.js?v=41"></script>
-<script src="ucet.js?v=41"></script>
-<script src="upozornenia.js?v=41"></script>
-<script src="doklady.js?v=41"></script>
-<script src="vyvojar.js?v=41"></script>
-<script src="trip.js?v=41"></script>
-<script src="okruh.js?v=41"></script>
-<script src="deti.js?v=41"></script>
-<script src="hotely.js?v=41"></script>
-<script src="predajca.js?v=41"></script>
-<script src="vycuc.js?v=41"></script>
-<script src="odchod.js?v=41"></script>
-<script src="miesto.js?v=41"></script>
-<script src="app.js?v=41"></script>
-<script src="pamat.js?v=41"></script>
-<script src="prevas.js?v=41"></script>
-<script src="hladaj.js?v=41"></script>
+<script defer src="jadro.js?v=42"></script>
+<script defer src="en.js?v=42"></script>
+<script defer src="jazyk.js?v=42"></script>
+<script defer src="verzia.js?v=42"></script>
+<script defer src="fotky.js?v=42"></script>
+<script defer src="miesta.js?v=42"></script>
+<script defer src="rady.js?v=42"></script>
+<script defer src="rady-en.js?v=42"></script>
+<script defer src="ucet-nastavenie.js?v=42"></script>
+<script defer src="ucet.js?v=42"></script>
+<script defer src="upozornenia.js?v=42"></script>
+<script defer src="doklady.js?v=42"></script>
+<script defer src="vyvojar.js?v=42"></script>
+<script defer src="trip.js?v=42"></script>
+<script defer src="okruh.js?v=42"></script>
+<script defer src="deti.js?v=42"></script>
+<script defer src="hotely.js?v=42"></script>
+<script defer src="predajca.js?v=42"></script>
+<script defer src="vycuc.js?v=42"></script>
+<script defer src="odchod.js?v=42"></script>
+<script defer src="miesto.js?v=42"></script>
+<script defer src="app.js?v=42"></script>
+<script defer src="pamat.js?v=42"></script>
+<script defer src="prevas.js?v=42"></script>
+<script defer src="oblubene.js?v=42"></script>
+<script defer src="hladaj.js?v=42"></script>
+<script defer src="formy.js?v=42"></script>
 </body>
 </html>

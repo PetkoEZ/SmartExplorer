@@ -54,7 +54,7 @@ function vyhodne(D, V, stav, u = CFG.upozornit_spolu, pokles = CFG.upozornit_pri
 }
 /* Nedeľný súhrn: najlepší jednodňový a dva viacdňové výlety z rôznych miest (cena, čas na mieste, zľava oproti bežnej cene). */
 function suhrn(D, V, u, vynechat = []) {
-  const B = J.bezne(D), l = moznosti(D, V, u, vynechat).map(y => ({ ...y, pct: J.hodnot(y.x, B)?.pct || 0 })).map(y => ({ ...y, s: (1 + Math.max(0, y.pct) / 50) * Math.sqrt(y.x.hodin) / y.suma })).sort((a, b) => b.s - a.s), von = [];
+  const B = J.bezne(D, D.hist), l = moznosti(D, V, u, vynechat).map(y => ({ ...y, pct: J.hodnot(y.x, B)?.pct || 0 })).map(y => ({ ...y, s: (1 + Math.max(0, y.pct) / 50) * Math.sqrt(y.x.hodin) / y.suma })).sort((a, b) => b.s - a.s), von = [];
   const ber = (typ, n) => { for (const y of l) { if (von.length >= n) return; if ((!typ || y.typ === typ) && !von.some(z => z.x.m === y.x.m)) von.push(y); } };
   ber("den", 1); ber("viac", 3); ber(null, 3); return von;
 }
@@ -99,6 +99,9 @@ async function spravy(D, V, dnes, n, st, posli, uloz, hotel = cenaHotela, noveT 
     // Do troch zmien príde každá zvlášť, aby ťuknutie otvorilo práve ten výlet.
     let ok = !z.length; for (const g of z.length > 3 ? [z] : z.map(y => [y])) if (await posli(g[0].x.cena < g[0].bolo ? T`Uložený výlet ${g[0].x.m} zlacnel: ${e(g[0].x.cena)}` : T`Uložený výlet ${g[0].x.m} zdražel: ${e(g[0].x.cena)}`, g.slice(0, 5).map(y => T`${y.x.m}, ${kedy(y.x)}: ${e(y.bolo)} → ${e(y.x.cena)} na osobu`).join("\n") + dalsie(g.length - 5), "#v=" + J.zabal(g[0].x, u.osob, g[0].hotel))) ok = true; else for (const y of g) s[y.k] = y.bolo;
     if (ok) { st.ulozene = s; uloz(); }
+    const so = { ...st.okruhy }, zo = SUK.strazOkruhy(DS, n, so, dnes); von.okruhov = zo.length; let oko = !zo.length;
+    for (const y of zo.slice(0, 3)) { const m = y.z.map(q => J.mn(q.m)).join(" → "); if (await posli(y.x.cena < y.bolo ? T`Uložený okruh ${m} zlacnel` : T`Uložený okruh ${m} zdražel`, T`Letenky ${kedy(y.x)}: ${e(y.bolo)} → ${e(y.x.cena)} na osobu`, "#c=" + y.kod)) oko = true; else so[y.k] = y.bolo; }
+    if (oko && (n.okruhy?.length || Object.keys(st.okruhy || {}).length)) { st.okruhy = so; uloz(); }
     const h = { ...st.hotely }, w = await SUK.strazHotely(DS, n, h, (v, k, o) => hotel(V, v, k, o), cfg.dane_a_poplatky, dnes); von.hotely = w.length;
     for (const y of w) if (!await posli(T`Hotel pri výlete ${y.x.m} zlacnel: asi ${y.je} €`, `${menoHotela(y.x.m, y.hotel) || J.mn(y.x.m)}, ${kedy(y.x)}: ${y.bolo} € → ${y.je} €\n` + (u.osob > 1 ? T("Odhad za izbu pre dvoch na celý pobyt aj s daňami.") : T("Odhad za celý pobyt aj s daňami.")), "#v=" + J.zabal(y.x, u.osob, y.hotel) + ".h")) h[y.k] = y.bolo;
     if (JSON.stringify(h) !== JSON.stringify(st.hotely || {})) { st.hotely = h; uloz(); } }
@@ -128,7 +131,7 @@ async function oznam(D, V, dnes = new Date().toLocaleDateString("sv")) {
   const v = await spravy(D, V, dnes, n, stav, upozorni, uloz); console.log(`Upozornenia cez ntfy: ${v.tipov} výhodných výletov, ${v.strazene} zmien ceny`);
 }
 async function main() {
-  const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e }));
+  const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e })); try { D.hist = nacitaj("historia.js").HISTORIA; } catch {}
   let S = null; try { S = nacitaj("ceny.js").CENY; } catch {}
   if (!process.argv.includes("--znova") && S?.kedy && S.kedy >= D.kedy) { console.log("Ubytovanie je k dnešným letom už skontrolované."); return oznam(D, S.v); }
   /* Ceny zisťujeme pre jedného človeka. Izba pre dvoch je do overenia odhad: cena pre jedného + 20 %. */
