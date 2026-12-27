@@ -11,7 +11,7 @@ async function upSync() {
   if (!UC || !S.push || !upVie() || Notification.permission !== "granted" || !D) return; const uid = UC.uid;
   try { const sw = await navigator.serviceWorker.ready; let s = await sw.pushManager.getSubscription(); s ??= await Promise.race([sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: upKluc() }), new Promise((_, zle) => setTimeout(() => zle(Object.assign(new Error(), { dlho: 1 })), 30000))]); const j = s.toJSON(), moj = { endpoint: j.endpoint, p: j.keys.p256dh, a: j.keys.auth };
     if (upHotovo && upPosl === JSON.stringify([{ ...nastavenie(), kedy: 0 }, moj])) return;
-    const d = await upCit(); if (UC?.uid !== uid) return; if (d?.l > (S.uKedy || 0) && d.n) { for (const [a, b] of UPL) S[b] = d.n[a]; S.uSuh = d.n.suhrn ? "1" : "0"; S.uKedy = d.l; }
+    const d = await upCit(); if (UC?.uid !== uid) return; if (d?.l > (S.uKedy || 0) && d.n) { for (const [a, b] of UPL) S[b] = d.n[a]; S.uSuh = d.n.suhrn ? "1" : "0"; S.uPrip = d.n.pripom === false ? "0" : "1"; S.uKedy = d.l; }
     const n = nastavenie(), sig = JSON.stringify([{ ...n, kedy: 0 }, moj]); if (!d || JSON.stringify([{ ...d.n, kedy: 0 }, d.s?.[upZar]]) !== sig) await upPis({ n, l: S.uKedy || 0, s: Object.fromEntries([...Object.entries(d?.s || {}).filter(([k]) => k !== upZar).slice(-5), [upZar, moj]]) }, d?.cas);
     upPosl = sig; upHotovo = true; upStav = ""; } catch (e) { upStav = e.dlho ? "Služba upozornení neodpovedá, skúste to o chvíľu." : e.siet ? "Bez spojenia, uložíme neskôr." : "Nastavenie sa zatiaľ neuložilo, skúsime znova."; }
 }

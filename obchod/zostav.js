@@ -3,7 +3,7 @@
 const fs = require("fs"), path = require("path"), K = path.join(__dirname, ".."), W = path.join(__dirname, "www"), z = f => fs.readFileSync(f, "utf8");
 const nahrad = (s, ...p) => { for (const [a, b] of p) { if (s.split(a).length !== 2) throw new Error("Nenájdené práve raz: " + a.slice(0, 80)); s = s.replace(a, () => b); } return s; };
 fs.rmSync(W, { recursive: true, force: true }); fs.mkdirSync(W + "/mesta", { recursive: true });
-for (const f of ["app.js", "jadro.js", "fotky.js", "miesta.js", "rady.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "doklady.js", "styl.css", "ikona-192.png"]) fs.copyFileSync(`${K}/docs/${f}`, `${W}/${f}`);
+for (const f of ["app.js", "jadro.js", "fotky.js", "miesta.js", "rady.js", "sviatky.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "doklady.js", "styl.css", "ikona-192.png"]) fs.copyFileSync(`${K}/docs/${f}`, `${W}/${f}`);
 fs.cpSync(`${K}/docs/fotky`, W + "/fotky", { recursive: true }); for (const f of ["obchod.js", "sukromie.html", "zdroje.html"]) fs.copyFileSync(`${__dirname}/${f}`, `${W}/${f}`);
 const w = {}; new Function("window", z(`${K}/docs/fotky.js`))(w); new Function("window", z(__dirname + "/data/data.js"))(w);
 if (w.DATA.zdroje.some(x => x.id !== "TP")) throw new Error("V údajoch je iný zdroj letov ako Travelpayouts"); if (w.DATA.lety.length < 200) throw new Error("Málo letov");

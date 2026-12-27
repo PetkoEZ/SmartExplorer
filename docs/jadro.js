@@ -253,7 +253,7 @@
   function nastUpoz(o) {
     if (!o || o.typ !== "letenky-upozornenia" || !/^20\d\d-\d\d-\d\dT[\d:.]+Z$/.test(o.kedy) || isNaN(Date.parse(o.kedy))) return null;
     const c = (v, a, b, z) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : z), t = (v, max, n) => (Array.isArray(v) ? v.filter(q => typeof q === "string" && q && q.length <= max).slice(0, n) : []);
-    return { typ: o.typ, kedy: o.kedy, osob: Math.floor(c(o.osob, 1, 9, 2)), den: c(o.den, 0, 5000, 150), viac: c(o.viac, 0, 9000, 180), hod: c(o.hod, 1, 5, 4), pokles: c(o.pokles, 1, 90, 10), suhrn: o.suhrn !== false, navstivene: t(o.navstivene, 40, 200), ulozene: t(o.ulozene, 4000, 20).filter(rozbal), kupene: t(o.kupene, 4000, 20).filter(rozbal), bat: [1, 2].includes(o.bat) ? o.bat : 0, batks: Math.floor(c(o.batks, 1, 9, 1)) };
+    return { typ: o.typ, kedy: o.kedy, osob: Math.floor(c(o.osob, 1, 9, 2)), den: c(o.den, 0, 5000, 150), viac: c(o.viac, 0, 9000, 180), hod: c(o.hod, 1, 5, 4), pokles: c(o.pokles, 1, 90, 10), suhrn: o.suhrn !== false, pripom: o.pripom !== false, navstivene: t(o.navstivene, 40, 200), ulozene: t(o.ulozene, 4000, 20).filter(rozbal), kupene: t(o.kupene, 4000, 20).filter(rozbal), bat: [1, 2].includes(o.bat) ? o.bat : 0, batks: Math.floor(c(o.batks, 1, 9, 1)) };
   }
   const nastDoOdkazu = n => b64(JSON.stringify(n));
   const nastZOdkazu = t => { try { return t.length > 60000 ? null : nastUpoz(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))))); } catch { return null; } };
@@ -293,5 +293,46 @@
     for (const y of l) if ((t -= y.s) < 0) return { ...y.k, moznosti: l.length }; return { ...l[l.length - 1].k, moznosti: l.length };
   }
   const navstivene = (g, mesta, rezim) => { const je = y => mesta.includes(y[0].m); return rezim === "skry" ? g.filter(y => !je(y)) : [...g.filter(y => !je(y)), ...g.filter(je)]; };
-  return { DALEKO, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  /* Krajiny, kde sú obchody v nedeľu väčšinou zatvorené. */
+  const NEDELA = ["AT", "CH", "DE", "NO", "PL"];
+  /* Čo bude počas pobytu zatvorené. SV = sviatky.js, pam = pamiatky mesta podľa významu. nikdy = zatvorené po celý čas, inokedy = [názov, dni]. */
+  function zatvorene(x, kraj, SV, pam = []) {
+    let dni = []; for (let d = x.t.p.slice(0, 10); d <= x.s.o.slice(0, 10); d = plus(d, 1)) dni.push(d);
+    // Deň s príletom po 15:00 a s odletom pred poludním na pamiatky nestačí.
+    { const q = dni.filter((d, i) => !(i === 0 && x.t.p.slice(11) > "15:00") && !(i === dni.length - 1 && x.s.o.slice(11) < "12:00")); if (q.length) dni = q; }
+    const l = SV?.k?.[kraj], znama = !!l && dni.every(d => SV.roky.includes(+d.slice(0, 4))), sviatky = (l || []).filter(s => dni.includes(s[0])).map(([d, n, c]) => ({ d, n, cast: !!c }));
+    const v = pam.slice(0, 10).map(p => ({ n: p.n, z: dni.filter(d => otvorene(p.h, d)?.length === 0) })).filter(p => p.z.length);
+    return { znama, sviatky, nedele: NEDELA.includes(kraj) ? dni.filter(d => dow(d) === 0) : [], nikdy: v.filter(p => p.z.length === dni.length).map(p => p.n), inokedy: v.filter(p => p.z.length < dni.length) };
+  }
+  /* Vývoj cien podobných letov: T[skupina][vedro] = [[deň, počet letov, zdraželo, zlacnelo]]. Vedro = koľko týždňov ostáva do odletu. */
+  const skupina = a => (a === "FR" || a === "W6" ? a : "TP"), vedro = n => (n < 7 ? "0" : n < 14 ? "1" : n < 28 ? "2" : n < 56 ? "4" : "8"), doOdletu = (l, dnes) => Math.round((ts(l.o) - ts(dnes)) / DEN);
+  function trend(T, stare, lety, dnes, zdroje) {
+    const p = new Map(stare.map(l => [[l.a, l.z, l.k, l.o].join(), l.c])), N = {};
+    for (const l of lety) { const g = skupina(l.a), c = p.get([l.a, l.z, l.k, l.o].join()), n = doOdletu(l, dnes); if (c == null || n < 0 || !zdroje.includes(g)) continue; const r = ((N[g] ??= {})[vedro(n)] ??= [dnes, 0, 0, 0]); r[1]++; if (l.c >= c + 1) r[2]++; else if (l.c <= c - 1) r[3]++; }
+    for (const [g, V] of Object.entries(N)) for (const [v, r] of Object.entries(V)) { T[g] ??= {}; T[g][v] = [...(T[g][v] || []).filter(y => y[0] !== dnes), r].slice(-60); } return T;
+  }
+  /* Kúpiť teraz alebo počkať. Vývoj cien použijeme až po 7 dňoch merania, dovtedy rozhoduje len bežná cena trasy. */
+  function porad(x, B, T, dnes) {
+    const n = doOdletu(x.t, dnes); if (n < 0) return null; const pct = hodnot(x, B)?.pct ?? null;
+    const R = [x.t, x.s].map(l => (T?.[skupina(l.a)]?.[vedro(doOdletu(l, dnes))] || []).filter(r => r[0] >= plus(dnes, -30) && r[1]).slice(-21)), dni = Math.min(...R.map(r => r.length)), sum = i => R.flat().reduce((a, r) => a + r[i], 0), N = sum(1);
+    const dost = dni >= 7 && N >= 200, hore = N ? sum(2) / N : 0, dole = N ? sum(3) / N : 0, v = (co, preco) => ({ co, preco, dost, dni, hore: Math.round(hore * 100), dole: Math.round(dole * 100) });
+    if (pct >= 40) return v("kup", "Cena je výrazne pod bežnou cenou trasy.");
+    if (dost && hore >= 0.02 && hore >= 1.5 * dole && (pct ?? 0) > -15) return v("kup", "Podobné lety teraz častejšie dražejú.");
+    if (dost && n > 21 && dole >= 0.02 && dole >= 1.5 * hore && (pct ?? 0) < 10) return v("cakaj", "Podobné lety teraz častejšie lacnejú a do odletu je čas.");
+    if (pct != null && pct <= -15 && n > 21 && !(dost && hore >= 1.5 * dole)) return v("cakaj", "Cena je nad bežnou cenou trasy a do odletu je čas.");
+    return pct == null && !dost ? null : v("jedno", pct >= 15 ? "Lepšia ako bežná cena trasy, ale nič výnimočné." : "Blízko bežnej ceny trasy, čakanie zrejme nepomôže.");
+  }
+  /* Pripomienky kúpeného výletu. od/do = okno v ms, kedy má správa zmysel; server chodí v nepresných intervaloch, preto je v texte vždy presný čas. */
+  const NALETISKO = { BTS: 30, VIE: 75, BUD: 180 };
+  function pripomienky(x, tz) {
+    const min = (o, m) => new Date(Date.parse(o + "Z") + m * 6e4).toISOString().slice(0, 16), V = [], H = 36e5;
+    [x.t, x.s].forEach((l, i) => {
+      const o = ms(l.o, tz[l.z]), od = min(l.o, -(120 + (i ? 60 : NALETISKO[l.z] ?? 75))), v = ms(od, tz[l.z]), kam = i ? " domov" : `: ${x.m}`, id = [l.a, l.z, l.k, l.o].join(), p = (typ, a, b, n, t) => V.push({ id: typ + "," + id, typ, od: a, do: b, n, t });
+      const let_ = `${l.z} → ${l.k}, odlet ${l.o.slice(11)}`;
+      p("checkin", o - 24 * H, o - 5 * H, i ? "Check-in na let domov" : `Check-in: ${x.m}`, `${let_}. Ak ho ešte nemáte, spravte ho teraz a palubný lístok si uložte do mobilu.`);
+      if (!i || x.t.o.slice(0, 10) !== l.o.slice(0, 10)) { const e = ms(plus(od, -1) + "T18:00", tz[l.z]); p("vecer", e, e + 5 * H, `Zajtra letíte${kam}`, `${let_}. Vyrazte asi o ${od.slice(11)}. Zbaľte doklady, nabíjačku a palubný lístok.`); }
+      p("odchod", v - 1.5 * H, v + 0.25 * H, `Na letisko vyrazte o ${od.slice(11)}`, `${let_}. Rátame ${i ? "hodinu" : NALETISKO[l.z] === 30 ? "pol hodiny" : NALETISKO[l.z] === 180 ? "3 hodiny" : "hodinu a štvrť"} na cestu a 2 hodiny na letisku.`);
+    }); return V;
+  }
+  return { ms, zatvorene, trend, porad, pripomienky, DALEKO, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });

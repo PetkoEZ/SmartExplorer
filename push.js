@@ -18,9 +18,9 @@ function vapid(endpoint) {
   return `vapid t=${t}.${b(C.sign("sha256", Buffer.from(t), { key: k, dsaEncoding: "ieee-p1363" }))}, k=${b(pub)}`;
 }
 /* Pošle správu na zariadenie. true = služba ju prijala. */
-async function posli(sub, o) {
+async function posli(sub, o, ttl = 0) {
   if (!povolene(sub?.endpoint)) return false;
-  const r = await fetch(sub.endpoint, { method: "POST", redirect: "error", headers: { Authorization: vapid(sub.endpoint), TTL: "86400", Urgency: "normal", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }, body: sifruj(JSON.stringify(o), sub.p, sub.a), signal: AbortSignal.timeout(15000) });
+  const r = await fetch(sub.endpoint, { method: "POST", redirect: "error", headers: { Authorization: vapid(sub.endpoint), TTL: String(ttl || 86400), Urgency: ttl ? "high" : "normal", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }, body: sifruj(JSON.stringify(o), sub.p, sub.a), signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error("push HTTP " + r.status); return true;
 }
 module.exports = { tajne, odvod, verejny, povolene, sifruj, posli };

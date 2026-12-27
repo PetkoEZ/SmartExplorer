@@ -1,0 +1,30 @@
+name: Pripomienky a strážca
+on:
+  schedule: [{ cron: "6,26,46 * * * *" }]
+  workflow_dispatch:
+  push: { branches: [main], paths: [".github/workflows/pripomienky.yml", "pripomienky.js"] }
+permissions: { contents: write, actions: write }
+concurrency: pripomienky
+jobs:
+  pripomienky:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      TZ: Europe/Bratislava
+      APP_URL: https://petkoez.github.io/SmartExplorer/
+      TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+      NTFY_TEMA: ${{ secrets.NTFY_TEMA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node pripomienky.js
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+      - name: Zapamätať odoslané
+        run: |
+          test -f stav-pripomienky.enc && git add stav-pripomienky.enc
+          git diff --cached --quiet && exit 0
+          git config user.name "letenky-bot"
+          git config user.email "letenky-bot@users.noreply.github.com"
+          git commit -q -m "Pripomienky odoslané"
+          for i in 1 2 3 4; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1

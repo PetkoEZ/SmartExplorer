@@ -26,6 +26,7 @@ jobs:
         run: node -e 'const e=process.env,a=x=>x?"áno":"nie";require("./ucty.js").nacitaj().then(l=>"v poriadku, zapnuté upozornenia "+l.length,x=>"chyba "+x.message).then(t=>console.log("::notice::letový kľúč "+a(e.TRAVELPAYOUTS_TOKEN)+", ntfy "+a(e.NTFY_TEMA)+", účty "+t))'
       - name: Letenky
         run: node zber.js
+      - run: node sviatky.js || true
       - name: Ubytovanie a pamiatky v mestách
         run: node mesta.js 10 || true
       - name: Ceny ubytovania
@@ -37,10 +38,12 @@ jobs:
         run: |
           git config user.name "letenky-bot"
           git config user.email "letenky-bot@users.noreply.github.com"
-          git add docs/data.js docs/historia.js docs/ceny.js docs/mesta stav*.json
+          git add docs/data.js docs/historia.js docs/trend.js docs/sviatky.js docs/ceny.js docs/mesta stav*.json
           test -f stav-sukromny.enc && git add stav-sukromny.enc
           git diff --cached --quiet && exit 0
           git commit -q -m "Ceny $(date +%F)"
-          git pull -q --rebase -X theirs && git push -q
+          for i in 1 2 3 4; do git pull -q --rebase -X theirs && git push -q && exit 0; sleep 5; done; exit 1
+      - name: Poistka mimo GitHubu
+        run: node pripomienky.js poistka || true
       - if: steps.ceny.outcome == 'failure'
         run: echo "Ceny ubytovania sa nepodarilo obnoviť" && exit 1
