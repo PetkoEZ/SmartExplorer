@@ -195,3 +195,7 @@ t("kontrola po zbere nájde chýbajúce letisko, zdroj aj hostely", () => {
   const { najdiProblemy } = require("./kontrola.js"), k = "2027-01-10T05:00:00Z", dnes = "2027-01-10", l = (z, n) => Array(n).fill(["FR", z]), D = { kedy: k, lety: [...l("BTS", 50), ...l("VIE", 10)], zdroje: [{ nazov: "Ryanair", stav: "ok", kedy: k }] }, D2 = { kedy: k, lety: [["FR", "BTS"], ["FR", "VIE"]] }, C = { kedy: k, p: ["Booking"], v: Object.fromEntries([...Array(120).keys()].map(i => [i, [["g1-d1", "x", i ? "h" : "o"]]])) };
   const p = {}; a.deepEqual(najdiProblemy({ D, D2, C }, p, dnes, ["BTS", "VIE"]), []); a.deepEqual(p.BTS, [[dnes, 50]]); const zle = najdiProblemy({ D: { ...D, zdroje: [{ nazov: "Ryanair", stav: "chyba", preco: "HTTP 500", kedy: k }] }, D2, C: { ...C, p: [], v: Object.fromEntries(Object.entries(C.v).slice(1)) } }, { VIE: [["2027-01-09", 100]] }, dnes, ["BTS", "VIE", "BRQ"]); a.equal(zle.length, 5); a.match(zle.join(), /Viedeň \(VIE\): len 10.*Brno \(BRQ\): žiadne.*HTTP 500.*portálov.*hostely/);
 });
+t("každý skript stránky je aj v zozname pre offline a úvodné časti v stránke sú", () => {
+  const fs = require("fs"), h = fs.readFileSync(__dirname + "/docs/index.html", "utf8"), sw = fs.readFileSync(__dirname + "/docs/sw.js", "utf8"), v = [...h.matchAll(/<script defer src="([\w-]+\.js)\?v=/g)].map(m => m[1]); a.ok(v.includes("fazy.js")); a.ok(v.indexOf("fazy.js") > v.indexOf("app.js"));
+  for (const f of v) a.ok(sw.includes(`"${f}"`), f); for (const id of ["uvod", "nast", "nastb"]) a.ok(h.includes(`id="${id}"`), id);
+});

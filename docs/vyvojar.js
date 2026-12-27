@@ -48,7 +48,7 @@ function podporaKarty() {
 }
 let tukCas = 0;
 /* ---------- režim vývojára ---------- */
-async function spravcaNacitaj() { if (!UC || spravcaOver === UC.uid) return; const uc = UC; spravcaOver = uc.uid; try { const d = await ucDoc("/spravcovia/" + uc.uid); if (UC === uc && !!d !== !!uc.spr) { uc.spr = d ? 1 : 0; ucUloz(); if (S.typ === "ulo") kresli(); } } catch { spravcaOver = ""; } }
+async function spravcaNacitaj() { if (!UC || spravcaOver === UC.uid) return; const uc = UC; spravcaOver = uc.uid; try { const d = await ucDoc("/spravcovia/" + uc.uid); if (UC === uc && !!d !== !!uc.spr) { uc.spr = d ? 1 : 0; ucUloz(); if (S.typ === "nast") kresli(); } } catch { spravcaOver = ""; } }
 function spravcaPanel() { let kod = "", ch = ""; const f = () => { const g = el("form", "ucf"), i = el("input", "odkaz"), b = el("button", "hl", T("Zapnúť")); b.type = "submit"; i.placeholder = T("Kód vývojára"); i.autocapitalize = "none"; i.autocomplete = "off"; i.setAttribute("aria-label", i.placeholder); i.value = kod; i.oninput = () => { kod = i.value; }; g.append(i, b); if (ch) g.append(el("p", "chyba", ch)); g.onsubmit = async e => { e.preventDefault(); b.disabled = true; try { await ucDb("/spravcovia/" + UC.uid, { method: "PATCH", body: ucPolia({ dokaz: kod.trim().toLowerCase() }) }); UC.spr = 1; ucUloz(); kresli(); return vyvojarPanel(); } catch (x) { ch = x.kod === 403 ? T("Kód nie je správny.") : x.message; panel(T("Režim vývojára"), f); } }; return [g]; }; panel(T("Režim vývojára"), f); }
 const vyObnov = () => { if ($("panel").open) panel(T("Režim vývojára"), vyObsah); };
 async function vyAkcia(f) { VY.chyba = ""; try { await f(); } catch (e) { VY.chyba = e.kod === 403 ? T("Na toto nemáte právo.") : e.message; } vyObnov(); }
