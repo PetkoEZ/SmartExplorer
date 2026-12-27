@@ -36,7 +36,7 @@ async function json(url, opt = {}, typ = "json") {
     try {
       const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(opt.cas || 20000) });
       if (!r.ok) { const e = new Http(`HTTP ${r.status} (${new URL(url).host})`); e.stav = r.status; e.cakaj = Math.min(60, +r.headers?.get("retry-after") || 0); throw e; }
-      return await r[typ]();
+      const v = await r[typ](); brzda[new URL(url).host] = 0; return v; // ráta sa len brzdenie za sebou
     } catch (e) {
       // Odmietnutie (401/403) neopakujeme ani neobchádzame.
       if (e.stav === 429 || e.stav === 503) { const h = new URL(url).host; if ((brzda[h] = (brzda[h] || 0) + 1) >= 6) throw e; }
@@ -78,12 +78,13 @@ function prilet(odlet, minut, a, b) {
   return new Date(p + posun(b.tz, p)).toISOString().slice(0, 16);
 }
 
-/* Trasy z domácich letísk, ako ich dnes uvádza aerolínia. Prvý raz pre aerolínie a letisko sa len zapamätajú, potom je každá neznáma nová. Zrušenú a obnovenú sezónnu trasu neohlasujeme. */
+/* Trasy z domácich letísk, ako ich dnes uvádza aerolínia. Prvý raz pre aerolínie a letisko sa len zapamätajú, potom je každá neznáma nová. Zrušenú a obnovenú sezónnu trasu neohlasujeme.
+   Keď naraz pribudne vyše 8 trás a viac než polovica známych, prvý zoznam bol zrejme neúplný: zapamätáme si ich bez ohlásenia. Trasu, ktorú aerolínia medzitým stiahla, neukazujeme. */
 const STAV_T = path.join(__dirname, "stav-trasy.json"), TRASY = new Map();
 const zapisTrasy = (a, z, l) => { if (l.length) TRASY.set(`${a}|${z}`, l); };
 function noveTrasy(stav, trasy, dnes) {
-  const von = []; for (const [id, l] of trasy) { const zn = (stav[id] ??= {}), prvy = !Object.keys(zn).length; for (const k of l) if (!(k in zn)) { zn[k] = prvy ? "" : dnes; } }
-  for (const [id, zn] of Object.entries(stav)) for (const [k, d] of Object.entries(zn)) if (d && d >= J.plus(dnes, -30)) { const [a, z] = id.split("|"); von.push({ a, z, k, d }); } return von.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  const von = []; for (const [id, l] of trasy) { const zn = (stav[id] ??= {}), znamych = Object.keys(zn).length, pribudlo = l.filter(k => !(k in zn)), ticho = !znamych || (pribudlo.length > 8 && pribudlo.length > znamych / 2); if (ticho && znamych) console.log(`${id}: naraz ${pribudlo.length} neznámych trás, neohlasujem`); for (const k of pribudlo) zn[k] = ticho ? "" : dnes; }
+  for (const [id, zn] of Object.entries(stav)) for (const [k, d] of Object.entries(zn)) if (d && d >= J.plus(dnes, -30) && (!trasy.has(id) || trasy.get(id).includes(k))) { const [a, z] = id.split("|"); von.push({ a, z, k, d }); } return von.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
 }
 async function ryanair(letiska) {
   for (const a of await json(`${FR}/views/locate/5/airports/en/active`))
@@ -110,7 +111,7 @@ async function ryanair(letiska) {
     }
     const r = await json(`${FR}/farfnd/v4/oneWayFares/${q.z}/${q.k}/cheapestPerDay?outboundMonthOfDate=${q.m}-01&currency=EUR`);
     return r.outbound.fares.filter(f => f.price && f.price.currencyCode === "EUR" && !f.soldOut && !f.unavailable).map(f => jeden(f, q.z, q.k));
-  });
+  }, 30000, 0.5);
 }
 
 /* Wizz Air po istom počte dotazov brzdí. Pri každej trase si preto pamätáme, kedy sa naposledy podarila:
@@ -121,7 +122,7 @@ function doplnTrasy(stareLety, zle, casy, teraz) {
   const c = zle.filter(q => casy[q.id] && Date.parse(teraz) - Date.parse(casy[q.id]) < CERSTVE);
   return stareLety.flatMap(l => { const q = c.find(q => l.o.slice(0, 10) >= q.a && l.o.slice(0, 10) <= q.b && ((l.z === q.d && l.k === q.k) || (l.z === q.k && l.k === q.d))); return q ? [{ ...l, n: denSK(casy[q.id]) }] : []; });
 }
-async function wizz(letiska, znameTrvania, casy) {
+async function wizz(letiska, znameTrvania, casy, vyber) {
   // Verzia je v nastavenia.json; úvodná stránka Wizz Airu má kontrolu proti robotom, preto ju nečítame.
   const API = `https://be.wizzair.com/${cfg.wizz_verzia}/Api`, mapa = await json(`${API}/asset/map?languageCode=en-gb`)
     .catch(e => { throw new Error(`${e.message}, možno treba novú wizz_verzia v nastavenia.json`); });
@@ -136,7 +137,7 @@ async function wizz(letiska, znameTrvania, casy) {
     let i = 0; for (let a = OD; a <= DO; a = J.plus(a, 31)) u.push({ id: `${d}|${s.iata}|${i++}`, d, k: s.iata, a, b: J.plus(a, 30) < DO ? J.plus(a, 30) : DO });
   }
   for (const k of Object.keys(casy)) if (!u.some(q => q.id === k)) delete casy[k];
-  const vys = await vsetky(poradie(u, casy), 1, async q => {
+  const vys = await vsetky(vyber ? vyber(u) : poradie(u, casy), 1, async q => {
     let r;
     try {
       r = await json(`${API}/search/timetable`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
@@ -181,6 +182,10 @@ function nacitajStare() {
 const rozbal = d => d.lety.map(([a, z, k, o, p, c, e, , n]) => ({ a, z, k, o, p, c, e, ...(n && { n }) }));
 /* Ceny prevzaté zo staršej kontroly si pamätajú deň, z ktorého sú. */
 const zoDna = (l, kedy) => { const d = denSK(kedy); return l.map(y => ({ ...y, n: y.n || d })); };
+/* Z predošlej kontroly berieme len ceny najviac 3 dni staré, aj keď zdroj vypadáva viac dní po sebe. */
+const doplnky = (l, kedy, teraz) => zoDna(l, kedy).filter(y => y.n > J.plus(denSK(teraz), -4));
+/* Zdroj odpovedal bez chyby, ale letov je menej než polovica: odpoveď je zrejme neúplná. Po 3 dňoch ju prijmeme, vtedy je zmena skutočná. */
+const podozrivo = (n, s, teraz) => !!s?.kedy && s.letov >= 200 && n < s.letov / 2 && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5;
 function uloz(f, t) { fs.writeFileSync(f + ".tmp", t); fs.renameSync(f + ".tmp", f); }
 
 /* Vyberie nové tipy: lacné a ešte neohlásené, alebo citeľne zlacnené. */
@@ -224,22 +229,23 @@ async function main() {
       const { vysl, chyby, zle, posledna, trasy, najstarsie } = await fn(), ok = vysl.filter(vRozsahu);
       if (!ok.length) throw new Error("žiadne lety");
       const s = stare?.zdroje.find(z => z.id === id);
+      if (!process.argv.some(p => p === "--znova" || p === "--znova=" + id) && !(chyby && trasy) && podozrivo(ok.length, s, teraz)) throw new Error(`podozrivo málo letov: ${ok.length}, naposledy ${s.letov}`);
       if (chyby && trasy) {
         const dopln = stare ? doplnTrasy(rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id && letiska[l.z] && letiska[l.k]), zle, casyW, teraz) : [];
         ok.push(...dopln); console.log(`${nazov}: ${dopln.length} letov doplnených z predošlých kontrol (${posledna})`);
-      } else if (chyby && s?.kedy && s.stav === "ok" && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5) {
+      } else if (chyby && s?.kedy && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5) {
         const chyba = l => zle.some(u => { const x = l.o.slice(0, 10);
           return u.a ? x >= u.a && x <= u.b && [l.z, l.k].includes(u.d) && [l.z, l.k].includes(u.k) : u.m && u.z === l.z && u.k === l.k && x.startsWith(u.m); });
         const dopln = rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id && chyba(l) && letiska[l.z] && letiska[l.k]);
-        ok.push(...zoDna(dopln, s.kedy)); console.log(`${nazov}: ${dopln.length} letov doplnených z predošlej kontroly (${posledna})`);
+        const d0 = doplnky(dopln, s.kedy, teraz); ok.push(...d0); console.log(`${nazov}: ${d0.length} letov doplnených z predošlej kontroly (${posledna})`);
       }
       lety.push(...ok); zdroje.push({ id, nazov, stav: chyby ? "ciastocne" : "ok", chyby, kedy: teraz, letov: ok.length, ...(trasy && chyby && { najstarsie }) });
       console.log(`${nazov}: ${ok.length} letov, ${chyby} chýb`);
     } catch (e) {
       const s = stare?.zdroje.find(z => z.id === id), cerstve = s?.kedy && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5;
-      const zal = cerstve ? rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id) : [];
+      const zal = cerstve ? doplnky(rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id), s.kedy, teraz) : [];
       if (zal.length) for (const [k, v] of Object.entries(stare.letiska)) letiska[k] ??= v;
-      lety.push(...(zal.length ? zoDna(zal, s.kedy) : [])); zdroje.push({ id, nazov, stav: "chyba", kedy: s?.kedy || null, letov: zal.length });
+      lety.push(...zal); zdroje.push({ id, nazov, stav: "chyba", kedy: s?.kedy || null, letov: zal.length, preco: String(e.message).slice(0, 160) });
       console.error(`${nazov}: zlyhalo – ${e.message}; použitých ${zal.length} starších letov`);
     }
   };
@@ -253,6 +259,10 @@ async function main() {
   const tpStare = stare?.zdroje.find(z => z.id === "TP");
   if (process.env.TRAVELPAYOUTS_TOKEN) await pridaj("TP", "Ďalšie aerolínie", null, () => travelpayouts(letiska));
   else if (tpStare?.kedy && Date.parse(teraz) - Date.parse(tpStare.kedy) < 3 * 864e5) await pridaj("TP", "Ďalšie aerolínie", null, () => { throw new Error("tu nie je kľúč"); }); // bez kľúča ostanú najviac 3 dni staré ceny
+  // Ryanair je najväčší zdroj: keď zlyhal, po ostatných zdrojoch to skúsime ešte raz.
+  const frZle = zdroje.findIndex(z => z.id === "FR" && z.stav === "chyba");
+  if (frZle >= 0) { const zal = lety.filter(l => zdrojLetu(l) === "FR"), z0 = zdroje.splice(frZle, 1)[0]; lety = lety.filter(l => zdrojLetu(l) !== "FR"); for (const h in brzda) brzda[h] = 0; await spi(cfg.ryanair_znova_ms ?? 60000);
+    await pridaj("FR", "Ryanair", ["FR"], () => ryanair(letiska)); const i = zdroje.findIndex(z => z.id === "FR"), z = zdroje.splice(i, 1)[0]; zdroje.unshift(z); if (z.stav === "chyba" && z.letov < z0.letov) { lety = [...lety.filter(l => zdrojLetu(l) !== "FR"), ...zal]; zdroje[0] = z0; } }
   if (!lety.length) { await upozorni("Kontrola leteniek zlyhala", "Zostáva posledný prehľad."); process.exit(1); }
 
   const uniq = new Map();
@@ -279,5 +289,5 @@ async function main() {
   if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Lovec úletov: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
 }
-module.exports = { noveTrasy, najdene, zoDna, MESTA, MIESTA_FR: FR, spi, cfg, travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
+module.exports = { wizz, noveTrasy, doplnky, podozrivo, najdene, zoDna, MESTA, MIESTA_FR: FR, spi, cfg, travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

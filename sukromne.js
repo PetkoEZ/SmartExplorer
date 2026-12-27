@@ -19,6 +19,11 @@ function straz(D, n, stav, dnes = new Date().toLocaleDateString("sv")) {
   for (const k of Object.keys(stav)) if (!ids.has(k)) delete stav[k];
   return von.sort((a, b) => a.x.cena / a.bolo - b.x.cena / b.bolo);
 }
+/* Uložené okruhy: strážia sa letenky z domu a domov, doprava medzi mestami má stálu cenu. */
+function strazOkruhy(D, n, stav, dnes) {
+  const O = (n.okruhy || []).map(t => ({ ...J.ulOkruh(t), t: t.split(".")[1] })).filter(o => o.x);
+  return straz(D, { ulozene: O.map(o => o.t), pokles: n.pokles }, stav, dnes).map(y => { const o = O.find(o => y.k === [J.kluc(o.x), o.x.t.o, o.x.s.o].join("|")); return { ...y, kod: o.kod, z: o.z }; });
+}
 /* Pokles ceny hotela, ktorý si človek k uloženému výletu vybral. Porovnáva sa s cenou, ktorú sme videli prvý raz alebo ohlásili naposledy; zdraženie neohlasuje.
    cena({m, a, b}, kľúč hotela, osôb) -> [€ na noc bez daní, odkiaľ] alebo null, keď ju dnes nevieme. */
 async function strazHotely(D, n, stav, cena, dane, dnes = new Date().toLocaleDateString("sv")) {
@@ -30,4 +35,4 @@ async function strazHotely(D, n, stav, cena, dane, dnes = new Date().toLocaleDat
   for (const k of Object.keys(stav)) if (!ids.some(i => k.startsWith(i + "|"))) delete stav[k];
   return von;
 }
-module.exports = { preber, straz, strazHotely, stav: () => ({ tipy: {}, ulozene: {}, ...citaj(path.join(DIR(), "stav.json")) }), ulozStav: s => zapis("stav.json", s) };
+module.exports = { preber, straz, strazOkruhy, strazHotely, stav: () => ({ tipy: {}, ulozene: {}, okruhy: {}, ...citaj(path.join(DIR(), "stav.json")) }), ulozStav: s => zapis("stav.json", s) };

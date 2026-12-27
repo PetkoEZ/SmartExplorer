@@ -28,7 +28,7 @@ const UCL = () => `s|${UC.uid}|letiska`;
 /* Miestne údaje -> položky. s| osobné nastavenie, priateľove sa nepreberajú. u| výlet, n| navštívené mesto, v| výdavok, i| nákupy a iné */
 function ucPolozky() {
   const o = {};
-  for (const u of ULO) o["u|" + u.id] = [J.zabal(u, 2, u.hotel), ...u.h[0], ...(u.kup ? [[u.kup.c, u.kup.d, u.kup.i]] : [])]; for (const m of NAV) o["n|" + m] = 1; if (S.letiska) o[UCL()] = S.letiska; let nove = false;
+  for (const u of ULO) o["u|" + u.id] = [J.zabal(u, 2, u.hotel), ...u.h[0], ...(u.kup ? [[u.kup.c, u.kup.d, u.kup.i]] : [])]; for (const m of NAV) o["n|" + m] = 1; Object.assign(o, okuPolozky()); if (S.letiska) o[UCL()] = S.letiska; let nove = false;
   for (const [id, r] of Object.entries(ROZ)) { if (r.ine) o["i|" + id] = r.ine; for (const y of r.v) { if (!y.i) { y.i = ucHex(crypto.getRandomValues(new Uint8Array(6))); nove = true; } const k = `v|${y.i}|${id}`, s = UC.m[k]?.[1]; o[k] = [y.t, y.c, Array.isArray(s) && ucKto(s[2]) === y.kto ? s[2] : (y.kto === "ja" ? "" : "!") + UC.uid, y.len ? 1 : 0]; } }
   if (nove) try { localStorage.setItem("letenky-rozpocty", JSON.stringify(ROZ)); } catch {} return o;
 }
@@ -36,11 +36,12 @@ function ucPolozky() {
 function ucAplikuj(kluce) {
   for (const k of kluce) { const v = UC.m[k][1], z = k.slice(2);
     if (k[0] === "s") { if (k === UCL() && Array.isArray(v)) zmenLetiska(v, false); continue; }
+    if (k[0] === "c" || k[0] === "h") { okuPrijmi(k[0], z, v); continue; }
     if (k[0] === "n") { NAV = NAV.filter(x => x !== z); if (v && z.length <= 40) NAV.push(z); }
     else if (k[0] === "u") { const i = ULO.findIndex(u => u.id === z); if (!v) { if (i >= 0) ULO.splice(i, 1); continue; } const r = Array.isArray(v) && J.rozbal(String(v[0])); if (!r || idV(r.x) !== z) continue; const kup = J.kupene(v[3]); if (i >= 0) Object.assign(ULO[i], { hotel: r.hotel, kup }); else ULO.push({ ...r.x, id: z, hotel: r.hotel, kup, h: [/^20\d\d-\d\d-\d\d$/.test(v[1]) && v[2] >= 0 ? [v[1], +v[2]] : [dnesna(), r.x.cena]] }); }
     else if (k[0] === "i") { const r = ROZ[z] ??= { ine: 0, v: [] }; r.ine = v > 0 && v < 1e5 ? +v : 0; }
     else { const n = z.indexOf("|"), i = z.slice(0, n), id = z.slice(n + 1), r = ROZ[id] ??= { ine: 0, v: [] }, j = r.v.findIndex(y => y.i === i); if (!v) { if (j >= 0) r.v.splice(j, 1); continue; } if (!Array.isArray(v) || !(v[1] > 0 && v[1] < 1e5)) continue; const y = { i, t: String(v[0]).slice(0, 60), c: +v[1], kto: ucKto(v[2]), len: !!v[3] }; j >= 0 ? r.v[j] = y : r.v.push(y); } }
-  ucAplikujem = true; try { localStorage.setItem("letenky-rozpocty", JSON.stringify(ROZ)); localStorage.setItem("letenky-navstivene", JSON.stringify(NAV)); } catch {} uloz(); ucAplikujem = false; pocetUlo(); navForm();
+  ucAplikujem = true; try { localStorage.setItem("letenky-rozpocty", JSON.stringify(ROZ)); localStorage.setItem("letenky-navstivene", JSON.stringify(NAV)); } catch {} okuUloz(); uloz(); ucAplikujem = false; pocetUlo(); navForm();
 }
 function ucZmena() { if (!UC || ucAplikujem) return; clearTimeout(ucCas); ucCas = setTimeout(ucSync, 700); }
 /* Priateľ: moja pozvánka alebo prijatá pozvánka od niekoho. */
@@ -101,5 +102,5 @@ function ucetKarta() {
   }
   chy(); const d = el("div", "kup ucdole"); d.append(tlac(T("Odhlásiť"), async () => { ucChyba = ""; if (S.push) await upVypni().catch(() => {}); ucPrec(); }), tlac(T("Zmazať účet"), () => { ucForm.zmaz = !ucForm.zmaz; ucForm.heslo = ""; kresli(); })); k.append(d);
   if (ucForm.zmaz) { const f = el("form", "ucf"), b = el("button", "", T("Natrvalo zmazať účet")); b.type = "submit"; f.append(ucPole("heslo", "password", T("Heslo na potvrdenie"), "current-password"), b); f.onsubmit = e => { e.preventDefault(); ucAkcia(b, ucZmaz); }; k.append(f); }
-  const h = el("p", "meta", T("Čo sa ukladá")); h.append(info(T("Účet"), T("Ukladá sa e-mail, uložené výlety, výdavky, navštívené mestá, letiská, správy podpore a nastavenie upozornení, u služby Firebase od Googlu. Vidíte ich vy, váš priateľ a správca appky."), T("Po odobratí priateľa už nové zmeny neuvidí. Čo ste mali spoločné, ostane obom."), T("Po odhlásení alebo zmazaní účtu ostanú výlety v tomto zariadení."))); k.append(h); return k;
+  const h = el("p", "meta", T("Čo sa ukladá")); h.append(info(T("Účet"), T("Ukladá sa e-mail, uložené výlety, okruhy a hotely, výdavky, navštívené mestá, letiská, správy podpore a nastavenie upozornení, u služby Firebase od Googlu. Vidíte ich vy, váš priateľ a správca appky."), T("Po odobratí priateľa už nové zmeny neuvidí. Čo ste mali spoločné, ostane obom."), T("Po odhlásení alebo zmazaní účtu ostanú výlety v tomto zariadení."))); k.append(h, sukromie()); return k;
 }

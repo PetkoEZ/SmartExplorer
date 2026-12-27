@@ -9,7 +9,7 @@ if (JAZ === "en") Object.assign(window.EN, {
 window.OBCHOD = (() => {
   const NAST = {
     data: "https://petkoez.github.io/SmartExplorer/obchod.json", // čerstvé ceny; kým neexistuje, platia pribalené
-    prevadzkovatel: "", kontakt: "" // DOPLNIŤ pred odoslaním do App Store
+    prevadzkovatel: "Peter Horváth", kontakt: "peter.horvath258@gmail.com"
   };
   const Cap = () => window.Capacitor?.Plugins || {}, LN = () => Cap().LocalNotifications;
   /* Počasie: MET Norway (CC BY 4.0), predpoveď asi na 9 dní. */
