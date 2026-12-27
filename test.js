@@ -196,3 +196,7 @@ t("kontrola po zbere nájde chýbajúce letisko, zdroj aj hostely", () => {
   const p = {}; a.deepEqual(najdiProblemy({ D, D2, C }, p, dnes, ["BTS", "VIE"]), []); a.deepEqual(p.BTS, [[dnes, 50]]); const zle = najdiProblemy({ D: { ...D, zdroje: [{ nazov: "Ryanair", stav: "chyba", preco: "HTTP 500", kedy: k }] }, D2, C: { ...C, p: [], v: Object.fromEntries(Object.entries(C.v).slice(1)) } }, { VIE: [["2027-01-09", 100]] }, dnes, ["BTS", "VIE", "BRQ"]); a.equal(zle.length, 5); a.match(zle.join(), /Viedeň \(VIE\): len 10.*Brno \(BRQ\): žiadne.*HTTP 500.*portálov.*hostely/);
 });
 t("Ryanair: malé letiská a mesačné ceny idú prvé", () => { const { poradieFR } = require("./zber.js"), u = [...["A", "B", "C"].map(k => ({ z: "VIE", k, m: "2027-01", d: "VIE" })), { d: "VIE", x: "2027-01-01" }, { z: "BRQ", k: "STN", m: "2027-01", d: "BRQ" }, { d: "BRQ", x: "2027-01-01" }]; a.deepEqual(poradieFR(u).map(q => q.d + (q.k || "x")), ["BRQSTN", "VIEA", "VIEB", "VIEC", "BRQx", "VIEx"]); });
+t("tlač berie program z obrazovky a je dostupná offline, odkaz pozná značku poslaného plánu", () => {
+  const fs = require("fs"), s = fs.readFileSync(__dirname + "/docs/tlac.js", "utf8"), pl = fs.readFileSync(__dirname + "/docs/app.js", "utf8"), sw = fs.readFileSync(__dirname + "/docs/sw.js", "utf8"), html = fs.readFileSync(__dirname + "/docs/index.html", "utf8");
+  a.ok(!/\bJ\.plan\(/.test(s)); a.ok(sw.includes('"tlac.js"') && html.includes("tlac.js?v=")); a.ok(pl.includes("P.tl = {")); a.match("#v=abc-_1.p", /^#v=([\w-]+)(\.[hp])?$/); a.ok(pl.includes("(\\.[hp])?$/"));
+});

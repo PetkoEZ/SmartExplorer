@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 const C = "letenky-42", S = ["./", "index.html", "styl.css", "jadro.js", "en.js", "jazyk.js", "verzia.js", "rady-en.js", "vyvojar.js", "trip.js", "okruh.js", "deti.js", "hotely.js", "formy.js", "oblubene.js", "sukromie.html", "predajca.js", "vycuc.js", "pamat.js", "prevas.js", "hladaj.js", "more.js", "miesto.js", "odchod.js", "app.js", "fotky.js", "miesta.js", "rady.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "upozornenia.js", "doklady.js", "manifest.webmanifest", "ikona-180.png", "ikona-192.png", "logo.svg"];
+=======
+const C = "letenky-42", S = ["./", "index.html", "styl.css", "jadro.js", "en.js", "jazyk.js", "verzia.js", "rady-en.js", "vyvojar.js", "trip.js", "okruh.js", "deti.js", "hotely.js", "formy.js", "oblubene.js", "sukromie.html", "predajca.js", "vycuc.js", "tlac.js", "pamat.js", "prevas.js", "hladaj.js", "more.js", "miesto.js", "odchod.js", "app.js", "fotky.js", "miesta.js", "rady.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "upozornenia.js", "doklady.js", "manifest.webmanifest", "ikona-180.png", "ikona-192.png"];
+>>>>>>> agent-d5
 const V = C.split("-")[1], DATA = ["data.js", "data2.js", "ceny.js", "historia.js", "sviatky.js", "trend.js", "more.js", "nove.js", "bookhotel.js"];
 /* Súbory s ?v= si stránka práve stiahla, preto ich berieme z pamäte prehliadača a nesťahujú sa druhýkrát. */
 const uloz = async (c, u, o) => { const r = await fetch(u + (/\.(js|css)$/.test(u) && !DATA.includes(u) ? "?v=" + V : ""), o); if (!r.ok) throw new Error(u); await c.put(new URL(u, location).href, r); };
