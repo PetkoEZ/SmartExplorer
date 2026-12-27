@@ -18,12 +18,12 @@ function terminPanel({ nadpis, od, po, noci = 0, zrus, hotovo, prvy, druhy }) {
   w.append(h, telo); if (zrus && (od || po)) { const q = el("div", "kup"); q.append(tlac(T("Zrušiť dátumy"), () => { $("panel").close(); hotovo("", ""); })); w.append(q); } kresliM(); panel(nadpis, () => [w]);
 }
 const fTermin = (a, b, t, noci) => (!a && !b ? t : `${a ? den(a) : "…"} – ${b ? den(b) : "…"}${noci && a && b > a ? " · " + sklon(Math.round((Date.parse(b) - Date.parse(a)) / 864e5), T("noc"), T("noci"), T("nocí")) : ""}`);
-function formyText() { $("bdat").textContent = fTermin(S.bod, S.bdo, T("Vyberte dátumy"), true); $("fdat").textContent = fTermin(S.od, S.do, T("Kedykoľvek")); for (const b of document.querySelectorAll("[data-krok]")) { const i = $(b.dataset.krok), n = +b.dataset.n; b.disabled = n < 0 ? +i.value <= fMin(i.id) : +i.value >= 9; } }
+function formyText() { $("bdat").textContent = S.bod && S.bdo ? `${datum(S.bod)} – ${datum(S.bdo)}` : T("Vyberte dátumy"); $("fdat").textContent = fTermin(S.od, S.do, T("Kedykoľvek")); for (const b of document.querySelectorAll("[data-krok]")) { const i = $(b.dataset.krok), n = +b.dataset.n; b.disabled = n < 0 ? +i.value <= fMin(i.id) : +i.value >= 9; } }
 $("bdat").onclick = () => terminPanel({ nadpis: T("Termín pobytu"), od: S.bod, po: S.bdo, noci: 1, prvy: T("Vyberte deň príchodu"), druhy: T("vyberte deň odchodu"), hotovo: (a, b) => { S.bod = $("bod").value = a; S.bdo = $("bdo").value = b; vylet = null; vybrany = null; navratV = null; ukazH = 8; kresli(); } });
 $("fdat").onclick = () => terminPanel({ nadpis: T("Kedy máte voľno?"), od: S.od, po: S.do, zrus: true, prvy: T("Vyberte prvý voľný deň"), druhy: T("vyberte posledný voľný deň"), hotovo: (a, b) => { S.od = $("od").value = a; S.do = $("do").value = b; S.vecer = false; ukaz = 30; kresli(); } });
 /* Počty: − a + pri poli. Pole je v štítku prvé, aby ťuknutie na názov nestlačilo tlačidlo. */
 const fMin = id => (id.endsWith("osob") ? 1 + detiSed().length : 1);
-for (const id of ["osob", "bosob", "bizby", "batks"]) {
+for (const id of ["bizby", "batks"]) {
   const i = $(id), w = el("span", "krok2"), nazov = i.closest("label").querySelector(".n").textContent; i.before(w); w.append(i); i.addEventListener("focus", () => i.select());
   for (const [n, t] of [[-1, "−"], [1, "+"]]) { const b = el("button", "", t); b.type = "button"; b.dataset.krok = id; b.dataset.n = n; b.setAttribute("aria-label", `${nazov}: ${n < 0 ? T("menej") : T("viac")}`); b.onclick = e => { e.preventDefault(); i.value = Math.min(9, Math.max(fMin(id), (+i.value || 1) + n)); i.dispatchEvent(new Event("input")); formyText(); }; w.append(b); }
 }
@@ -41,4 +41,14 @@ for (const id of ["osob", "bosob", "bizby", "batks"]) {
   i.onfocus = () => { i.select(); ukazM(true); }; i.onclick = () => { if (u.hidden) ukazM(true); }; i.oninput = () => ukazM(false);
   i.onkeydown = e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (u.hidden) return ukazM(true); if (L.length) { n = e.key === "ArrowDown" ? (n + 1) % L.length : (n <= 0 ? L.length : n) - 1; oznac(); } } else if (e.key === "Enter") { e.preventDefault(); if (L[n]) { vyber(L[n]); i.blur(); } } else if (e.key === "Escape" && !u.hidden) { e.preventDefault(); i.value = J.mn(S.bmesto); zavri(); } };
   i.onblur = () => { if (hlDrz) return; const q = D && hlNorm(i.value), z = q && [...hlZoznam().values()].find(y => y.mena.includes(q)); if (z) return vyber(z.m); if (q && q.length > 1 && q !== hlNorm(J.mn(S.bmesto) || "") && L.length) return vyber(L[Math.max(0, n)]); i.value = J.mn(S.bmesto); zavri(); };
+}
+/* Navštívené mestá: stačí písať. Návrhy sú z miest, ktoré poznáme; Enter pridá aj mesto, ktoré v ponuke nemáme. */
+function navPole() {
+  const w = el("div", "navp"), o = el("div", "nasw"), i = el("input", "odkaz"), u = el("ul", "nas"), c = el("div", "cipy"), pridaj = m => { const t = m.trim().slice(0, 40); if (!t) return; const z = [...hlZoznam().values()].find(y => y.mena.includes(hlNorm(t))); i.value = ""; i.blur(); navst(z ? z.m : t[0].toUpperCase() + t.slice(1), true); }; let L = [], n = -1;
+  i.type = "text"; i.placeholder = T("Napíšte mesto, kde ste boli"); i.autocomplete = "off"; i.spellcheck = false; i.enterKeyHint = "done"; i.maxLength = 40; i.setAttribute("aria-label", i.placeholder); u.hidden = true; u.setAttribute("aria-label", T("Návrhy")); o.append(i, u);
+  const ukazN = () => { const q = hlNorm(i.value), zac = m => (hlZoznam().get(m).mena.some(y => y.startsWith(q)) ? 0 : 1); L = q && D ? [...hladMesta(i.value)].filter(m => !NAV.includes(m)).sort((a, b) => zac(a) - zac(b) || J.mn(a).localeCompare(J.mn(b), LOC)).slice(0, 8) : []; const pr = q && [...hlZoznam().values()].some(y => y.mena.includes(q)); if (q && !pr) L.push(null); n = q ? 0 : -1; u.hidden = !L.length;
+    u.replaceChildren(...L.map((m, k) => { const b = el("li", "hlr"), t = el("span", "hlt"), kr = m && krajM(m); t.append(el("b", "", m ? J.mn(m) : T`Pridať „${i.value.trim()}“`), el("small", "", kr ? krajN(kr) : "")); b.append(ik(m ? "bod" : "plus"), t); b.setAttribute("aria-selected", k === n); hlTuk(b, () => pridaj(m || i.value)); return b; })); };
+  i.oninput = ukazN; i.onfocus = ukazN; i.onblur = () => { if (!hlDrz) u.hidden = true; };
+  i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); if (n >= 0 && L.length) pridaj(L[n] || i.value); } else if (["ArrowDown", "ArrowUp"].includes(e.key) && L.length) { e.preventDefault(); n = (n + (e.key === "ArrowDown" ? 1 : L.length - 1)) % L.length; [...u.children].forEach((b, k) => b.setAttribute("aria-selected", k === n)); } else if (e.key === "Escape" && !u.hidden) { e.preventDefault(); e.stopPropagation(); u.hidden = true; } };
+  c.append(...NAV.map(m => { const b = tlac(m, () => navst(m, false), "aktf"); b.append(ik("x")); b.setAttribute("aria-label", T`Odstrániť ${m} z navštívených`); return b; })); w.append(o, c); return w;
 }

@@ -30,7 +30,7 @@ window.OBCHOD = (() => {
       const V = {}, q = [...m]; await Promise.all(Array.from({ length: 4 }, async () => { for (let y; (y = q.shift());) try { V[y[0]] = Object.fromEntries(Object.entries(await met(y[1][0], y[1][1])).map(([d, x]) => [d, [x.b, x.z >= 1 ? 80 : 10]])); } catch {} }));
       if (!Object.keys(V).length) throw new Error("počasie"); return V;
     },
-    hotely(H) { H.replaceChildren(el("p", "nic", T("Vyberte mesto a dátumy. Voľné ubytovanie aj s cenou otvoríme na Bookingu."))); $("byt").querySelector(".riadkova").open = true; if (!S.bmesto || !S.bod || !S.bdo) $("bform").open = true; },
+    hotely(H, ch) { H.replaceChildren(el("p", "nic", ch ? T("Vyberte mesto a dátumy. Voľné ubytovanie aj s cenou otvoríme na Bookingu.") : T("Voľné ubytovanie aj s cenou ukáže Booking pre vaše dátumy.")), ...(ch === "datum" ? [tlac(T("Vybrať dátumy"), () => $("bdat").click(), "dalej", "kal")] : [])); },
     async obnov() {
       if (Date.now() - (O.skusal || 0) < 6e4) return; O.skusal = Date.now();
       try { const r = await fetch(NAST.data, { cache: "no-store", signal: AbortSignal.timeout(20000) }); if (!r.ok) return; const d = await r.json(); if (Array.isArray(d.lety) && d.lety.length > 200 && d.letiska) { O.data = d; nacitaj(); } } catch {}

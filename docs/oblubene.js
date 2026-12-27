@@ -31,7 +31,7 @@ function hotuRiadky() {
   if (!HOTU.length) return []; const O = [el("h2", "odd", T("Uložené hotely"))];
   for (const h of HOTU) {
     const k = el("div", "ulr"), nah = el("span", "nah"), t = el("span"); if (h.f) nah.append(foto(h.f + "?w=200&h=200&s=1")); t.append(el("b", "", h.n), el("small", "", J.mn(h.m) + (h.r ? ` · ${hodn(h.r)}` : "")));
-    const dat = S.bmesto === h.m && S.bod >= dnesD() && S.bdo > S.bod, u = ULO.find(y => y.m === h.m && y.noci && y.t.o.slice(0, 10) > dnesD()), b = tlac("", () => { if (u && !dat) { S.bod = J.prichod(u); S.bdo = u.s.o.slice(0, 10); } else if (!dat) S.bod = S.bdo = ""; S.bmesto = h.m; vylet = null; vybrany = null; navratV = null; formular(); ist("byt"); if (!S.bod) $("bform").open = true; }); b.append(nah, t);
+    const dat = S.bmesto === h.m && S.bod >= dnesD() && S.bdo > S.bod, u = ULO.find(y => y.m === h.m && y.noci && y.t.o.slice(0, 10) > dnesD()), b = tlac("", () => { if (u && !dat) { S.bod = J.prichod(u); S.bdo = u.s.o.slice(0, 10); } else if (!dat) S.bod = S.bdo = ""; S.bmesto = h.m; vylet = null; vybrany = null; navratV = null; formular(); ist("byt"); }); b.append(nah, t);
     const w = ext("Booking", (dat || u ? bookPresne(h, dat ? S.bod : J.prichod(u), dat ? S.bdo : u.s.o.slice(0, 10), bookOsoby()) : null) || "https://www.booking.com/searchresults" + (JAZ === "en" ? "" : ".sk") + ".html?" + new URLSearchParams({ ss: `${h.n}, ${J.anglicky(h.m)}`, ...(dat ? { checkin: S.bod, checkout: S.bdo } : u ? { checkin: J.prichod(u), checkout: u.s.o.slice(0, 10) } : {}) }), "hweb");
     k.append(b, w, srdce(true, () => { HOTU = HOTU.filter(y => y.k !== h.k); return false; }, h.n)); O.push(k);
   } return O;

@@ -26,7 +26,7 @@ function pamPopis(z) {
 const pamPlati = z => { const d = dnesD(); try { return z.typ === "byt" ? !!z.bmesto && z.bod >= d && !!pamPopis(z) : z.typ === "trip" ? z.cesta.length > 0 && z.cesta.every(y => typeof y.m === "string") : ["den", "viac", "dve"].includes(z.typ) && !((z.do || z.od) < d) && !!pamPopis(z); } catch { return false; } }, pamHladania = () => PAM.h.filter(pamPlati);
 function pamOtvor(z) {
   if ($("filtre").open) $("filtre").close(); if ($("panel").open) $("panel").close(); histDalej(z.typ === "byt" ? "byt" : "vyl");
-  if (z.typ === "byt") { vylet = null; vybrany = null; navratV = null; for (const k of PAMB) S[k] = z[k]; S.typ = "byt"; $("bform").open = false; }
+  if (z.typ === "byt") { vylet = null; vybrany = null; navratV = null; for (const k of PAMB) S[k] = z[k]; S.typ = "byt"; }
   else if (z.typ === "trip") { S.cesta = z.cesta.map(y => ({ ...y })); TRV.vyb = ""; S.typ = "trip"; S.pohlad = "zoznam"; }
   else { for (const k of PAMK) S[k] = structuredClone(z[k] ?? ZAKLAD[k]); S.typ = z.typ; S.pohlad = "zoznam"; ukaz = 30; }
   pamPridaj(z); formular(); kresli(); scrollTo(0, 0);
@@ -117,7 +117,7 @@ async function obrazokVyletu({ mesto, nadpis, riadky, cena, malym }) {
   pis(malym, y, 32, "400"); pis(mena(cena), y - 66, 84, "800"); y -= 176; for (const r of [...riadky].reverse()) { pis(mena(r), y, 42, "500"); y -= 58; } pis(nadpis, y - 14, 104, "800");
   return new Promise((ok, zle) => c.toBlob(b => (b ? ok(b) : zle(new Error("obrázok"))), "image/jpeg", 0.88));
 }
-const cenaZo = () => T`cena z ${datum(D.kedy)}, môže sa zmeniť`;
+const cenaZo = () => T("cena sa môže zmeniť");
 /* Zdieľanie výletu aj s vybraným hotelom. Pri kúpenom výlete sa zaplatená suma neposiela, pri lete mimo ponuky cenu nepoznáme. */
 function zdielVylet() {
   const x = P.x, h0 = hotelX(x, P.hotel), h = h0?.h ? h0 : null, c = skutocna(x, h?.hotel || 0).suma, hotov = !!kupa(x) || !!P.chyba, cena = T`asi ${c} € ${pre()}`, nad = nazovV(x), riad = [termin(x) + odkial0(x), ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])];

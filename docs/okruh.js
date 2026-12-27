@@ -40,7 +40,7 @@ function okrRady(o, naj = Infinity) {
 function okruhKresli() {
   const o = okrN(), k = el("section", "karta"), O = [k], c = el("div", "cipy"), kraje = krajMesta(), kr = KRAJE.find(y => y[0] === o.kraj)[2].split(" ");
   k.append(el("h2", "", T("Kam vás to ťahá?")), el("p", "meta", T("Zložíme vám cestu cez viac miest tak, aby sa zmestila do rozpočtu.")));
-  { const w = el("div", "kup"), b = tlac(deti().length ? T`+ ${detiText()}` : T("S deťmi?"), detiPanel); w.append(b); if (malicke()) k.append(el("p", "meta", T("S malým dieťaťom rátame v každom meste aspoň dve noci."))); OKR.deti = w; }
+  { const w = el("div", "kup"), b = tlac(ktoText(), () => ktoPanel(), "", "dvaja"); w.append(b); if (malicke()) k.append(el("p", "meta", T("S malým dieťaťom rátame v každom meste aspoň dve noci."))); OKR.deti = w; }
   for (const [h, t] of KRAJE) { const b = tlac(t, () => okrKam({ kraj: h, mesto: "" })); b.setAttribute("aria-pressed", o.kraj === h); c.append(b); } k.append(c);
   const M = [...new Set(J.SPOJE.flatMap(s => s.slice(0, 2)))].filter(m => !o.kraj || kr.includes(kraje.get(m))).sort((a, b) => J.mn(a).localeCompare(J.mn(b), LOC)), dnes = dnesD(), mes = [...new Set(D.lety.map(l => l.o.slice(0, 7)))].filter(m => m >= dnes.slice(0, 7)).sort(), g = el("div", "okrg"), kde0 = okrVyber(T("Musí tam byť"), [["", T("je mi to jedno")], ...M.map(m => [m, J.mn(m)])], o.mesto, h => okrKam({ mesto: h }));
   kde0.classList.add("okrm"); g.append(okrVyber(T("Počet nocí"), OKR_NOCI.map(n => [n[0], `${n[1]} – ${n[2]}`]), o.noci, h => okrZmen({ noci: h })),

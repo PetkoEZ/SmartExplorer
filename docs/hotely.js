@@ -11,7 +11,7 @@ const hotelVylet = (h, x) => bookPresne(h, J.prichod(x), x.s.o.slice(0, 10), boo
 function portalyTlac(h, c, noci, dane, x) {
   const L = portalyHotela(c, noci, dane, x ? S.osob : +S.bosob || 1, x ? izieb() : +S.bizby || 1); if (L.length < 2) return null; const naj = L[0], w = el("div", "kup");
   w.append(tlac(T`Porovnať ${L.length} portálov, od ${naj[1]} €`, () => panel(h.n, () => {
-    const O = [el("p", "meta", `${sklon(noci, T("noc"), T("noci"), T("nocí"))}, ${T("odhad aj s daňami")}, ${new Date(CENY.kedy).toLocaleDateString(LOC)}`)], k = el("div", "kup stlpec");
+    const O = [el("p", "meta", `${sklon(noci, T("noc"), T("noci"), T("nocí"))}, ${T("odhad aj s daňami")}`)], k = el("div", "kup stlpec");
     for (const [n, e] of L) { const s = el("span", "", n); if (e === naj[1]) s.append(" ", el("small", "zn", T("najlacnejšie"))); O.push(riadok(s, `${e} €`)); }
     k.append(ext(T("Otvoriť na Bookingu"), x ? hotelVylet(h, x) : kHotelu(h)), ext(T("Ponuky na Tripadvisore"), `https://www.tripadvisor.com/Hotel_Review-${h.k}`, "slabe"));
     return [...O, k, el("p", "meta", T("Priamy odkaz máme len na Booking. K ostatným predajcom sa dostanete cez Tripadvisor, dátumy si tam skontrolujte."))]; }), "", "vaha")); return w;

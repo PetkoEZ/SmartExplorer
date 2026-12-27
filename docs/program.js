@@ -155,9 +155,9 @@ let navratI = 0;
 const prgHot = x => (P?.x && prgId() === idV(x) ? P.hot : PRGU[idV(x)]?.h) || ["", ""];
 function prgHotel(k) { const x = navratV, id = idV(x), h = [...prgHot(x)]; h[navratI] = k; if (P?.x && prgId() === id) { P.hot = h; prgUloz(); } else { PRGU[id] = { v: [], d: null, ...PRGU[id], h, k: Date.now() }; prgZapis(); ucZmena(); } vybrany = k; }
 /* Výber hotela v zozname aj na mapke. */
-const prgVyber = k => { if (navratV) prgHotel(k); else vybrany = k; kresli(); };
+const prgVyber = k => { if (navratV) { prgHotel(k); return naVylet(); } naVylet(k); };
 /* Karta nad zoznamom hotelov: ktoré mesto, dátumy, vybraný hotel a cesta ďalej. */
 function prgHotSumar() {
   const x = navratV, C = castiV(x), c = C[navratI], k = el("div", "karta"), s = el("div", "sum"), t = el("div"), w = el("div", "kup"), i2 = 1 - navratI; t.append(el("h2", "", c.m), el("p", "meta", `${datum(c.a)} – ${datum(c.b)}`)); s.append(t); if (c.hotel) { const q = el("div", "cena", T`asi ${c.hotel} €`); q.append(el("small", "", sklon(c.noci, T("noc"), T("noci"), T("nocí")))); s.append(q); }
-  k.append(s); if (c.h) k.append(el("p", "", c.h.n)); w.append(tlac(T("Späť na výlet"), () => { const q = navratV; navratV = null; kPlanu(q); P.sek = "hotel"; kresli(); }, "", "spat"), tlac(T`Hotel: ${J.mn(C[i2].m)}`, () => kHotelom(x, C[i2]), "", "hotel")); k.append(w); return k;
+  k.append(s); if (c.h) k.append(el("p", "", c.h.n)); w.append(tlac(T("Späť na výlet"), () => naVylet(), "", "spat"), tlac(T`Hotel: ${J.mn(C[i2].m)}`, () => kHotelom(x, C[i2]), "", "hotel")); k.append(w); return k;
 }

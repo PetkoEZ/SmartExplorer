@@ -27,7 +27,7 @@ function cesta(x, PL, h0) {
     miesto: () => ["pam", prgNazov(k.b.p), kratkyVstup(k.b.p), [prgCiel(k.b.p, k.m || x.m), k.b.pesi === false ? "transit" : "walking"]], obed: () => ["jedlo", T("Rýchly obed"), "45 min"],
     odchod: () => ["bod", T("Vyrazte na letisko"), letisko(k.z), [k.z, "transit"]], doma: () => ["dom", T("Vitajte doma"), ""] })[k.k]();
   const odk = (n, text, tr) => (typeof n === "string" ? ext(text, n, tr) : navigovat(n[0], n[1], text, tr));
-  const k = el("section", "karta teraz"), q = K[i]; if (i < 0) k.append(el("small", "", T("Hotovo")), el("h2", "", T("Výlet je za vami")), el("p", "", T("Nezabudnite dopísať výdavky.")));
+  const k = el("section", "karta teraz"), q = K[i]; if (i < 0) k.append(el("small", "", T("Hotovo")), el("h2", "", T("Výlet je za vami")));
   else {
     const [, n, p, u] = popis(q), odl = { odchod: x.s, letisko: x.t, zdomu: x.t }[q.k], min = y => Math.round((y - t) / 6e4), pot = K.slice(i + 1).find(y => y.u > t);
     const kedy = !ide ? T`Ďalej ${zaKolko(min(q.u))} · ${q.o.slice(11)}` : odl ? T`Teraz · odlet ${zaKolko(min(K.find(y => y.l === odl).u))}` : q.k === "let" ? T`Teraz · prílet ${zaKolko(min(q.k1))}` : ["miesto", "obed"].includes(q.k) ? T`Teraz · do ${J.cas(q.b.do)}` : T("Teraz");
@@ -37,9 +37,7 @@ function cesta(x, PL, h0) {
     /* Telefón po pristátí nemusí hneď prepnúť čas, preto ho povieme, keď sa líši. */
     const tu = casV(t, q.tz); if (q.tz && tu !== casV(t)) k.append(el("p", "potom", T`Časy sú miestne, teraz je tam ${tu}.`));
   }
-  O.push(k, poruke(x, h, m2), dokKarta(x)); const v = el("section", "karta"), fo = el("form", "rych"), ic = el("input"); ic.inputMode = "decimal"; ic.placeholder = "0,00 €"; ic.setAttribute("aria-label", T("Suma výdavku v eurách")); ic.value = P.sumka || ""; ic.oninput = () => { P.sumka = ic.value; ic.setCustomValidity(""); }; fo.onsubmit = e => e.preventDefault(); const cp = el("div", "cipy");
-  for (const [n, q] of [[T("Jedlo"), "jedlo"], [T("Doprava"), "let"], [T("Vstup"), "pam"], [T("Iné"), "plus"]]) { const b = tlac(n, () => { const c = J.suma(ic.value); if (!c) { ic.setCustomValidity(T("Zadajte sumu, napríklad 12,50.")); ic.reportValidity(); return; } const id = idV(x), r = ROZ[id] || { ine: 0, v: [] }; r.v.push({ t: n, c, kto: "ja", len: false }); P.sumka = ""; ulozRoz(id, r, x); }, "", q); cp.append(b); }
-  const sp = (ROZ[idV(x)]?.v || []).reduce((a, y) => a + y.c, 0); fo.append(ic, cp); v.append(el("h3", "", T("Zaplatili ste niečo?")), fo); if (sp) v.append(el("p", "meta", T`Zatiaľ minuté ${eur(sp)}`)); O.push(v);
+  O.push(k, poruke(x, h, m2), dokKarta(x));
   const l = el("section", "karta os"); l.append(el("h3", "", T("Celý výlet"))); let dn = ""; K.forEach((q, n) => { const [ic2, m, p, u] = popis(q), bolo = n < i || i < 0, r = el("div", "krok" + (bolo ? " bolo" : n === i ? " dalej0" : "")), z = el("div"); if (q.o.slice(0, 10) !== dn) { dn = q.o.slice(0, 10); if (x.noci) l.append(el("p", "meta", den(dn))); } z.append(el("b", "", m), el("small", "", p || "")); r.append(el("span", "cas", q.o.slice(11)), ik(bolo ? "ok" : ic2), z); if (u && n > i && !bolo && !(q.k === "let" && !nasp(q))) { const a = odk(u, T("Navigovať")), lu = ["centrum", "odchod"].includes(q.k) && listky(q.z)[2]; if (lu) { const w = el("span", "dvao"); w.append(ext(T("Lístok"), lu), a); r.append(w); } else r.append(a); } l.append(r); }); O.push(l); return O;
 }
 /* Čo treba mať poruke aj bez signálu. */
@@ -88,7 +86,7 @@ function offRiadok(x) {
 function offObnov() { if (S.typ !== "plan" || !P) return; const n = offRiadok(P.x), s = $("offr"); if (s && n) s.replaceWith(n); else if (n) document.querySelector("#plan .obs>.seg")?.before(n); else s?.remove(); if ($("panel").open && $("offp")) $("offp").replaceWith(offObsah(P.x)); }
 function offObsah(x) {
   const w = el("div"), v = offVylet(x), r = (n, ok, t) => w.append(riadok(n, ok ? "✓" : t || T("chýba"))); w.id = "offp"; if (!v) { w.append(el("p", "", T("Pripravujem na cestu bez internetu…"))); return w; }
-  r(T("Appka, lety a výdavky"), v.apka); r(T("Program, pamiatky, jedlo a hotel"), v.mesto, v.nema ? T("nemáme") : ""); r(T("Fotka mesta"), v.foto); if (v.z) r(T("Fotky pamiatok"), v.n >= v.z, `${v.n}/${v.z}`);
+  r(T("Appka a lety"), v.apka); r(T("Program, pamiatky, jedlo a hotel"), v.mesto, v.nema ? T("nemáme") : ""); r(T("Fotka mesta"), v.foto); if (v.z) r(T("Fotky pamiatok"), v.n >= v.z, `${v.n}/${v.z}`);
   if (v.miesto) w.append(el("p", "vystraha", T("V telefóne nie je dosť miesta. Uvoľnite ho a skúste znova.")));
   if (!v.ok || v.n < v.z || !v.foto) { const b = tlac(OFF.ide ? T("Sťahujem…") : T("Stiahnuť, čo chýba"), () => { offPriprav(); }, "hl", "znova"); b.disabled = OFF.ide; w.append(b); }
   return w;

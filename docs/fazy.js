@@ -21,7 +21,7 @@ function histSpat() {
 /* ---------- fáza výletu ---------- */
 const poCeste = x => x.s.o.slice(0, 10) < dnesD(), kedyIde = x => (poCeste(x) ? T("Boli ste tu") : x.t.o.slice(0, 10) <= dnesD() ? T("ste na ceste") : zaDni(x.t.o));
 /* Kto má letenky, chce najprv program; kto hľadá, lety. */
-const prvaSek = x => (aktivny(x) ? "cesta" : kupa(x) ? (poCeste(x) ? "roz" : "plan") : "lety");
+const prvaSek = x => (aktivny(x) ? "cesta" : kupa(x) ? (poCeste(x) ? "suhrn" : "plan") : "lety");
 const najblizsia = () => ULO.filter(u => u.kup && !poCeste(u)).sort((a, b) => (a.t.o < b.t.o ? -1 : 1))[0];
 const zivyVylet = u => ({ ...u, cena: u.kup ? u.kup.c / S.osob : u.t.c + u.s.c, ...(({ t, s } = {}) => (t ? { t, s } : {}))(J.najdi(D, u) || undefined) });
 function cestaKarta(x, posun) {
@@ -30,20 +30,11 @@ function cestaKarta(x, posun) {
 }
 /* Skratky kúpeného výletu: to, čo človek na ceste hľadá najčastejšie. */
 function skratky(x) {
-  const w = el("div", "skr"), n = (DOK[idV(x)] || []).length, na = sel => { P.sek = "lety"; kresli(); document.querySelector("#plan .obs>" + sel)?.scrollIntoView({ behavior: bezPohybu() ? "auto" : "smooth", block: "start" }); };
-  w.append(tlac(n ? T`Doklady (${n})` : T("Doklady"), () => na(".dok"), "", "listok"), tlac(T("Cesta z letiska"), () => { P.sek = "lety"; kresli(); [...document.querySelectorAll("#plan .obs>.lis")].at(-1)?.scrollIntoView({ behavior: bezPohybu() ? "auto" : "smooth", block: "start" }); }, "", "bod")); return w;
+  const w = el("div", "skr"), n = (DOK[idV(x)] || []).length, na = k => { P.sek = k; kresli(); krokHore(1); };
+  w.append(tlac(n ? T`Doklady (${n})` : T("Doklady"), () => na("suhrn"), "", "listok"), tlac(T("Cesta z letiska"), () => na("doprava"), "", "bod")); return w;
 }
-let dalsieOtv = false, cenaOtv = false;
-/* Detail poskladá planuj(); tu sa hotové časti len preusporiadajú podľa fázy. */
-function usporiadaj(H, B, kb, x, ku, ziv) {
-  const sg = B.querySelector(":scope>.seg"), C = B.querySelector(".pasik")?.closest(".karta"), ak = B.querySelector(":scope>.akcie"), nad = H.querySelector("h2"); nad.setAttribute("aria-level", "1"); $("plan").classList.toggle("ku", !!ku);
-  if (ku) {
-    H.querySelector(".hn").prepend(el("span", "faza", `${T("Kúpené")} · ${kedyIde(x)}`)); const T1 = [...sg.children], pr = T1.find(b => b.textContent === T("Program")), le = T1.find(b => b.textContent === T("Lety")); if (pr && le) le.before(pr);
-    if (!ziv && !poCeste(x)) sg.before(skratky(x)); if (C) { const k = riadkova("info", T("Cena výletu"), ...C.childNodes); k.classList.add("cenav"); k.open = cenaOtv; k.ontoggle = () => { if (k.isConnected) cenaOtv = k.open; }; C.remove(); B.append(k); } kb.hidden = true; return;
-  }
-  const prva = sg.nextElementSibling; if (P.sek !== "lety" || !prva) return; const te = [...B.querySelectorAll(":scope>.karta")].filter(k => k.querySelector(":scope>.terminy")); prva.after(...te);
-  const dok = B.querySelector(":scope>.dok"), von = ak ? [...ak.children].filter(b => b.textContent !== T("Mám letenky")) : [], k = riadkova("plus", T("Ďalšie možnosti")), w = el("div", "akcie"); w.append(...von); k.append(w); if (dok && !(DOK[idV(x)] || []).length && !P.dokChyba) k.append(dok); k.open = dalsieOtv; k.ontoggle = () => { if (k.isConnected) dalsieOtv = k.open; }; B.append(k);
-}
+/* Detail poskladá planuj(), tu sa doplní len to, čím sa líši kúpený výlet. */
+function usporiadaj(H, x, ku) { H.querySelector("h2").setAttribute("aria-level", "1"); $("plan").classList.toggle("ku", !!ku); if (ku) H.querySelector(".hn").prepend(el("span", "faza", `${T("Kúpené")} · ${kedyIde(x)}`)); }
 /* ---------- nastavenia ---------- */
 function nastavenia() {
   const uc = ucetKarta(), w = el("div", "kup nspat"); w.append(tlac(T("Späť"), () => (history.state?.tab === "nast" && history.length > 1 ? history.back() : ist("vyl")), "", "spat"));
@@ -56,8 +47,6 @@ const uvodHotovo = () => { if (!UVOD) return; UVOD = false; try { localStorage.s
 function uvodna() {
   const O = [], o = okno(); if (o === "vyl") {
     const n = najblizsia(); if (n && n.t.o.slice(0, 10) <= J.plus(dnesD(), 14)) { const b = tlac("", () => kPlanu(zivyVylet(n)), "karta dnk najr"), s = el("span"); s.append(el("b", "", nazovV(n)), el("small", "", `${T("Vaša cesta")} · ${kedyIde(n)}`)); b.append(ik("let"), s, ik("dalej")); O.push(b); }
-    else if (UVOD) { const k = el("section", "oznam uvod"), l = (S.letiska || J.PREDVOLENE).map(q => J.mn(J.DOMACE[q].n)).join(", ");
-      const lg = el("img", "uvl"); lg.src = "logo.svg"; lg.alt = ""; k.append(lg, el("b", "", T("Lacné výlety lietadlom")), el("p", "", window.OBCHOD ? T("Cena je za celý výlet: letenky a doprava do centra. Letenky kúpite na webe aerolínie.") : T("Cena je za celý výlet: letenky, doprava do centra a pri viac dňoch aj hotel. Letenky kúpite na webe aerolínie.")), tlac(T`Odlety: ${l}. Zmeniť`, () => letiskaPanel(), "odkazb"), kruh("x", T("Zavrieť úvod"), () => { uvodHotovo(); kresli(); })); O.push(k); }
   } $("uvod").replaceChildren(...O);
   /* V detaile svieti záložka, z ktorej sa prišlo, aby bolo jasné, kde človek je. */
   if (o === "plan" && P) { tabByt = false; const ku = kupa(P.x), z = ku ? "ulo" : ["ulo", "byt"].includes(spat) ? spat : S.pohlad === "zoznam" ? "vyl" : S.pohlad; $("nadpis").textContent = ku ? T("Moja cesta") : T("Vybraný výlet"); $("nav").querySelector(`[data-nav=${z}]`)?.setAttribute("aria-current", "true"); }

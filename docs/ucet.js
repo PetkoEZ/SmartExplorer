@@ -24,18 +24,18 @@ const ucDb = async (c, o = {}) => ucHttp(UF + c, { ...o, headers: { Authorizatio
 const ucDoc = async c => { try { const d = await ucDb(c); return { cas: d.updateTime, ...Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, v.stringValue ?? ""])) }; } catch (e) { if (e.kod === 404) return null; throw e; } };
 const ucPolia = o => JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { stringValue: v }])) });
 
-const UCL = () => `s|${UC.uid}|letiska`;
+const UCL = () => `s|${UC.uid}|letiska`, UCG = () => `s|${UC.uid}|genius`;
 /* Miestne údaje -> položky. s| osobné nastavenie, priateľove sa nepreberajú. u| výlet, n| navštívené mesto, v| výdavok, i| nákupy a iné */
 function ucPolozky() {
   const o = {};
-  for (const u of ULO) o["u|" + u.id] = [J.zabal(u, 2, u.hotel), ...u.h[0], ...(u.kup ? [[u.kup.c, u.kup.d, u.kup.i]] : [])]; for (const m of NAV) o["n|" + m] = 1; Object.assign(o, okuPolozky(), prgPolozky()); if (S.letiska) o[UCL()] = S.letiska; let nove = false;
+  for (const u of ULO) o["u|" + u.id] = [J.zabal(u, 2, u.hotel), ...u.h[0], ...(u.kup ? [[u.kup.c, u.kup.d, u.kup.i]] : [])]; for (const m of NAV) o["n|" + m] = 1; Object.assign(o, okuPolozky(), prgPolozky()); if (S.letiska) o[UCL()] = S.letiska; if (!window.OBCHOD) o[UCG()] = String(S.bgenius || 0); let nove = false;
   for (const [id, r] of Object.entries(ROZ)) { if (r.ine) o["i|" + id] = r.ine; for (const y of r.v) { if (!y.i) { y.i = ucHex(crypto.getRandomValues(new Uint8Array(6))); nove = true; } const k = `v|${y.i}|${id}`, s = UC.m[k]?.[1]; o[k] = [y.t, y.c, Array.isArray(s) && ucKto(s[2]) === y.kto ? s[2] : (y.kto === "ja" ? "" : "!") + UC.uid, y.len ? 1 : 0]; } }
   if (nove) try { localStorage.setItem("letenky-rozpocty", JSON.stringify(ROZ)); } catch {} return o;
 }
 /* Prijaté zmeny -> miestne údaje. Každá hodnota sa kontroluje. */
 function ucAplikuj(kluce) {
   for (const k of kluce) { const v = UC.m[k][1], z = k.slice(2);
-    if (k[0] === "s") { if (k === UCL() && Array.isArray(v)) zmenLetiska(v, false); continue; }
+    if (k[0] === "s") { if (k === UCL() && Array.isArray(v)) zmenLetiska(v, false); if (k === UCG() && ["0", "1", "2", "3"].includes(v)) S.bgenius = v; continue; }
     if (k[0] === "p") { prgPrijmi(z, v); continue; }
     if (k[0] === "c" || k[0] === "h") { okuPrijmi(k[0], z, v); continue; }
     if (k[0] === "n") { NAV = NAV.filter(x => x !== z); if (v && z.length <= 40) NAV.push(z); }
@@ -82,19 +82,21 @@ async function ucZmaz() {
   if (UC.pr && (UC.pr.moje || UC.pr.stav === "ano")) { await ucDb("/spojenia/" + UC.pr.id, { method: "DELETE" }); UC.pr = null; } await ucDb("/upozornenia/" + UC.uid, { method: "DELETE" }); S.push = false; await ucDb("/podpora/" + UC.uid, { method: "DELETE" }).catch(e => { if (e.kod !== 403) throw e; }); if (UC.spr) { await ucDb("/spravcovia/" + UC.uid, { method: "DELETE" }); UC.spr = 0; } await ucDb("/ludia/" + UC.uid, { method: "DELETE" }); await ucAuth("delete", { idToken: d.idToken }); ucForm = { rezim: "novy", email: "", heslo: "", komu: "", zmaz: false }; ucPrec();
 }
 function ucPole(k, typ, t, ac) { const i = el("input", "odkaz"); i.type = typ; i.placeholder = t; i.autocomplete = ac; i.setAttribute("aria-label", t); i.value = ucForm[k]; i.oninput = () => { ucForm[k] = i.value; }; return i; }
+/* Pri registrácii sa raz spýtame na Genius, aby sa pri hoteloch rátalo so zľavou. */
+function ucGenius() { const l = el("label", "pole"), q = el("select"); for (const [h, t] of [["0", T("Nemám alebo neviem")], ["1", T("1. úroveň")], ["2", T("2. úroveň")], ["3", T("3. úroveň")]]) { const o = el("option", "", t); o.value = h; q.append(o); } q.value = String(S.bgenius || 0); q.onchange = () => { S.bgenius = q.value; }; l.append(el("span", "n", T("Máte na Bookingu program Genius?")), q); return l; }
 let ucOtv = null;
 function ucetKarta() {
   if (!UK.kluc) return null; const k = riadkova("dvaja", UC ? T("Účet a priateľ") : T("Účet")), w = el("div", "kup"); k.open = ucOtv ?? !!ucPoz; k.ontoggle = () => { if (k.isConnected) ucOtv = k.open; }; const chy = () => { if (ucChyba) { const p = el("p", "chyba", ucChyba); p.setAttribute("role", "alert"); k.append(p); } };
   if (!UC) {
     const novy = ucForm.rezim === "novy", f = el("form", "ucf"), sg = el("div", "seg"), b = el("button", "hl", novy ? T("Vytvoriť účet") : T("Prihlásiť sa")); b.type = "submit"; for (const [r, t] of [["novy", T("Nový účet")], ["mam", T("Mám účet")]]) { const x = tlac(t, () => { ucForm.rezim = r; ucChyba = ""; kresli(); }); x.setAttribute("aria-pressed", ucForm.rezim === r); sg.append(x); }
-    f.append(ucPole("email", "email", "E-mail", "email"), ucPole("heslo", "password", novy ? T("Heslo (aspoň 6 znakov)") : T("Heslo"), novy ? "new-password" : "current-password"), b); f.onsubmit = e => { e.preventDefault(); ucAkcia(b, ucVstup); }; k.append(el("p", ucPoz ? "spolu" : "meta", ucPoz ? T("Máte pozvánku. Vytvorte si účet a prijmite ju.") : T("Výlety a výdavky vo všetkých zariadeniach, aj spolu s priateľom.")), sg, f); chy();
+    f.append(ucPole("email", "email", "E-mail", "email"), ucPole("heslo", "password", novy ? T("Heslo (aspoň 6 znakov)") : T("Heslo"), novy ? "new-password" : "current-password"), ...(novy && !window.OBCHOD ? [ucGenius()] : []), b); f.onsubmit = e => { e.preventDefault(); ucAkcia(b, ucVstup); }; k.append(el("p", ucPoz ? "spolu" : "meta", ucPoz ? T("Máte pozvánku. Vytvorte si účet a prijmite ju.") : T("Výlety vo všetkých zariadeniach, aj spolu s priateľom.")), sg, f); chy();
     if (!novy) { const z = tlac(T("Zabudnuté heslo"), () => ucAkcia(z, async () => { if (!ucForm.email.trim()) throw new Error(T("Najprv napíšte e-mail.")); await ucAuth("sendOobCode", { requestType: "PASSWORD_RESET", email: ucForm.email.trim() }).catch(e => { if (e.k !== "EMAIL_NOT_FOUND") throw e; }); ucChyba = T("Ak účet existuje, poslali sme vám odkaz na nové heslo."); })); k.append(z); } k.append(sukromie()); return k;
   }
   const s = el("p", "meta", ucSpr || T("Ukladám…")), p = UC.pr; s.id = "ucstav"; k.append(el("p", "ucm", UC.email), s);
   const zrus = (t, id) => { const b = tlac(t, () => { if (t === T("Odobrať") && !b.dataset.i) { b.dataset.i = 1; b.textContent = T("Naozaj odobrať?"); return; } ucAkcia(b, async () => { await ucDb("/spojenia/" + id, { method: "DELETE" }); UC.pr = null; await ucSync(); }); }); return b; };
   const posliPoz = b => posli(`#p=${UC.uid}.${UC.pr.kod}`, T("Pozvánka: spoločné výlety"), b);
   if (p?.stav === "ano") { w.append(zrus(T("Odobrať"), p.id)); k.append(el("p", "spolu", T`Spolu s ${p.email}`), w); if (ucPoz) ucNastPoz(null); }
-  else if (ucPoz) { const b = tlac(T("Prijať"), () => ucAkcia(b, ucPrijmi), "hl"); w.append(b, tlac(T("Odmietnuť"), () => { ucNastPoz(null); kresli(); })); k.append(el("p", "", T("Máte pozvánku na spoločné výlety a výdavky.")), w); }
+  else if (ucPoz) { const b = tlac(T("Prijať"), () => ucAkcia(b, ucPrijmi), "hl"); w.append(b, tlac(T("Odmietnuť"), () => { ucNastPoz(null); kresli(); })); k.append(el("p", "", T("Máte pozvánku na spoločné výlety.")), w); }
   else {
     if (p) { const b = tlac(T("Poslať pozvánku"), () => posliPoz(b), "hl", "zdiel"); w.append(b, zrus(T("Zrušiť"), p.id)); k.append(el("p", "", T("Pošlite pozvánku priateľovi. Platí pre jedného človeka.")), w); }
     else { const b = tlac(T("Pozvať priateľa"), () => ucAkcia(b, async () => { const kod = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); await ucDb("/spojenia/" + UC.uid, { method: "PATCH", body: ucPolia({ aEmail: UC.email, kod, b: "", stav: "caka" }) }); await ucSync(); }), "hl", "zdiel"); w.append(b); k.append(w); }
@@ -103,5 +105,5 @@ function ucetKarta() {
   }
   chy(); const d = el("div", "kup ucdole"); d.append(tlac(T("Odhlásiť"), async () => { ucChyba = ""; if (S.push) await upVypni().catch(() => {}); ucPrec(); }), tlac(T("Zmazať účet"), () => { ucForm.zmaz = !ucForm.zmaz; ucForm.heslo = ""; kresli(); })); k.append(d);
   if (ucForm.zmaz) { const f = el("form", "ucf"), b = el("button", "", T("Natrvalo zmazať účet")); b.type = "submit"; f.append(ucPole("heslo", "password", T("Heslo na potvrdenie"), "current-password"), b); f.onsubmit = e => { e.preventDefault(); ucAkcia(b, ucZmaz); }; k.append(f); }
-  const h = el("p", "meta", T("Čo sa ukladá")); h.append(info(T("Účet"), T("Ukladá sa e-mail, uložené výlety, okruhy a hotely, výdavky, navštívené mestá, letiská, správy podpore a nastavenie upozornení, u služby Firebase od Googlu. Vidíte ich vy, váš priateľ a správca appky."), T("Po odobratí priateľa už nové zmeny neuvidí. Čo ste mali spoločné, ostane obom."), T("Po odhlásení alebo zmazaní účtu ostanú výlety v tomto zariadení."))); k.append(h, sukromie()); return k;
+  const h = el("p", "meta", T("Čo sa ukladá")); h.append(info(T("Účet"), T("Ukladá sa e-mail, uložené výlety, okruhy a hotely, navštívené mestá, letiská, úroveň Genius, správy podpore a nastavenie upozornení, u služby Firebase od Googlu. Vidíte ich vy, váš priateľ a správca appky."), T("Po odobratí priateľa už nové zmeny neuvidí. Čo ste mali spoločné, ostane obom."), T("Po odhlásení alebo zmazaní účtu ostanú výlety v tomto zariadení."))); k.append(h, sukromie()); return k;
 }

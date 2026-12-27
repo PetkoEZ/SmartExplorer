@@ -20,12 +20,14 @@ service cloud.firestore {
     }
     // Vývojár: právo si zapne tajným kódom, v pravidlách je len jeho odtlačok.
     function spravca() { return request.auth != null && exists(/databases/$(db)/documents/spravcovia/$(request.auth.uid)); }
+    // Majiteľ appky: správcom sa smie stať bez kódu, ale len s potvrdeným e-mailom.
+    function majitel() { return request.auth.token.email == 'peter.horvath258@gmail.com' && request.auth.token.email_verified == true; }
     function server() { return request.auth != null && request.auth.uid == 'QyyFvGuSQAT70qYmXDl5IM5QASt1'; }
     match /spravcovia/{uid} {
       allow get: if request.auth != null && (uid == ja() || server());
       allow list: if server();
       allow create: if request.auth != null && uid == ja() && request.resource.data.keys().hasOnly(['dokaz']) && request.resource.data.dokaz is string && request.resource.data.dokaz.size() < 60
-        && hashing.sha256(request.resource.data.dokaz).toHexString().lower() == 'a481d66b1289c83d3050ff16c6f39d2fb3bc6e2e7541723d3077cb568c52287f';
+        && (majitel() || hashing.sha256(request.resource.data.dokaz).toHexString().lower() == 'a481d66b1289c83d3050ff16c6f39d2fb3bc6e2e7541723d3077cb568c52287f');
       allow delete: if request.auth != null && uid == ja();
     }
     // Oznámenia pre všetkých: číta ich každý aj bez účtu, píše len vývojár.

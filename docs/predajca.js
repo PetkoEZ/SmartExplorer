@@ -10,7 +10,7 @@ const denCeny = l => { const t = !l.dalej && D.zdroje.find(z => z.id === l.a)?.k
 const casWizz = l => (l.a === "W6" && D.wz?.trasy?.some(([d, k, a, b]) => ((l.z === d && l.k === k) || (l.z === k && l.k === d)) && l.o.slice(0, 10) >= a && l.o.slice(0, 10) <= b) ? D.wz.kedy : l.a === "W6" && !l.dalej && D.zdroje.find(z => z.id === "W6")?.kedy) || "";
 function vekCeny(l) {
   const z = naZivo(l); if (z?.c != null) return ""; /* čas overenia je pod letmi */ if (z?.prec) return T("už sa nedá kúpiť");
-  if (odInych(l)) return l.n ? T`cenu našli iní cestujúci ${datum(l.n)}` : T("cenu našli iní cestujúci"); const w = casWizz(l); if (w) return T`cena: ${kedyText(w)}`; const d = l.n || denCeny(l); return d ? T`cena z ${datum(d)}` : "";
+  if (!jeVyv()) return odInych(l) ? T("cenu našli iní cestujúci") : ""; if (odInych(l)) return l.n ? T`cenu našli iní cestujúci ${datum(l.n)}` : T("cenu našli iní cestujúci"); const w = casWizz(l); if (w) return T`cena: ${kedyText(w)}`; const d = l.n || denCeny(l); return d ? T`cena z ${datum(d)}` : "";
 }
 const predajcaText = l => [vekCeny(l), !naZivo(l)?.prec && cezKoho(l)].filter(Boolean).join(" · ");
 /* Krátko pri tlačidle na kúpu. */

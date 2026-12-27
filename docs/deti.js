@@ -41,17 +41,21 @@ function detiKarta(x, PL) {
   if (babaVela()) { u.append(el("li", "tazke", babaText())); h.firstChild.textContent = T("S dieťaťom náročné"); } for (const [z, q] of V) u.append(el("li", z === 3 ? "tazke" : "", q)); if (b) u.append(el("li", "", T`Bábätko na kolenách je v cene ako odhad ${Math.round(babaLet(x.t) + babaLet(x.s))} € za oba lety.`)); if (!V.length) u.append(el("li", "", [x.m, x.m2].every(m => !m || VYSKY[m] != null) ? T("Časy letov aj mesto sú s dieťaťom v poriadku.") : T("Časy letov sú s dieťaťom v poriadku. Či je mesto kopcovité, zatiaľ nevieme."))); k.append(h, u); return k;
 }
 const detiZnak = p => { const s = deti().length ? J.smerDetmi(p) : ""; return s === "schody" ? el("span", "dz sch", T("asi veľa schodov")) : s === "super" ? el("span", "dz sup", T("deti to bude baviť")) : null; };
-function detiZmena(nove) {
-  const dosp = dospeli(); S.deti = nove; S.osob = Math.min(9, dosp + detiSed().length); S.bosob = S.osob; S.bizby = izieb(); for (const i of ["osob", "bosob", "bizby"]) $(i).value = S[i]; TIP = null; TIPY = []; vybM = null; ukaz = 30; upZmena(); kresli();
+function detiZmena(nove, dosp = dospeli()) {
+  S.deti = nove; S.osob = Math.min(9, dosp + detiSed().length); S.bosob = S.osob; S.bizby = izieb(); for (const i of ["osob", "bosob", "bizby"]) $(i).value = S[i]; TIP = null; TIPY = []; vybM = null; ukaz = 30; upZmena(); kresli();
 }
-/* Počet detí a ich veky. */
-function detiPanel() {
-  panel(T("Cestujete s deťmi?"), () => {
-    const O = [el("p", "meta", T("Zohľadníme ich v cene, izbách, odkazoch na kúpu aj v programe a upozorníme na náročné mestá."))], d = deti(), znova = n => { detiZmena(n); detiPanel(); };
-    d.forEach((v, i) => { const r = el("div", "zast"), l = el("label", "pole"), s = el("select"); for (let n = 0; n <= 17; n++) { const o = el("option", "", n < 2 ? (n ? T("1 rok (na kolenách)") : T("do 1 roka (na kolenách)")) : sklon(n, T("rok"), T("roky"), T("rokov"))); o.value = n; s.append(o); } s.value = v; s.onchange = () => znova(d.map((y, q) => (q === i ? +s.value : y))); l.append(el("span", "n", T`Vek dieťaťa ${i + 1}`), s); l.style.flex = 1; r.append(l, kruh("x", T`Odstrániť dieťa ${i + 1}`, () => znova(d.filter((_, q) => q !== i)), "x")); O.push(r); });
-    if (babaVela()) { const q = el("p", "vystraha zosob"); q.append(el("span", "", babaText())); if (+S.osob < 9) q.append(tlac(T("Pridať dospelého"), () => { S.osob = +S.osob + 1; znova(d); }, "", "plus")); O.push(q); }
-    const w = el("div", "kup"); if (d.length < 5 && +S.osob < 9) w.append(tlac(d.length ? T("Pridať ďalšie dieťa") : T("Pridať dieťa"), () => znova([...d, 5]), "", "plus")); if (d.length) w.append(tlac(T("Hotovo"), () => $("panel").close(), "hl")); O.push(w);
-    if (malicke()) { const l = el("label", "prep"), c = el("input"); c.type = "checkbox"; c.checked = !!S.detiVh; c.onchange = () => { S.detiVh = c.checked; ukaz = 30; kresli(); }; l.append(c, el("span", "", T("Skryť mestá a výlety náročné pre malé dieťa"))); O.push(l); } return O;
+/* Kto letí: tri počty s jasným vysvetlením, kto platí sedadlo a kto letí na kolenách. */
+const ktoText = () => { const d = deti(), b = babatka(), s = d.length - b; return !d.length ? sklon(dospeli(), T("dospelý"), T("dospelí"), T("dospelých")) : [sklon(dospeli(), T("dospelý"), T("dospelí"), T("dospelých")), s && sklon(s, T("dieťa"), T("deti"), T("detí")), b && sklon(b, T("bábätko"), T("bábätká"), T("bábätiek"))].filter(Boolean).join(", "); };
+function ktoPanel() {
+  panel(T("Kto letí?"), () => {
+    const O = [], d = deti(), b = d.filter(v => v < 2), s = d.filter(v => v >= 2), zmen = (dosp, nove) => { S.osob = dosp + detiSed().length; detiZmena(nove, dosp); ktoPanel(); };
+    const r = (n, t, p, min, max, f) => { const w = el("div", "ktor"), l = el("div"), k = el("div", "ktok"), c = el("b", "", String(p)), z = (q, zn) => { const e = tlac(zn, () => f(p + q)); e.setAttribute("aria-label", `${n}: ${q < 0 ? T("menej") : T("viac")}`); e.disabled = p + q < min || p + q > max; return e; }; c.setAttribute("aria-live", "polite"); l.append(el("b", "", n), el("small", "", t)); k.append(z(-1, "−"), c, z(1, "+")); w.append(l, k); return w; };
+    const vol = 9 - dospeli() - s.length; O.push(r(T("Dospelí"), T("18 a viac rokov"), dospeli(), 1, dospeli() + vol, n => zmen(n, d)), r(T("Deti"), T("2 až 17 rokov · vlastné sedadlo, letenka zvyčajne ako dospelý"), s.length, 0, Math.min(5 - b.length, s.length + vol), n => zmen(dospeli(), [...(n > s.length ? [...s, 8] : s.slice(0, n)), ...b])), r(T("Bábätká"), T("do 2 rokov · na kolenách, poplatok asi 25 až 30 € za let"), b.length, 0, 5 - s.length, n => zmen(dospeli(), [...s, ...(n > b.length ? [...b, 1] : b.slice(0, n))])));
+    if (babaVela()) O.push(el("p", "vystraha", babaText()));
+    if (s.length) { const g = el("div", "dva ktov"); s.forEach((v, i) => { const l = el("label", "pole"), q = el("select"); for (let n = 2; n <= 17; n++) { const o = el("option", "", sklon(n, T("rok"), T("roky"), T("rokov"))); o.value = n; q.append(o); } q.value = v; q.onchange = () => zmen(dospeli(), [...s.map((y, j) => (j === i ? +q.value : y)), ...b]); l.append(el("span", "n", s.length > 1 ? T`Vek dieťaťa ${i + 1}` : T("Vek dieťaťa")), q); g.append(l); }); O.push(g); }
+    if (d.length) O.push(el("p", "meta", T("Počíta sa vek v deň letu. Ak bude mať bábätko pri spiatočnom lete už 2 roky, zadajte ho ako dieťa.")));
+    if (malicke()) { const l = el("label", "prep"), c = el("input"); c.type = "checkbox"; c.checked = !!S.detiVh; c.onchange = () => { S.detiVh = c.checked; ukaz = 30; kresli(); }; l.append(c, el("span", "", T("Skryť mestá a výlety náročné pre malé dieťa"))); O.push(l); }
+    O.push(tlac(T("Hotovo"), () => $("panel").close(), "hl")); return O;
   });
 }
-function detiTlacidlo() { const b = $("detib"), d = deti(); b.textContent = d.length ? T`+ ${detiText()}` : T("S deťmi?"); b.setAttribute("aria-pressed", d.length > 0); }
+function detiTlacidlo() { $("detib").replaceChildren(ik("dvaja"), ktoText()); }
