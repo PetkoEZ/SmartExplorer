@@ -49,8 +49,8 @@ let HOTP = {}; try { HOTP = JSON.parse(localStorage.getItem("letenky-hotely") ||
 const hotVyb = m => (Array.isArray(HOTP[m]) ? HOTP[m] : []);
 function hotPrepni(m, k) { const l = hotVyb(m), n = l.includes(k) ? l.filter(y => y !== k) : [...l, k].slice(-3), { [m]: _, ...z } = HOTP; HOTP = Object.fromEntries([...Object.entries(z).slice(-11), ...(n.length ? [[m, n]] : [])]); try { localStorage.setItem("letenky-hotely", JSON.stringify(HOTP)); } catch {} kresli(); }
 const hotTlac = (m, h) => { const a = hotVyb(m).includes(h.k), b = kruh("vaha", a ? T`${h.n}: zrušiť porovnanie` : T`Porovnať ${h.n}`, () => { hotPrepni(m, h.k); if (!a && hotVyb(m).length > 1) $("hotcmp")?.scrollIntoView({ block: "center", behavior: bezPohybu() ? "auto" : "smooth" }); }, "hcb"); b.setAttribute("aria-pressed", a); return b; };
-/* L = všetky hotely mesta s cenou a vzdialenosťou, vyber = zvolenie hotela k výletu */
-function hotPorovnaj(m, L, ostrov, vyb, vyber) {
+/* L = všetky hotely mesta s cenou a vzdialenosťou, ponuka = odkaz na predajcu, vyber = zvolenie hotela k výletu */
+function hotPorovnaj(m, L, ostrov, ponuka, vyb, vyber) {
   const R = hotVyb(m).map(k => L.find(h => h.k === k)).filter(Boolean); if (!R.length) return null;
   const k = el("section", "karta"), z = el("div", "vrch"); k.id = "hotcmp"; z.append(el("h2", "", T("Porovnanie hotelov")), kruh("x", T("Zavrieť porovnanie"), () => { const { [m]: _, ...q } = HOTP; HOTP = q; try { localStorage.setItem("letenky-hotely", JSON.stringify(HOTP)); } catch {} kresli(); })); k.append(z);
   if (R.length < 2) { k.append(el("p", "", R[0].n), el("p", "meta", T("Vyberte ešte jeden hotel."))); return k; }
@@ -59,7 +59,7 @@ function hotPorovnaj(m, L, ostrov, vyb, vyber) {
   if (R.some(h => h.suma)) rad(T("Cena spolu"), h => (h.suma ? T`asi ${h.suma} €` : T("neznáma")), h => h.suma || null, true);
   rad(T("Hodnotenie"), h => hodn(h.r), h => h.r); rad(T("Recenzie"), h => String(h.c), h => h.c); if (!ostrov) rad(T("Od centra"), h => kmt(h.km), h => Math.round(h.km * 10), true);
   rad(T("Druh"), h => `${DRUH[h.d]}${h.s ? ` ${h.s} ★` : ""}`); rad(T("Raňajky"), h => (h.b ? T("ponúka") : T("neuvedené")));
-  rad(T("Ponuka"), h => ext("Booking", kHotelu(h))); if (vyber) rad(T("K výletu"), h => { const b = tlac(h.k === vyb ? T("Vybraný") : T("Vybrať"), () => vyber(h.k), "cmpb"); b.setAttribute("aria-pressed", h.k === vyb); return b; });
+  rad(T("Ponuka"), ponuka); if (vyber) rad(T("K výletu"), h => { const b = tlac(h.k === vyb ? T("Vybraný") : T("Vybrať"), () => vyber(h.k), "cmpb"); b.setAttribute("aria-pressed", h.k === vyb); return b; });
   k.append(w); return k;
 }
 /* Cena konkrétneho hotela k výletu; bez voľby alebo pri dvoch mestách najlacnejší vyhovujúci. */
