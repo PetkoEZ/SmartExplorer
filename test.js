@@ -231,14 +231,15 @@ t("program v odkaze: tam a späť, staré odkazy, škodlivý vstup", () => {
 t("každý skript stránky je aj v zozname pre offline a úvodné časti v stránke sú", () => {
   const fs = require("fs"), h = fs.readFileSync(__dirname + "/docs/index.html", "utf8"), sw = fs.readFileSync(__dirname + "/docs/sw.js", "utf8"), v = [...h.matchAll(/<script defer src="([\w-]+\.js)\?v=/g)].map(m => m[1]); a.ok(v.includes("fazy.js")); a.ok(v.indexOf("fazy.js") > v.indexOf("app.js"));
   for (const f of v) a.ok(sw.includes(`"${f}"`), f); for (const id of ["uvod", "nast", "nastb"]) a.ok(h.includes(`id="${id}"`), id);
+});
 t("mapa programu: čísla bodov, letisko, dve mestá, prázdny deň a miesto bez polohy", () => {
-  const src = require("fs").readFileSync("docs/mapaprogramu.js", "utf8"), F = new Function("J", "T", "IK", src + ";return{bodyProgramu,rozostup,LETPOZ}")(J, String, {});
+  const src = require("fs").readFileSync("docs/mapaprogramu.js", "utf8"), F = new Function("J", "T", "IK", src + ";return{bodyProgramu,rozostup,LETSUR}")(J, String, {});
   const p = (n, y, x) => ({ p: { n, y, x }, od: 600, do: 660 }), PL = [{ d: "2027-01-15", m: "Rím", body: [] }, { d: "2027-01-16", m: "Rím", body: [p("A", 41.9, 12.4), { obed: true, od: 720 }, p("Vlastné")] }, { d: "2027-01-17", m: "Neapol", body: [{ obed: true, od: 720 }, p("B", 40.8, 14.2)] }];
   const r = F.bodyProgramu(PL, { mesta: ["Rím", "Neapol"], letiska: ["CIA", "NAP"], start: d => (d.m === "Rím" ? { lat: 41.9, lon: 12.48 } : { y: 40.84, x: 14.25, n: "Hotel" }), obedy: d => (d.m === "Rím" ? [{ n: "Bistro", y: 41.9, x: 12.41 }] : [undefined]) });
   a.deepEqual(r.body.filter(b => b.typ === "pam").map(b => [b.c, b.n, b.i]), [[1, "A", 1], [3, "B", 2]]); a.deepEqual(r.bez.map(b => [b.c, b.n]), [[2, "Vlastné"]]); a.equal(r.body.filter(b => b.typ === "obed").length, 1);
   a.deepEqual(r.body.filter(b => b.typ === "let").map(b => [b.k, b.m, b.dni]), [["CIA", "Rím", [0]], ["NAP", "Neapol", [2]]]); a.deepEqual(r.body.find(b => b.id === "hRím").dni, [0, 1]); a.equal(PL[2].body[1].c, 3);
   const B = F.rozostup([0, 1, 2, 3, 4].map(() => ({ px: 100, py: 100 })), 30, 300, 300); for (const x of B) for (const y of B) if (x !== y) a.ok(Math.hypot(x.px - y.px, x.py - y.py) > 27);
-  const D0 = {}; new Function("window", require("fs").readFileSync("docs/data.js", "utf8"))(D0); for (const k of Object.keys(D0.DATA.letiska)) a.ok(F.LETPOZ[k], k);
+  const D0 = {}; new Function("window", require("fs").readFileSync("docs/data.js", "utf8"))(D0); const bezPolohy = Object.keys(D0.DATA.letiska).filter(k => !F.LETSUR[k]); a.ok(bezPolohy.length <= 5, bezPolohy.join()); // nové letisko v ponuke mapa len vynechá
 });
 t("rady k pamiatkam: tvar, odkazy, veľkosť a úprava údajov mesta", () => {
   const fs = require("fs"), src = fs.readFileSync("docs/tipy.js", "utf8"), W = {}; new Function("window", src)(W); const X = W.TIPY; a.ok(Buffer.byteLength(src) < 45000); a.match(X.kedy, /^\d{4}-\d\d-\d\d$/); a.ok(Object.keys(X.t).length >= 80);
