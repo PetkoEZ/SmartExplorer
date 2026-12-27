@@ -9,10 +9,10 @@ const cistaAdr = () => location.pathname + location.search;
 /* Prvý záznam nemá stav, bez neho by sme po návrate nevedeli, čo ukázať. */
 function histKoren() { const o = okno(); if (o !== "plan") tabY[o] = scrollY; if (!history.state) try { history.replaceState(o === "plan" ? { plan: 1, koren: 1 } : { tab: o }, ""); } catch {} }
 function histDalej(n) { if (n === "byt") tabByt = true; if (okno() === n) return false; histKoren(); try { history.pushState({ tab: n }, "", cistaAdr()); } catch {} return true; }
-function naTab(n) { if (["byt", "ulo", "nast"].includes(n)) S.typ = n; else { S.typ = S.druh || "den"; S.pohlad = n === "vyl" ? "zoznam" : n; if (n !== "vyl" && S.typ === "trip") S.typ = "viac"; } if (n === "byt") tabByt = true; kresli(); scrollTo(0, tabY[n] || 0); }
+function naTab(n) { if (["byt", "ulo", "nast"].includes(n)) S.typ = n; else { S.typ = S.druh || "viac"; S.pohlad = n === "vyl" ? "zoznam" : n; if (n !== "vyl" && S.typ === "trip") S.typ = "viac"; } if (n === "byt") tabByt = true; kresli(); scrollTo(0, tabY[n] || 0); }
 /* Vráti true, keď návrat vybavila; inak pokračuje popstate v app.js. */
 function histSpat() {
-  const s = history.state, d = [...document.querySelectorAll("dialog[open]")], bytVyletu = S.typ === "byt" && (vylet || navratV) && !tabByt;
+  okpZrus(); const s = history.state, d = [...document.querySelectorAll("dialog[open]")], bytVyletu = S.typ === "byt" && (vylet || navratV) && !tabByt;
   if (d.length) { d.forEach(y => y.close()); if (/^#[vucnpt]=./.test(location.hash)) return true; try { history.pushState(S.typ === "plan" || bytVyletu ? { plan: 1 } : { tab: okno() }, "", cistaAdr() + (S.typ === "plan" ? "#v=" : "")); } catch {} kresli(); return true; }
   if (S.typ === "plan" && s?.tab && !["ulo", "byt", "nast"].includes(s.tab)) S.pohlad = s.tab === "vyl" ? "zoznam" : s.tab;
   if (/^#[vucnpt]=./.test(location.hash) || bytVyletu || S.typ === "plan") return false;
