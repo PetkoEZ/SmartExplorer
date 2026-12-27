@@ -362,15 +362,27 @@
       p("odchod", v - 1.5 * H, v + 0.25 * H, T`Na letisko vyrazte o ${od.slice(11)}`, T`${let_}. Rátame ${trva(cesta)} na cestu a 2 hodiny na letisku.`);
     }); return V;
   }
+  /* Aerolínie, na ktorých web vieme poslať aj s trasou a dátumom. Ostatné idú cez Aviasales. */
+  const PRIAMO = ["FR", "W6", "BT"], priamo = a => PRIAMO.includes(a), priamyVylet = x => priamo(x.t.a) && priamo(x.s.a);
+  /* Ak ten istý výlet predáva priamo aerolínia najviac o pár eur drahšie, ukážeme najprv ju. */
+  function najprvPriamo(g, rozdiel = 5) {
+    const c = x => x.cena + (x.bat || 0); if (!g.length || priamyVylet(g[0])) return g;
+    const i = g.findIndex(x => priamyVylet(x) && c(x) <= c(g[0]) + rozdiel); return i < 1 ? g : [g[i], ...g.slice(0, i), ...g.slice(i + 1)];
+  }
+  /* Predajca izby: veľký portál (skupiny Booking, Expedia, Trip.com), samotný hotel, alebo menej známy. */
+  const PORTALY = ["Booking.com", "Agoda.com", "Priceline", "Expedia.com", "Hotels.com", "Trip.com"];
+  const predajca = n => (PORTALY.includes(n) ? "portal" : /^official|^hotel website/i.test(n || "") ? "hotel" : "neznamy");
   /* Odkaz na kúpu letu u aerolínie. */
   function odkazLet(a, z, k, von, spat, osob) {
     // Slovenskú verziu webu (/sk/sk) Ryanair zrušil, anglická pre Slovensko funguje len s úplným zoznamom údajov.
     if (a === "FR") return "https://www.ryanair.com/sk/en/trip/flights/select?" + new URLSearchParams({ adults: osob, teens: 0, children: 0, infants: 0, dateOut: von, dateIn: spat || "", isConnectedFlight: false, discount: 0, promoCode: "", isReturn: !!spat, originIata: z, destinationIata: k });
     if (a === "W6") return `https://www.wizzair.com/en-gb/booking/select-flight/${z}/${k}/${von}/${spat || "null"}/${osob}/0/0/null`;
+    // airBaltic otvorí vyplnený formulár, stačí ťuknúť na hľadanie (overené 27. 12. 2026).
+    if (a === "BT") return "https://www.airbaltic.com/en/book-flight?" + new URLSearchParams({ originCode: z, destinCode: k, tripType: spat ? "return" : "oneway", numAdt: osob, numChd: 0, numInf: 0, departureDate: von, ...(spat && { returnDate: spat }) });
     const d = x => x.slice(8, 10) + x.slice(5, 7); return `https://www.aviasales.com/search/${z}${d(von)}${k}${spat ? d(spat) : ""}${osob}`;
   }
   /* Booking pri slovenskom názve mesta hotel často nenájde, preto mu dávame anglický. */
   const ANGL = {"Atény": "Athens", "Bazilej": "Basel", "Benátky": "Venice", "Berlín": "Berlin", "Brusel": "Brussels", "Budapešť": "Budapest", "Bukurešť": "Bucharest", "Jerevan": "Yerevan", "Katánia": "Catania", "Kišiňov": "Chisinau", "Kolín nad Rýnom": "Cologne", "Košice": "Kosice", "Krakov": "Krakow", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Londýn": "London", "Miláno": "Milan", "Neapol": "Naples", "Pafos": "Paphos", "Paríž": "Paris", "Priština": "Pristina", "Rím": "Rome", "Solún": "Thessaloniki", "Turín": "Turin", "Varšava": "Warsaw", "Viedeň": "Vienna", "Štokholm": "Stockholm", "Praha": "Prague", "Mníchov": "Munich", "Ženeva": "Geneva", "Zürich": "Zurich", "Kodaň": "Copenhagen", "Belehrad": "Belgrade", "Korfu": "Corfu", "Luxemburg": "Luxembourg", "Poznaň": "Poznan", "Rodos": "Rhodes", "Sevilla": "Seville", "Terst": "Trieste", "Dubrovník": "Dubrovnik", "Göteborg": "Gothenburg", "Norimberg": "Nuremberg", "Marakéš": "Marrakesh", "Jasy": "Iasi", "Temešvár": "Timisoara", "Vroclav": "Wroclaw", "Dubaj": "Dubai", "Abú Zabí": "Abu Dhabi", "Ammán": "Amman", "Káhira": "Cairo", "Šarm aš-Šajch": "Sharm El Sheikh", "Lipsko": "Leipzig", "Brašov": "Brasov", "Šardžá": "Sharjah", "Kuvajt": "Kuwait City", "Džidda": "Jeddah"};
   const anglicky = m => ANGL[m.trim()] || m.trim(), SLOV = Object.fromEntries(Object.entries(ANGL).map(([a, b]) => [b.toLowerCase(), a])), slovensky = m => SLOV[m.trim().toLowerCase()] || m;
-  return { taska, trip, doCentra, stihne, odkazLet, T, jazyk, mn, anglicky, slovensky, DOMACE, PREDVOLENE, mojeLetiska, cestaNa, preDomov, domace, izby, zatvorene, trend, porad, pripomienky, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, vyhovuje, kvalita, doUTC, ics, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  return { taska, trip, doCentra, stihne, odkazLet, priamo, priamyVylet, najprvPriamo, predajca, T, jazyk, mn, anglicky, slovensky, DOMACE, PREDVOLENE, mojeLetiska, cestaNa, preDomov, domace, izby, zatvorene, trend, porad, pripomienky, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, vyhovuje, kvalita, doUTC, ics, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });

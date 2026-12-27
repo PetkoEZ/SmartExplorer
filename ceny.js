@@ -25,9 +25,11 @@ const kandidati = M => { const v = M.hotely.map(h => ({ ...h, km: J.km(M.c, h) }
   const p = Math.ceil(cfg.hotelov / 4); return [...v.filter(h => h.d === "h").slice(0, cfg.hotelov - 2 * p), ...v.filter(h => h.d === "p").slice(0, p), ...v.filter(h => h.d === "a").slice(0, p), ...v.filter(h => h.d === "o").slice(0, cfg.hostelov ?? 3)]; };
 /* Ceny toho istého hotela na rôznych portáloch: Booking a sedem najlacnejších, od najnižšej. */
 const portaly = s => { const m = new Map(); for (const x of s) if (x.name && !(m.get(x.name)?.rate <= x.rate)) m.set(x.name, x); const l = [...m.values()].sort((a, b) => a.rate - b.rate), b = l.find(x => x.code === "BookingCom"); return [...new Set([...l.slice(0, b ? 7 : 8), ...(b ? [b] : [])])].sort((a, b) => a.rate - b.rate).map(x => [x.name, x.rate]); };
+/* Najnižšiu cenu berieme od veľkých portálov alebo priamo od hotela. Menej známeho predajcu len vtedy, keď nikto iný izbu nemá. */
+const najnizsia = s => { const d = s.filter(x => J.predajca(x.name) !== "neznamy"); return (d.length ? d : s).reduce((a, x) => (x.rate < a.rate ? x : a)); };
 const cena = (v, h, osob = 1) => json("https://data.xotelo.com/api/rates?" + new URLSearchParams({ hotel_key: h.k, chk_in: v.a, chk_out: v.b, currency: "EUR", adults: osob, rooms: 1 }), { headers: { "User-Agent": "letenky-mobil/1.0" } }).then(r => {
   const s = (r.result?.rates || []).filter(x => x.rate > 5); if (!s.length) return [];
-  const b = s.find(x => x.code === "BookingCom"), n = s.reduce((a, x) => (x.rate < a.rate ? x : a));
+  const b = s.find(x => x.code === "BookingCom"), n = najnizsia(s);
   return [{ v, h, b: b?.rate || 0, n: n.rate, kde: n.name, p: portaly(s) }];
 });
 /* Výlety, ktorých skutočná cena (letenky, doprava, ubytovanie) je pod limitom a sú nové alebo aspoň o X % lacnejšie. */
@@ -144,6 +146,6 @@ async function main() {
   console.log(`Ubytovanie: ${Object.keys(V).length} termínov v ${z.length} mestách, ${r1.vysl.length + r2.vysl.length} cien, ${r1.chyby + r2.chyby} chýb`);
   await oznam(D, V);
 }
-module.exports = { portaly, vylety, over, spravy, dvojice, vyhodne, oznam, suhrn, nedela };
+module.exports = { najnizsia, portaly, vylety, over, spravy, dvojice, vyhodne, oznam, suhrn, nedela };
 if (require.main === module && process.argv.includes("--len-oznam")) { const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e })); oznam(D, nacitaj("ceny.js").CENY.v); }
 else if (require.main === module) main().catch(e => { console.error("Ubytovanie: " + e.message); process.exit(1); });
