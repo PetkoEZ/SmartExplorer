@@ -62,7 +62,7 @@ function booking(typ) {
   if (S.bstorno) f.push("fc=2");
   if (S.bkupel) f.push("roomfacility=38");
   if (+S.bmax) f.push(`price=EUR-min-${Math.floor(+S.bmax)}-1`);
-  return "https://www.booking.com/searchresults.sk.html?" + new URLSearchParams({ ss: S.bmesto.trim(), checkin: S.bod, checkout: S.bdo, group_adults: S.bosob, no_rooms: S.bizby, group_children: 0, selected_currency: "EUR", nflt: f.join(";"), order: S.bzorad === "pomer" ? "bayesian_review_score" : S.bzorad });
+  return "https://www.booking.com/searchresults.sk.html?" + new URLSearchParams({ ss: J.anglicky(S.bmesto), checkin: S.bod, checkout: S.bdo, group_adults: S.bosob, no_rooms: S.bizby, group_children: 0, selected_currency: "EUR", nflt: f.join(";"), order: S.bzorad === "pomer" ? "bayesian_review_score" : S.bzorad });
 }
 function byt() {
   const dnes = new Date().toLocaleDateString("sv"), n = S.bod && S.bdo ? Math.round((Date.parse(S.bdo) - Date.parse(S.bod)) / 864e5) : 0;
@@ -428,7 +428,7 @@ function planuj() {
         if (!d.body.length) k.append(el("p", "meta", "Na pamiatky nezostáva čas."));
         for (const b of d.body) { const r = el("div", "bod"), z = el("div"), i = el("div"); r.append(el("span", "cas", J.cas(b.od)), z);
           if (b.obed) { const q = najblizsie(MD, tu, jeme)[0]; if (q) { jeme.add(q.n); const o = el("p", "odk"); o.append(ext("Mapa", mapaJedla(q, MD === M2 ? m2 : x.m))); i.append(el("b", "", `Obed: ${q.n}`), el("small", "", popisJedla(q)), o); } else i.append(el("b", "", "Rýchly obed"), el("small", "", "45 min")); }
-          else { const p = b.p; tu = p; if (p.f) z.append(foto(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.f)}?width=240`)); i.append(el("b", "", p.n), el("small", "", `${b.pesi ? "pešo" : "dopravou"} ${b.cesta} min · ${kratkyVstup(p)}`)); const o = el("p", "odk"); o.append(ext("Mapa", `https://www.google.com/maps/search/?api=1&query=${p.y},${p.x}`)); if (p.w) o.append(ext("Web", p.w)); o.append(tlac("Vynechať", () => { P.vyn.push(p.q || p.n); kresli(); }, "vyn")); i.append(o); }
+          else { const p = b.p; tu = p; if (p.f) z.append(foto(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.f)}?width=240`)); i.append(el("b", "", p.n), el("small", "", `${b.pesi ? "pešo" : "dopravou"} ${b.cesta} min · ${kratkyVstup(p)}`)); const o = el("p", "odk"); o.append(ext("Mapa", `https://www.google.com/maps/search/?api=1&query=${p.y},${p.x}`)); if (p.w || p.i) o.append(ext(p.w ? "Web" : "Viac", p.w || p.i)); o.append(tlac("Vynechať", () => { P.vyn.push(p.q || p.n); kresli(); }, "vyn")); i.append(o); }
           z.append(i); k.append(r); }
         const Q = d.body.filter(b => b.p); if (Q.length > 1) k.append(ext("Celá trasa v mape", "https://www.google.com/maps/dir/?api=1&" + new URLSearchParams({ origin: `${start.y ?? start.lat},${start.x ?? start.lon}`, destination: `${Q.at(-1).p.y},${Q.at(-1).p.x}`, waypoints: Q.slice(0, -1).map(b => `${b.p.y},${b.p.x}`).join("|"), travelmode: "walking" }), "trasa")); B.append(k); }
       if (P.vyn.length) B.append(tlac(`Vrátiť vynechané (${P.vyn.length})`, () => { P.vyn = []; kresli(); }, "dalej"));
@@ -503,7 +503,7 @@ function spolu(x) {
   const hotel = J.pobyt(nocCena(h), J.hotelNoci(x), Math.ceil(S.osob / 2), CENY.dane); return { h: { n: h[1], r: h[3], k: h[0] }, hotel, suma: skutocna(x, hotel).suma };
 }
 const noci = () => Math.round((Date.parse(S.bdo) - Date.parse(S.bod)) / 864e5);
-const kHotelu = h => "https://www.booking.com/searchresults.sk.html?" + new URLSearchParams({ ss: `${h.n}, ${S.bmesto.trim()}`, checkin: S.bod, checkout: S.bdo, group_adults: S.bosob, no_rooms: S.bizby, group_children: 0, selected_currency: "EUR" });
+const kHotelu = h => "https://www.booking.com/searchresults.sk.html?" + new URLSearchParams({ ss: `${h.n}, ${J.anglicky(S.bmesto)}`, checkin: S.bod, checkout: S.bdo, group_adults: S.bosob, no_rooms: S.bizby, group_children: 0, selected_currency: "EUR" });
 const ext = (t, u, c) => { const a = el("a", c || "", t); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
 const foto = u => { const i = el("img"); i.src = u; i.alt = ""; i.loading = "lazy"; i.referrerPolicy = "no-referrer"; i.onerror = () => i.remove(); return i; };
 const cestou = k => k * 1.3 < 3.5 ? `${kmt(k)}, asi ${Math.max(1, Math.round(k * 1.3 / 0.08))} min pešo` : `${kmt(k)}, treba dopravu`;

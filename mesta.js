@@ -49,7 +49,12 @@ async function pamiatky(C, osm) {
     }
     await spi(1200);
   }
-  return von.sort((a, b) => b.z - a.z).filter((p, i, A) => A.findIndex(q => q.n === p.n) === i).slice(0, 30);
+  return bezMrtvych(von.sort((a, b) => b.z - a.z).filter((p, i, A) => A.findIndex(q => q.n === p.n) === i).slice(0, 30));
+}
+/* Web, ktorý už neexistuje (404, zrušená doména, neplatný certifikát), vynecháme; appka namiesto neho ponúkne Wikipédiu. Odmietnutie automatu (403) ani pomalý server nie je dôvod. */
+const mrtvy = (stav, kod) => [404, 410].includes(stav) || /^(ENOTFOUND|ERR_TLS_CERT_ALTNAME_INVALID|CERT_HAS_EXPIRED)$/.test(kod || "");
+async function bezMrtvych(P) {
+  await Promise.all(P.filter(p => p.w).map(async p => { let s = 0, k = ""; try { const r = await fetch(p.w, { headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" }, signal: AbortSignal.timeout(12000) }); s = r.status; r.body?.cancel().catch(() => {}); } catch (e) { k = e.cause?.code; } if (mrtvy(s, k)) delete p.w; })); return P;
 }
 /* Overpass dovolí naraz len málo dotazov; počkáme na voľné miesto podľa jeho stavu. */
 async function volno() {
@@ -117,5 +122,5 @@ async function obnov(max = 6, diel = 0, spolu = 1, rychlo = false) {
   const z = Object.keys(MESTA).filter((m, i) => i % spolu === diel && (rychlo ? !vek(m) : Date.now() - vek(m) > 6.5 * 864e5)).sort((a, b) => vek(a) - vek(b)).slice(0, max); let zle = 0;
   for (const m of z) { try { console.log(await mesto(m, rychlo)); } catch (e) { console.error(`${m}: ${e.message}`); if (++zle >= 4) break; } await spi(1500); }
 }
-module.exports = { voyage, jedla, podniky, ANGL, sablony, obnov, slug, MESTA };
+module.exports = { mrtvy, voyage, jedla, podniky, ANGL, sablony, obnov, slug, MESTA };
 if (require.main === module) { const [d, s] = (process.argv[3] || "0/1").split("/").map(Number); obnov(+process.argv[2] || 6, d, s, process.argv[4] === "rychlo"); }
