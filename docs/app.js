@@ -601,7 +601,7 @@ function hotely(ch, poz = "") {
   // pamiatky
   const zd = V || M.c, pk = el("div", "pamy"), nd = el("div", "vrch"); nd.append(el("h2", "odd", T("Čo pozrieť")));
   for (const p of M.pamiatky) { const r = el("div", "pam"), t = el("div"), o = el("p", "odk"), f = el("span"); if (p.f) f.append(foto(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.f)}?width=330`));
-    t.append(el("b", "", pn(p)), el("small", "", `${kmt(J.km(zd, p))} · ${kratkyVstup(p)}`)); o.append(ext(T("Trasa"), navUrl(p, J.km(zd, p) * 1.3 <= 3 ? "walking" : "transit", zd))); if (p.w || p.i) o.append(ext(T("Viac"), p.w || p.i)); if (p.h) o.append(tlac(T("Hodiny"), () => panel(pn(p), () => [el("p", "", hodiny(p.h)), el("p", "meta", T("Pred cestou si ich overte."))]), "vyn")); o.append(tipTlac(p, M)); t.append(o); r.append(f, t); pk.append(r); }
+    t.append(el("b", "", pn(p)), el("small", "", `${kmt(J.km(zd, p))} · ${kratkyVstup(p)}`)); o.append(ext(T("Trasa"), navUrl(p, J.km(zd, p) * 1.3 <= 3 ? "walking" : "transit", zd))); if (p.w || p.i) o.append(ext(T("Viac"), p.w || p.i)); if (p.f) o.append(ext(T("Foto"), fotoZdroj(p.f))); if (p.h) o.append(tlac(T("Hodiny"), () => panel(pn(p), () => [el("p", "", hodiny(p.h)), el("p", "meta", T("Pred cestou si ich overte."))]), "vyn")); o.append(tipTlac(p, M)); t.append(o); r.append(f, t); pk.append(r); }
   P.replaceChildren(...(M.pamiatky.length ? [nd, pk] : []));
 }
 /* Karta výletu: fotka, cena spolu a tri fakty. */
