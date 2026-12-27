@@ -9,7 +9,13 @@ const ucNastPoz = p => { ucPoz = p; try { p ? localStorage.setItem("letenky-pozv
 function pozvanka(t) { const m = String(t).match(/([\w-]{20,40})\.([\w-]{22})\s*$/); if (!m) return false; ucNastPoz({ id: m[1], kod: m[2] }); ucOtv = true; ucChyba = ""; return true; }
 try { UC = JSON.parse(localStorage.getItem("letenky-ucet") || "null"); if (UC && !UC.uid) UC = null; } catch {}
 const ucHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, "0")).join("");
-const ucUloz = () => { try { UC ? localStorage.setItem("letenky-ucet", JSON.stringify(UC)) : localStorage.removeItem("letenky-ucet"); } catch {} };
+/* V iPhone appke je prihlasovací token v Kľúčenke, nie v úložisku webu. Kým sa tam neuloží, ostáva tu, aby sa človek neodhlásil. */
+let ucTrez = ""; const ucKlucenka = () => window.OBCHOD?.telefon();
+const ucUloz = () => {
+  try { UC ? localStorage.setItem("letenky-ucet", JSON.stringify(UC.rt && UC.rt === ucTrez ? { ...UC, rt: "" } : UC)) : localStorage.removeItem("letenky-ucet"); } catch {}
+  const K = ucKlucenka(); if (!K) return; if (!UC) { ucTrez = ""; K.klucZmaz().catch(() => {}); return; }
+  const rt = UC.rt; if (rt && rt !== ucTrez) K.klucUloz({ hodnota: rt }).then(() => { if (UC?.rt === rt && ucTrez !== rt) { ucTrez = rt; ucUloz(); } }, () => {});
+};
 /* Kto platil: "uid" = ten človek, "!uid" = ten druhý. */
 const ucKto = t => (t === UC.uid || (String(t)[0] === "!" && t !== "!" + UC.uid) ? "ja" : "druha");
 const CHYBY = { EMAIL_EXISTS: T("Tento e-mail už účet má. Prihláste sa."), INVALID_LOGIN_CREDENTIALS: T("Nesprávny e-mail alebo heslo."), INVALID_PASSWORD: T("Nesprávny e-mail alebo heslo."), EMAIL_NOT_FOUND: T("Nesprávny e-mail alebo heslo."), WEAK_PASSWORD: T("Heslo musí mať aspoň 6 znakov."), PASSWORD_DOES_NOT_MEET_REQUIREMENTS: T("Heslo je príliš slabé."), INVALID_EMAIL: T("Skontrolujte e-mail."), MISSING_PASSWORD: T("Zadajte heslo."), TOO_MANY_ATTEMPTS_TRY_LATER: T("Priveľa pokusov, skúste neskôr."), USER_DISABLED: T("Účet je zablokovaný.") };
@@ -17,8 +23,9 @@ async function ucHttp(u, o = {}) { let r; try { r = await fetch(u, { ...o, signa
 const ucAuth = (c, o) => ucHttp(`${UA}${c}?key=${UK.kluc}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Firebase-Locale": JAZ }, body: JSON.stringify(o) });
 async function ucToken(nanovo) {
   if (ucTok && !nanovo && ucTok.do > Date.now() + 6e4) return ucTok.t; const uc = UC;
+  if (!uc.rt) { const h = (await ucKlucenka()?.klucDaj().catch(() => null))?.hodnota; if (UC !== uc) throw new Error("odhlásené"); if (h) uc.rt = ucTrez = h; }
   try { const d = await ucHttp(`${UT}?key=${UK.kluc}`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: uc.rt }) }); if (UC !== uc) throw new Error("odhlásené"); uc.rt = d.refresh_token; ucTok = { t: d.id_token, do: Date.now() + d.expires_in * 1000 }; ucUloz(); return ucTok.t; }
-  catch (e) { if (UC === uc && /TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(e.k || "")) { ucForm = { ...ucForm, rezim: "mam", email: uc.email }; ucChyba = T("Prihláste sa znova."); ucPrec(); } throw e; }
+  catch (e) { if (UC === uc && /TOKEN_EXPIRED|MISSING_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(e.k || "")) { ucForm = { ...ucForm, rezim: "mam", email: uc.email }; ucChyba = T("Prihláste sa znova."); ucPrec(); } throw e; }
 }
 const ucDb = async (c, o = {}) => ucHttp(UF + c, { ...o, headers: { Authorization: "Bearer " + await ucToken(), ...(o.body && { "Content-Type": "application/json" }) } });
 const ucDoc = async c => { try { const d = await ucDb(c); return { cas: d.updateTime, ...Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, v.stringValue ?? ""])) }; } catch (e) { if (e.kod === 404) return null; throw e; } };

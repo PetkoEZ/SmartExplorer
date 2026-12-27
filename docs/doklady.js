@@ -11,9 +11,9 @@ async function dokPridaj(x, subory) {
   navigator.storage?.persist?.().catch(() => {}); if (!ULO.some(u => u.id === id)) { pridajUlo(x); uloz(); pocetUlo(); } P.dokChyba = zle; kresli();
 }
 async function dokUkaz(x, d) {
-  const z = await dokAkcia("readonly", s => s.get(d.i)).catch(() => null); if (!z) return; const b = new Blob([z.d], { type: z.t }), u = URL.createObjectURL(b), obr = z.t.startsWith("image/");
+  const z = await dokAkcia("readonly", s => s.get(d.i)).catch(() => null); if (!z) return; const b = new Blob([z.d], { type: z.t }), u = URL.createObjectURL(b), obr = z.t.startsWith("image/"), TF = window.OBCHOD?.telefon(), b64 = TF && !obr ? await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ok(""); r.readAsDataURL(b); }) : "";
   panel(d.n, () => { const O = []; if (obr) { const i = el("img", "dokobr"); i.src = u; i.alt = d.n; O.push(i); } else O.push(el("p", "", T("PDF sa otvorí na celú obrazovku.")));
-    const w = el("div", "kup"), o = ext(T("Otvoriť"), u, "hl"); if (!obr) w.append(o); const f = new File([b], d.n, { type: z.t }); if (navigator.canShare?.({ files: [f] })) w.append(tlac(T("Poslať alebo uložiť"), () => navigator.share({ files: [f] }).catch(() => {}), "", "zdiel"));
+    const w = el("div", "kup"), o = ext(T("Otvoriť"), u, "hl"); if (!obr) w.append(TF ? tlac(T("Otvoriť"), () => TF.ukaz({ meno: d.n, data: b64 }).catch(() => zlyOdkaz(T("Súbor sa nepodarilo otvoriť."))), "hl") : o); const f = new File([b], d.n, { type: z.t }); if (navigator.canShare?.({ files: [f] })) w.append(tlac(T("Poslať alebo uložiť"), () => navigator.share({ files: [f] }).catch(() => {}), "", "zdiel"));
     const m = tlac(T("Odstrániť"), async () => { if (!m.dataset.i) { m.dataset.i = 1; m.textContent = T("Naozaj odstrániť?"); return; } await dokAkcia("readwrite", s => s.delete(d.i)); DOK[idV(x)] = DOK[idV(x)].filter(y => y.i !== d.i); $("panel").close(); kresli(); }); w.append(m); O.push(w); return O; });
   $("panel").addEventListener("close", () => setTimeout(() => URL.revokeObjectURL(u), 60000), { once: true });
 }

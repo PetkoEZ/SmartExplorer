@@ -13,8 +13,14 @@ window.OBCHOD = (() => {
   };
   const Cap = () => window.Capacitor?.Plugins || {}, LN = () => Cap().LocalNotifications;
   /* Počasie: MET Norway (CC BY 4.0), predpoveď asi na 9 dní. */
+  /* MET Norway žiada nepýtať sa znova pred časom z hlavičky Expires, preto si predpoveď pamätáme. */
+  let POCP = {}; try { POCP = JSON.parse(localStorage.getItem("letenky-met") || "{}") || {}; } catch {}
   const met = async (la, lo) => {
-    const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${(+la).toFixed(2)}&lon=${(+lo).toFixed(2)}`, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status);
+    const kl = `${(+la).toFixed(2)},${(+lo).toFixed(2)}`; if (POCP[kl]?.do > Date.now()) return POCP[kl].D; const D = await metSiet(...kl.split(","), z => { POCP[kl] = { do: z }; });
+    POCP[kl].D = D; for (const k in POCP) if (!(POCP[k]?.do > Date.now()) || !POCP[k].D) delete POCP[k]; try { localStorage.setItem("letenky-met", JSON.stringify(POCP)); } catch {} return D;
+  };
+  const metSiet = async (la, lo, platiDo) => {
+    const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status); platiDo(Math.min(Date.now() + 6 * 36e5, Math.max(Date.now() + 18e5, Date.parse(r.headers.get("expires")) || 0)));
     const D = {}; let koniec = "";
     for (const t of (await r.json()).properties.timeseries) { const d = t.time.slice(0, 10), h = t.time.slice(11, 13), x = D[d] ??= { a: 99, b: -99, z: 0, n: 0 }, c = t.data.instant.details.air_temperature; x.a = Math.min(x.a, c); x.b = Math.max(x.b, c); x.n++; if (t.time < koniec) continue; const k = t.data.next_1_hours ? 1 : t.data.next_6_hours ? 6 : 0; if (k) { x.z += (k === 1 ? t.data.next_1_hours : t.data.next_6_hours).details.precipitation_amount || 0; koniec = new Date(Date.parse(t.time) + k * 36e5).toISOString().slice(0, 19) + "Z"; } }
     return Object.fromEntries(Object.entries(D).filter(([, x]) => x.n >= 3));
@@ -33,10 +39,15 @@ window.OBCHOD = (() => {
     hotely(H, ch) { H.replaceChildren(el("p", "nic", ch ? T("Vyberte mesto a dátumy. Voľné ubytovanie aj s cenou otvoríme na Bookingu.") : T("Voľné ubytovanie aj s cenou ukáže Booking pre vaše dátumy.")), ...(ch === "datum" ? [tlac(T("Vybrať dátumy"), () => $("bdat").click(), "dalej", "kal")] : [])); },
     async obnov() {
       if (Date.now() - (O.skusal || 0) < 6e4) return; O.skusal = Date.now();
-      try { const r = await fetch(NAST.data, { cache: "no-store", signal: AbortSignal.timeout(20000) }); if (!r.ok) return; const d = await r.json(); if (Array.isArray(d.lety) && d.lety.length > 200 && d.letiska) { O.data = d; nacitaj(); } } catch {}
+      try { const r = await fetch(NAST.data, { cache: "no-store", signal: AbortSignal.timeout(20000) }); if (!r.ok) throw 0; const d = await r.json(); if (!Array.isArray(d.lety) || d.lety.length <= 200 || !d.letiska || !d.lety.every(l => Array.isArray(l) && typeof l[3] === "string" && l[5] > 0)) throw 0; O.zlyhalo = false; O.data = d; nacitaj(); } catch { O.zlyhalo = true; if (D) stav(); }
     },
     oAppke() {
-      const w = el("div", "kup"); w.append(...[[T("Ochrana súkromia"), "sukromie.html"], [T("Zdroje a licencie"), "zdroje.html"]].map(([t, u]) => tlac(t, () => panel(t, () => { const f = el("iframe"); f.src = u; f.title = t; f.style.cssText = "width:100%;height:60vh;border:0;background:#fff;border-radius:12px"; return [f]; })))); return [w];
+      const w = el("div", "kup"); w.append(...[[T("Ochrana súkromia"), "sukromie.html"], [T("Zdroje a licencie"), "zdroje.html"]].map(([t, u]) => tlac(t, () => panel(t, () => { const f = el("iframe"); f.src = u + (JAZ === "en" ? "#en" : ""); f.title = t; f.style.cssText = "width:100%;height:60vh;border:0;background:#fff;border-radius:12px"; return [f]; })))); return [w];
+    },
+    /* Natívny doplnok TelefonPlugin (WidgetPlugin.swift). V prehliadači nie je, vtedy ostáva webové správanie. */
+    telefon: () => Cap().Telefon || null,
+    doKalendara(x, h) {
+      const tz = pasma(), l = y => `${y.a}: ${y.z} ${y.o.slice(11, 16)} → ${y.k} ${y.p.slice(11, 16)}`; return Cap().Telefon.kalendar({ nazov: T`Výlet: ${J.mn(x.m)}`, od: J.ms(x.t.o, tz[x.t.z]), do: J.ms(x.s.p, tz[x.s.k]), miesto: J.mn(x.m), poznamka: [l(x.t), l(x.s), P.hotel && h ? h.n : ""].filter(Boolean).join("\n") }).catch(() => zlyOdkaz(T("Kalendár sa nepodarilo otvoriť.")));
     },
     /* Pripomienky kúpených letov plánuje priamo telefón, bez servera. */
     zapnute: localStorage.getItem("letenky-pripomienky") === "1", chyba: "",

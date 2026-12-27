@@ -1,5 +1,10 @@
 /* Anglický slovník: slovenský text v kóde je kľúč. {0}, {1} sú vložené hodnoty. */
 const EN = {
+ "Súbor sa nepodarilo otvoriť.": "The file could not be opened.",
+ " · málo letov": " · few flights",
+ "Nové ceny sa nepodarilo stiahnuť, ukazujeme posledné uložené.": "New prices could not be downloaded, showing the last saved ones.",
+ "Výlet: {0}": "Trip: {0}",
+ "Kalendár sa nepodarilo otvoriť.": "The calendar could not be opened.",
  "Ubytovanie si vyberiete na Bookingu.": "You choose your stay on Booking.",
  "Nemám": "None",
  "Genius na Bookingu": "Booking Genius level",
@@ -1152,7 +1157,6 @@ const EN = {
  "Skúsiť znova": "Try again",
  "Vybraný termín už nenájdeme, ukazujeme najlacnejší.": "We no longer find the chosen dates, showing the cheapest.",
  "Zdieľať cestu": "Share journey",
- "Provízie": "Commissions",
  "Poradie, výber ani ceny v appke to neovplyvňuje. Výsledky radíme len podľa toho, čo si zvolíte.": "It does not affect the order, selection or prices in the app. Results are sorted only by what you choose.",
  "Predajca uvidí, že ste prišli z appky. Vaše meno ani e-mail mu neposielame.": "The seller will see that you came from the app. We do not send them your name or email.",
  "bez ubytovania": "no accommodation",

@@ -1,4 +1,4 @@
 /* Verzia appky. Pri každom vydaní zvýšte číslo a dopíšte novinky, appka ich ukáže raz každému. */
-window.VERZIA = { c: "1.1.0", dna: "2026-12-27",
+window.VERZIA = { c: "1.1.1", dna: "2026-12-27",
   sk: ["Appka má nový názov: Čistý úlet. Všetko uložené vám ostáva.", "Výlet si poskladáte po krokoch: let, hotel, doprava, program a súhrn. Kupujete až na konci.", "Hotely majú prehľadné karty ako výlety. Zadajte Genius v Nastaveniach a ukážeme aj možnú zľavu.", "Jasne nastavíte, kto letí: dospelí, deti a bábätká.", "Zapnuté filtre vidíte nad výsledkami a zrušíte ich jedným ťuknutím.", "Mestá, kde ste už boli, stačí napísať."],
   en: ["The app has a new name: Čistý úlet. Everything you saved is still here.", "Build your trip step by step: flight, hotel, transport, plan and summary. You buy only at the end.", "Hotels now have clear cards like trips. Set your Genius level in Settings to see a possible discount.", "Set clearly who is flying: adults, children and infants.", "Active filters are shown above the results and go away with one tap.", "Just type the cities you have already visited."] };
