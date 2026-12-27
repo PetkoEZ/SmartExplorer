@@ -459,7 +459,7 @@ function planuj() {
   else {
     for (const m of [x.m, m2]) { const q = m && pasceKarta(m, !!m2); if (q) B.append(q); } B.append(zoznam(x)); if (M) B.append(jedloKarta(x.m, M, x.noci && h ? h : M.c, !!m2)); if (m2 && M2) B.append(jedloKarta(m2, M2, h2 || M2.c, true)); if (!M || (m2 && M2 === null)) B.append(el("p", "nic", M === false ? T("Pre toto mesto nemáme údaje.") : T("Načítavam…"))); else if (!M.pamiatky.length && !(M2 && M2.pamiatky.length)) B.append(el("p", "nic", T("Pamiatky pre toto mesto ešte dopĺňame.")));
     else {
-      const jeme = new Set();
+      if (PL) B.append(mapaVyletu(PL, x, m2, M, M2, h, h2)); const jeme = new Set();
       for (const d of PL || []) { const MD = d.m === m2 && M2 ? M2 : M, start = MD === M2 && m2 ? h2 || M2.c : x.noci && h ? h : M.c; let tu = start;
         const k = el("section", "karta"), t = el("div", "vrch"); t.append(el("h2", "", den(d.d) + (m2 ? ` · ${d.m}` : ""))); if (d === PL[0]) t.append(info(T("Ako plánujeme"), T("Rátame 90 minút z letiska a odchod na letisko 3 hodiny pred odletom. Časy sú odhad a so sviatkami nerátajú, tie nájdete v časti Čo bude zatvorené."), T("Vstupné a otváracie hodiny si pred cestou overte."))); k.append(t);
         const u = [m2 && d.d === st0 && d.m === m2 && sp ? T`presun ${sp.cim} asi ${trva(sp.min)}` : "", d.d === x.t.p.slice(0, 10) ? T`prílet ${x.t.p.slice(11)}` : "", d.d === x.s.o.slice(0, 10) ? T`na letisko vyrazte o ${J.cas(Math.max(0, J.minuty(x.s.o.slice(11)) - 180 + 1440) % 1440)}` : "", po?.dni?.[d.d] || ""].filter(Boolean); if (u.length) k.append(el("p", "meta", u.join(" · ")));
