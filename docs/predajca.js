@@ -1,11 +1,11 @@
 "use strict";
 /* Kto letenku predáva, aká stará je jej cena a či sa ešte dá kúpiť. Pri otvorení výletu potichu overí lety Ryanairu naživo;
    let, ktorý sa už kúpiť nedá, označí a do obnovenia údajov vyradí z ponuky. */
-/* Výsledok živého overenia z odchod.js: {prec: vypredané, c: cena, o: čas} alebo null. */
-const naZivo = l => { const z = ZIVE.get(klucL(l)); return z && !z.chyba ? { prec: z.c == null, c: z.c, o: new Date(z.kedy).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }) } : null; };
+/* Výsledok živého overenia z odchod.js: {prec: vypredané, c: cena} alebo null. */
+const naZivo = l => { const z = ZIVE.get(klucL(l)); return z && !z.chyba ? { prec: z.c == null, c: z.c } : null; };
 const cezKoho = l => (J.priamo(l.a) ? T("kúpa priamo u aerolínie") : T("kúpa cez Aviasales"));
 function vekCeny(l) {
-  const z = naZivo(l); if (z?.c != null) return T`cena overená o ${z.o}`; if (z?.prec) return T("už sa nedá kúpiť");
+  const z = naZivo(l); if (z?.c != null) return ""; /* čas overenia je pod letmi */ if (z?.prec) return T("už sa nedá kúpiť");
   if (odInych(l)) return l.n ? T`cenu našli iní cestujúci ${datum(l.n)}` : T("cenu našli iní cestujúci"); return l.n ? T`cena z ${datum(l.n)}` : "";
 }
 const predajcaText = l => [vekCeny(l), !naZivo(l)?.prec && cezKoho(l)].filter(Boolean).join(" · ");
