@@ -58,7 +58,7 @@ window.OBCHOD = (() => {
     },
     upozornenia() {
       const k = riadkova("zvon", T("Pripomienky letov")), w = el("div", "kup"); k.open = O.otv; k.ontoggle = () => { O.otv = k.open; };
-      if (!LN()) k.append(el("p", "meta", T("Pripomienky fungujú v appke na iPhone."))); else { w.append(tlac(O.zapnute ? T("Vypnúť") : T("Zapnúť pripomienky"), () => O.prepni(!O.zapnute), O.zapnute ? "" : "hl", "zvon")); if (O.zapnute) k.append(el("p", "spolu", T("Pripomenieme check-in, večer pred odletom a cestu na letisko"))); k.append(w); }
+      if (!LN()) k.append(el("p", "meta", T("Pripomienky fungujú v appke na iPhone."))); else { w.append(tlac(O.zapnute ? T("Vypnúť") : T("Zapnúť pripomienky"), () => O.prepni(!O.zapnute), O.zapnute ? "" : "hl", "zvon")); k.append(el("p", O.zapnute ? "spolu" : "meta", T("Pripomenieme check-in, večer pred odletom a cestu na letisko"))); k.append(w); }
       if (O.chyba) k.append(el("p", "chyba", O.chyba)); return k;
     }
   };
