@@ -1,0 +1,14 @@
+name: Testy
+on:
+  push: { branches: [main, app-store] }
+permissions: { contents: read }
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { TZ: Europe/Bratislava }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test
