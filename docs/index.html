@@ -34,6 +34,7 @@
   <p id="pozor" hidden></p>
   <div id="lety">
     <div class="seg" id="druh"><button type="button" data-typ="den">1 deň</button><button type="button" data-typ="viac">Viac dní</button><button type="button" data-typ="dve">2 mestá</button><button type="button" data-typ="trip">Okruh</button></div>
+    <div id="kam"><span id="hlik"></span><input id="hladaj" type="text" role="combobox" aria-label="Kam" aria-expanded="false" aria-controls="hlnas" aria-autocomplete="list" placeholder="Kam? Mesto alebo krajina" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" id="hlx" aria-label="Zrušiť hľadanie" hidden></button><ul id="hlnas" role="listbox" aria-label="Kam" hidden></ul></div>
     <div class="pas" id="rychle">
       <button type="button" id="filtreb"></button>
       <button type="button" id="detib"></button>
@@ -90,7 +91,6 @@
 <dialog id="filtre" class="panel" aria-label="Filtre">
   <div class="ph"><h2>Filtre</h2><button type="button" class="kruh" data-zavri aria-label="Zavrieť"></button></div>
   <div class="pt">
-    <label class="pole"><span class="n">Kam</span><input id="hladaj" type="search" placeholder="Hocikam" autocomplete="off"></label>
     <div class="pole"><span class="n">Odkiaľ</span><div class="cipy" id="odkial"></div><button type="button" id="ulet" class="odkazb">Zmeniť letiská</button></div>
     <div class="dva">
       <label class="pole"><span class="n">Osoby (aj deti od 2 rokov)</span><input id="osob" type="number" inputmode="numeric" min="1" max="9"></label>
@@ -143,5 +143,6 @@
 <script src="app.js?v=40"></script>
 <script src="pamat.js?v=40"></script>
 <script src="prevas.js?v=40"></script>
+<script src="hladaj.js?v=40"></script>
 </body>
 </html>

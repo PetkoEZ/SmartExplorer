@@ -1218,5 +1218,12 @@ const EN = {
  "Termíny výletov z odkazu už prešli.": "The dates of the trips in this link have already passed.",
  "Vedľa seba sa zmestia najviac tri, najstarší výber sme vymenili.": "Up to three fit side by side, so we replaced your oldest pick.",
  "Cesta v odkaze bola počítaná z letiska {0}, ktoré nemáte medzi svojimi.": "The route in the link was priced from {0}, which is not one of your airports.",
- "Pridať letisko": "Add airport"
+ "Pridať letisko": "Add airport",
+ "Kam? Mesto alebo krajina": "Where to? City or country",
+ "Zrušiť hľadanie": "Clear search",
+ "Zrušiť hľadanie aj filtre": "Clear search and filters",
+ "Najlacnejšie teraz": "Cheapest right now",
+ "teraz nič lacné": "nothing cheap now",
+ "Také mesto ani krajinu v ponuke nemáme.": "We have no such city or country on offer.",
+ "Pre „{0}“ pri týchto filtroch nič nemáme.": "We have nothing for “{0}” with these filters."
 }; if (typeof module === "object") module.exports = EN; else window.EN = EN;

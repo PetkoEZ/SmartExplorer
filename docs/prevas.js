@@ -18,7 +18,7 @@ function tipyPas(l) {
 }
 /* Trasy, ktoré aerolínia pridala za posledných 30 dní (docs/nove.js zo servera). */
 const noveTrasy = () => (window.NOVE || []).filter(n => D.domov.includes(n.z) && n.d >= J.plus(dnesD(), -30));
-const ukazNove = (h = "") => { Object.assign(S, { hladaj: h, typ: "viac", druh: "viac", pohlad: "zoznam", nalada: "", sucho: false, mapa: false, od: "", do: "", vecer: false }); for (const i of ["hladaj", "od", "do"]) $(i).value = S[i]; ukaz = 30; kresli(); scrollTo(0, 0); };
+const ukazNove = (h = "") => { Object.assign(S, { hladaj: h, typ: "viac", druh: "viac", pohlad: "zoznam", nalada: "", sucho: false, mapa: false, od: "", do: "", vecer: false }); for (const i of ["hladaj", "od", "do"]) $(i).value = S[i]; $("hlx").hidden = !h; ukaz = 30; kresli(); scrollTo(0, 0); };
 /* Ťuknutie na novú trasu (v appke aj v upozornení). Keď na ňu ešte nemáme ceny, namiesto prázdneho zoznamu to povieme. */
 function novaTrasa(z, k) {
   const n = (window.NOVE || []).find(y => y.z === z && y.k === k), m = D.letiska[k]?.m || n?.m, je = (a, b) => D.lety.some(l => l.z === a && l.k === b); if (!m) return ukazNove(); if (je(z, k) && je(k, z)) return ukazNove(J.mn(m)); ukazNove();
