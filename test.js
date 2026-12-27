@@ -204,3 +204,16 @@ t("mapa programu: čísla bodov, letisko, dve mestá, prázdny deň a miesto bez
   const B = F.rozostup([0, 1, 2, 3, 4].map(() => ({ px: 100, py: 100 })), 30, 300, 300); for (const x of B) for (const y of B) if (x !== y) a.ok(Math.hypot(x.px - y.px, x.py - y.py) > 27);
   const D0 = {}; new Function("window", require("fs").readFileSync("docs/data.js", "utf8"))(D0); for (const k of Object.keys(D0.DATA.letiska)) a.ok(F.LETPOZ[k], k);
 });
+t("rady k pamiatkam: tvar, odkazy, veľkosť a úprava údajov mesta", () => {
+  const fs = require("fs"), src = fs.readFileSync("docs/tipy.js", "utf8"), W = {}; new Function("window", src)(W); const X = W.TIPY; a.ok(Buffer.byteLength(src) < 45000); a.match(X.kedy, /^\d{4}-\d\d-\d\d$/); a.ok(Object.keys(X.t).length >= 80);
+  for (const [q, r] of Object.entries(X.t)) { a.match(q, /^Q\d+$/); a.equal(r.length, 6, q); a.ok(r[0] >= 0 && r[0] <= 300 && [0, 1].includes(r[1]) && [0, 1, 2, 3, 4].includes(r[2]), q); a.ok(r[3].length > 10 && r[3].length < 190 && r[4].length > 10 && r[4].length < 200, q + r[3].length); a.match(r[5], /^https:\/\//, q); a.ok(!X.von.includes(q)); }
+  const F = new Function("window", "T", fs.readFileSync("docs/radypam.js", "utf8") + ";return{upravMesto}")(W, String), M = F.upravMesto("Rím", { pamiatky: [{ q: "Q182955", n: "Musei Vaticani", z: 60, y: 41.9, x: 12.4 }, { q: "Q41960", n: "Panda", z: 200 }, { q: "Q99309", n: "Panteón", z: 81, v: "{{EUR" }] });
+  a.equal(M.pamiatky[0].n, "Koloseum"); a.ok(M.pamiatky.some(p => p.n === "Vatikánske múzeá")); a.ok(!M.pamiatky.some(p => p.q === "Q41960")); a.equal(M.pamiatky.filter(p => p.q === "Q99309").length, 1); a.equal(M.pamiatky.find(p => p.q === "Q99309").v, "platené");
+  const n = M.pamiatky.length; F.upravMesto("Rím", M); a.equal(M.pamiatky.length, n); a.equal(F.upravMesto("Rím", false), false);
+  const Z = F.upravMesto("Berlín", { pamiatky: [{ q: "Q157298", n: "Pergamon", z: 50, y: 52.52, x: 13.4 }] }).pamiatky; a.equal(Z[0].h, "off"); const PL = J.plan({ t: { p: "2027-01-15T09:00" }, s: { o: "2027-01-17T18:00" } }, { lat: 52.52, lon: 13.4 }, Z, []); a.ok(!PL.some(d => d.body.some(b => b.p)));
+  for (const [m, l] of Object.entries(X.d)) for (const p of l) a.ok(p.q && p.n && p.e && p.y && p.x && p.z, m);
+});
+t("server: známe miesta idú prvé, ľudia a zvieratá von, vstupné zo šablóny", () => {
+  const { poradie, nemiesto, sablony } = require("./mesta.js"), e = n => ({ tags: Object.fromEntries([["wikipedia", "x"], ...[...Array(n).keys()].map(i => ["name:" + i, "x"])]) }); a.deepEqual(poradie(new Map([["Q1", e(0)], ["Q2", e(30)], ["Q3", { tags: {} }]]), 2), ["Q2", "Q1"]);
+  a.ok(nemiesto({ claims: { P171: [{}] } })); a.ok(nemiesto({ claims: { P31: [{ mainsnak: { datavalue: { value: { id: "Q5" } } } }] } })); a.ok(!nemiesto({ claims: {} })); a.equal(sablony("{{see|wikidata=Q1|price={{EUR|22.50}}}}").Q1.v, "22.50 EUR");
+});

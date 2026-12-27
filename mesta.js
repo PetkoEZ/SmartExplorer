@@ -29,15 +29,19 @@ async function hotely(gid, C, ostrov, osm) {
       b: (h.merchandising_labels || []).some(l => /breakfast/i.test(l)) || undefined };
   }).filter(Boolean).sort((a, b) => (b.d === "o") - (a.d === "o") || b.r - a.r || b.c - a.c).slice(0, 220);
 }
+/* Vo veľkých mestách je objektov vyše tisíc. Najznámejšie majú názov vo veľa jazykoch, preto idú prvé; inak by vypadlo Koloseum aj Sagrada Família. */
+const poradie = (m, n = 400) => { const j = new Map([...m].map(([q, e]) => [q, Object.keys(e.tags).filter(k => /^name:/.test(k)).length + (e.tags.wikipedia ? 0.5 : 0)])); return [...m.keys()].sort((a, b) => j.get(b) - j.get(a)).slice(0, n); };
+/* Človek, druh zvieraťa alebo rastliny, lietadlo: značka na mape je zle prepojená, navštíviť sa to nedá. */
+const nemiesto = w => !!w.claims?.P171 || (w.claims?.P31 || []).some(s => ["Q5", "Q16521", "Q15056993"].includes(s.mainsnak?.datavalue?.value?.id));
 async function pamiatky(C, osm) {
   const m = new Map();
   for (const e of osm) { const q = e.tags.wikidata; if (/^Q\d+$/.test(q) && !["hotel", "hostel", "guest_house", "apartment"].includes(e.tags.tourism)) { const s = m.get(q); if (!s || (!s.tags.charge && e.tags.charge) || (!s.tags.fee && e.tags.fee)) m.set(q, e); } }
-  const ids = [...m.keys()].sort((a, b) => !m.get(a).tags.wikipedia - !m.get(b).tags.wikipedia).slice(0, 250), von = [];
+  const ids = poradie(m), von = [];
   for (let i = 0; i < ids.length; i += 50) {
     const r = await json("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", ids: ids.slice(i, i + 50).join("|"), props: "labels|descriptions|claims|sitelinks", languages: "sk|cs|en", format: "json" }), { headers: UA });
     for (const w of Object.values(r.entities || {})) {
       const e = m.get(w.id), z = Object.keys(w.sitelinks || {}).length, L = x => (w[x]?.sk || w[x]?.cs || w[x]?.en)?.value;
-      const y = e?.lat ?? e?.center?.lat, x = e?.lon ?? e?.center?.lon; if (!e || z < 6 || NAZVY.vynechat.includes(w.id) || y == null || !(L("labels") || e.tags.name)) continue;
+      const y = e?.lat ?? e?.center?.lat, x = e?.lon ?? e?.center?.lon; if (!e || z < 6 || NAZVY.vynechat.includes(w.id) || nemiesto(w) || y == null || !(L("labels") || e.tags.name)) continue;
       const c = p => (w.claims?.[p] || []).filter(s => s.rank !== "deprecated" && !s.qualifiers?.P582).map(s => s.mainsnak?.datavalue?.value).filter(Boolean);
       // Vstupné: najprv OpenStreetMap, potom Wikidata; bez údaja nič nevymýšľame.
       const wd = c("P2555").map(v => [+v.amount, MENA[(v.unit || "").split("/").pop()]]).filter(v => v[1]).sort((a, b) => b[0] - a[0])[0];
@@ -79,7 +83,7 @@ function sablony(txt) {
   const von = {};
   for (const m of txt.matchAll(/\{\{\s*(?:see|do|listing|buy)\s*\|/gi)) {
     let i = m.index + 2, h = 1; while (i < txt.length && h) { if (txt.startsWith("{{", i)) { h++; i += 2; } else if (txt.startsWith("}}", i)) { h--; i += 2; } else i++; }
-    const t = txt.slice(m.index, i), pole = n => t.match(new RegExp(`\\|\\s*${n}\\s*=([^|\\n]*)`, "i"))?.[1].replace(/\{\{[^}]*\}\}|<[^>]*>|\[\[|\]\]|'{2,}|\}\}$/g, "").replace(/\[https?:\S+\s*([^\]]*)\]?|\(\s*\)/g, "$1").replace(/&nbsp;/g, " ").trim();
+    const t = txt.slice(m.index, i).replace(/\{\{\s*([A-Z]{3}|€|£)\s*\|\s*([\d.,–-]+)[^{}]*\}\}/g, "$2 $1"), pole = n => t.match(new RegExp(`\\|\\s*${n}\\s*=([^|\\n]*)`, "i"))?.[1].replace(/\{\{[^}]*(\}\}|$)|<[^>]*>|\[\[|\]\]|'{2,}|\}\}$/g, "").replace(/\[https?:\S+\s*([^\]]*)\]?|\(\s*\)/g, "$1").replace(/&nbsp;/g, " ").trim();
     const q = pole("wikidata"), v = pole("price"), rok = pole("lastedit")?.slice(0, 4); if (/^Q\d+$/.test(q || "") && v && v.length > 1) von[q] ??= { v: v.slice(0, 110), rok };
   }
   return von;
@@ -132,5 +136,5 @@ async function obnov(max = 6, diel = 0, spolu = 1, rychlo = false) {
   const z = Object.keys(MESTA).filter((m, i) => i % spolu === diel && (rychlo ? !vek(m) : Date.now() - vek(m) > 6.5 * 864e5)).sort((a, b) => vek(a) - vek(b)).slice(0, max); let zle = 0;
   for (const m of z) { try { console.log(await mesto(m, rychlo)); } catch (e) { console.error(`${m}: ${e.message}`); if (++zle >= 4) break; } await spi(1500); }
 }
-module.exports = { mrtvy, verejna, stavWebu, voyage, jedla, podniky, ANGL, sablony, obnov, slug, MESTA };
+module.exports = { mrtvy, verejna, stavWebu, voyage, jedla, podniky, poradie, nemiesto, ANGL, sablony, obnov, slug, MESTA };
 if (require.main === module) { const [d, s] = (process.argv[3] || "0/1").split("/").map(Number); obnov(+process.argv[2] || 6, d, s, process.argv[4] === "rychlo"); }
