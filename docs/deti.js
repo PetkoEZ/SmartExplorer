@@ -11,8 +11,11 @@ const babaLet = l => babatka() * (SIET.includes(l.a) ? Math.max(10, Math.round((
 const babaO = x => (babatka() ? Math.round((babaLet(x.t) + babaLet(x.s)) / S.osob * 100) / 100 : 0);
 const cestujuci = () => { const d = deti(); return d.length ? { dosp: dospeli(), deti: d } : +S.osob; };
 const izieb = () => J.izieb(dospeli(), detiSed().length), izbaCena = y => (detiSed().length ? J.izbyDeti(y, dospeli(), detiSed().length) : J.izby(y, +S.osob));
-/* Booking chce počet detí a vek každého z nich, podľa toho ponúkne postieľku alebo prístelku aj s cenou. */
-const bookOsoby = (dosp = dospeli(), izby = izieb()) => { const d = deti(); return "&" + new URLSearchParams([["group_adults", dosp], ["no_rooms", izby], ["group_children", d.length], ...d.map(v => ["age", v])]); };
+/* Každé bábätko na kolenách potrebuje vlastného dospelého, inak aerolínia lety vôbec neukáže (Ryanair overený 27. 12. 2026). */
+const babaVela = () => babatka() > dospeli();
+const babaText = () => T("Na jedného dospelého môže letieť len jedno bábätko na kolenách. Pri tomto počte vám aerolínia lety neukáže, pridajte dospelého.");
+/* Viac izieb ako dospelých sa objednať nedá, deti samy v izbe bývať nemôžu. Booking chce počet detí a vek každého z nich, podľa toho ponúkne postieľku alebo prístelku aj s cenou. */
+const bookOsoby = (dosp = dospeli(), izby = izieb()) => { const d = deti(); return "&" + new URLSearchParams([["group_adults", dosp], ["no_rooms", Math.min(izby, dosp)], ["group_children", d.length], ...d.map(v => ["age", v])]); };
 const detiText = () => sklon(deti().length, T("dieťa"), T("deti"), T("detí"));
 const osobyText = () => (deti().length ? T`pre ${sklon(dospeli(), T("dospelého"), T("dospelých"), T("dospelých"))} a ${detiText()}` : "");
 const kopec = m => (VYSKY[m] >= 60 ? 2 : VYSKY[m] >= 30 || m === "Benátky" ? 1 : 0);
@@ -33,7 +36,7 @@ const narocne = x => detiPozor(x).some(v => v[0] === 3);
 function detiKarta(x, PL) {
   if (!deti().length) return null; const k = el("section", "karta detik"), V = detiPozor(x, PL), t = V.some(v => v[0] === 3), u = el("ul"), h = el("h2", "", t ? T("S dieťaťom náročné") : V.length ? T("S dieťaťom to pôjde") : T("S dieťaťom v pohode")), b = babatka();
   h.append(info(T("Cesta s dieťaťom"), T("Dieťa od 2 rokov platí v nízkonákladových aerolíniách zvyčajne rovnakú letenku ako dospelý. Do 2 rokov letí na kolenách za poplatok, ktorý je v cene ako odhad."), T("Skladací kočík väčšina aerolínií berie zadarmo, overte si to pri kúpe."), T("Dieťa potrebuje vlastný pas alebo občiansky preukaz. Ak cestuje len s jedným rodičom alebo s niekým iným, vezmite si súhlas rodičov."), T("Náročnosť mesta sme vypočítali z výšok pamiatok nad morom, povrch chodníkov nepoznáme.")));
-  for (const [z, q] of V) u.append(el("li", z === 3 ? "tazke" : "", q)); if (b) u.append(el("li", "", T`Bábätko na kolenách je v cene ako odhad ${Math.round(babaLet(x.t) + babaLet(x.s))} € za oba lety.`)); if (!V.length) u.append(el("li", "", [x.m, x.m2].every(m => !m || VYSKY[m] != null) ? T("Časy letov aj mesto sú s dieťaťom v poriadku.") : T("Časy letov sú s dieťaťom v poriadku. Či je mesto kopcovité, zatiaľ nevieme."))); k.append(h, u); return k;
+  if (babaVela()) { u.append(el("li", "tazke", babaText())); h.firstChild.textContent = T("S dieťaťom náročné"); } for (const [z, q] of V) u.append(el("li", z === 3 ? "tazke" : "", q)); if (b) u.append(el("li", "", T`Bábätko na kolenách je v cene ako odhad ${Math.round(babaLet(x.t) + babaLet(x.s))} € za oba lety.`)); if (!V.length) u.append(el("li", "", [x.m, x.m2].every(m => !m || VYSKY[m] != null) ? T("Časy letov aj mesto sú s dieťaťom v poriadku.") : T("Časy letov sú s dieťaťom v poriadku. Či je mesto kopcovité, zatiaľ nevieme."))); k.append(h, u); return k;
 }
 const detiZnak = p => { const s = deti().length ? J.smerDetmi(p) : ""; return s === "schody" ? el("span", "dz sch", T("asi veľa schodov")) : s === "super" ? el("span", "dz sup", T("deti to bude baviť")) : null; };
 function detiZmena(nove) {
@@ -44,6 +47,7 @@ function detiPanel() {
   panel(T("Cestujete s deťmi?"), () => {
     const O = [el("p", "meta", T("Zohľadníme ich v cene, izbách, odkazoch na kúpu aj v programe a upozorníme na náročné mestá."))], d = deti(), znova = n => { detiZmena(n); detiPanel(); };
     d.forEach((v, i) => { const r = el("div", "zast"), l = el("label", "pole"), s = el("select"); for (let n = 0; n <= 17; n++) { const o = el("option", "", n < 2 ? (n ? T("1 rok (na kolenách)") : T("do 1 roka (na kolenách)")) : sklon(n, T("rok"), T("roky"), T("rokov"))); o.value = n; s.append(o); } s.value = v; s.onchange = () => znova(d.map((y, q) => (q === i ? +s.value : y))); l.append(el("span", "n", T`Vek dieťaťa ${i + 1}`), s); l.style.flex = 1; r.append(l, kruh("x", T`Odstrániť dieťa ${i + 1}`, () => znova(d.filter((_, q) => q !== i)), "x")); O.push(r); });
+    if (babaVela()) { const q = el("p", "vystraha zosob"); q.append(el("span", "", babaText())); if (+S.osob < 9) q.append(tlac(T("Pridať dospelého"), () => { S.osob = +S.osob + 1; znova(d); }, "", "plus")); O.push(q); }
     const w = el("div", "kup"); if (d.length < 5 && +S.osob < 9) w.append(tlac(d.length ? T("Pridať ďalšie dieťa") : T("Pridať dieťa"), () => znova([...d, 5]), "", "plus")); if (d.length) w.append(tlac(T("Hotovo"), () => $("panel").close(), "hl")); O.push(w);
     if (malicke()) { const l = el("label", "prep"), c = el("input"); c.type = "checkbox"; c.checked = !!S.detiVh; c.onchange = () => { S.detiVh = c.checked; ukaz = 30; kresli(); }; l.append(c, el("span", "", T("Skryť mestá a výlety náročné pre malé dieťa"))); O.push(l); } return O;
   });

@@ -63,7 +63,7 @@ function hotPorovnaj(m, L, ostrov, ponuka, vyb, vyber) {
   k.append(w); return k;
 }
 /* Cena konkrétneho hotela k výletu; bez voľby alebo pri dvoch mestách najlacnejší vyhovujúci. */
-function hotelX(x, k) { if (!x.noci) return null; if (!k || druhe(x)) return spolu(x); const c = CENY?.v[[x.m, J.prichod(x), x.s.o.slice(0, 10)].join("|")]?.find(y => y[0] === k); return c ? { h: { n: c[1], r: c[3], k }, hotel: J.pobyt(J.izby(c, S.osob), J.hotelNoci(x), 1, CENY.dane) } : null; }
+function hotelX(x, k) { if (!x.noci) return null; if (!k || druhe(x)) return spolu(x); const c = CENY?.v[[x.m, J.prichod(x), x.s.o.slice(0, 10)].join("|")]?.find(y => y[0] === k); return c ? { h: { n: c[1], r: c[3], k }, hotel: J.pobyt(izbaCena(c), J.hotelNoci(x), 1, CENY.dane) } : null; }
 /* ---------- odkazy ---------- */
 /* Odkaz z mesta, ku ktorému máme fotku, ukáže v správe jeho náhľad. Stránka mesta hneď otvorí appku. */
 const odkazApp = (h, m) => APPKA + (m && window.FOTKY?.[m] ? `m/${JAZ === "en" ? "en/" : ""}${J.slug(m)}.html` : "") + h;
@@ -75,8 +75,12 @@ function prijmiCestu(t) {
   const moja = zast(); if (moja.length) pamPridaj({ typ: "trip", cesta: moja.map(y => ({ ...y })) }); S.cesta = o.z; TRV.vyb = o.vyb; S.typ = "trip"; S.pohlad = "zoznam"; return true;
 }
 /* Odkaz počítaný pre viac ľudí: prijímateľ má ďalej jednu osobu, ale vie o tom a prepne jedným ťuknutím. */
-function osobyOdkazu(n) {
-  if (!(n > 1) || n === S.osob) return null; const k = el("p", "vystraha zosob"); k.append(el("span", "", T`Cena v odkaze bola počítaná pre viac osôb (${n}).`), tlac(T`Zobraziť pre ${n}`, () => { S.osob = S.bosob = n; S.bizby = izieb(); formular(); kresli(); })); return k;
+function osobyOdkazu(n, d = []) {
+  if (d.length) {
+    const sed = d.filter(v => v >= 2).length, dosp = Math.max(1, n - sed); if (n === +S.osob && d.join() === deti().join()) return null; const k = el("p", "vystraha zosob"), kto = `${sklon(dosp, T("dospelý"), T("dospelí"), T("dospelých"))} + ${sklon(d.length, T("dieťa"), T("deti"), T("detí"))}`;
+    k.append(el("span", "", T`Cena v odkaze bola počítaná pre: ${kto}.`), tlac(T("Zobraziť pre rovnakých cestujúcich"), () => { S.deti = []; S.osob = dosp; detiZmena(d); })); return k;
+  }
+  if (!(n > 1) || n === S.osob) return null; const k = el("p", "vystraha zosob"); k.append(el("span", "", T`Cena v odkaze bola počítaná pre viac osôb (${n}).`), tlac(T`Zobraziť pre ${n}`, () => { S.osob = S.bosob = Math.max(n, 1 + detiSed().length); S.bizby = izieb(); formular(); kresli(); })); return k;
 }
 /* ---------- zdieľanie ---------- */
 /* o = {nadpis, riadky, hash, mesto, obr}; obr() nakreslí obrázok. V správe je len to, čo človek vidí na obrazovke, nič o ňom. */
@@ -111,7 +115,7 @@ const cenaZo = () => T`cena z ${datum(D.kedy)}, môže sa zmeniť`;
 /* Zdieľanie výletu aj s vybraným hotelom. Pri kúpenom výlete sa zaplatená suma neposiela, pri lete mimo ponuky cenu nepoznáme. */
 function zdielVylet() {
   const x = P.x, h = hotelX(x, P.hotel), c = skutocna(x, h?.hotel || 0).suma, hotov = !!kupa(x) || !!P.chyba, cena = T`asi ${c} € ${pre()}`, nad = nazovV(x), riad = [termin(x) + odkial0(x), ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])];
-  zdielPanel({ nadpis: `${nad}, ${termin(x)}`, riadky: hotov ? [] : [`${cena}${x.noci && !h ? T(", bez hotela") : ""} (${T("letenky")} ${Math.round(letenky(x) * S.osob)} €), ${cenaZo()}`, ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])].map(mena), hash: "#v=" + J.zabal(x, S.osob, P.hotel, P.vyn), mesto: x.m,
+  zdielPanel({ nadpis: `${nad}, ${termin(x)}`, riadky: hotov ? [] : [`${cena}${x.noci && !h ? T(", bez hotela") : ""} (${T("letenky")} ${Math.round(letenky(x) * S.osob)} €), ${cenaZo()}`, ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])].map(mena), hash: "#v=" + J.zabal(x, S.osob, P.hotel, P.vyn, deti()), mesto: x.m,
     obr: hotov ? null : () => obrazokVyletu({ mesto: x.m, nadpis: nad, riadky: riad, cena, malym: (x.noci && !h ? T("letenky a doprava, bez hotela") : x.noci ? T("letenky, doprava aj hotel") : T("letenky aj doprava")) + " · " + cenaZo() }) });
 }
 /* Vlastná cesta: v odkaze sú len mestá, počty nocí a vybraný termín. Ceny si appka príjemcu vypočíta z jeho letísk. */
