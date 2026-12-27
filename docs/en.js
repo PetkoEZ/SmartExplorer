@@ -930,5 +930,17 @@ const EN = {
  "V cene sú letenky, doprava a približná cena hotelov.": "The price includes flights, transport and an approximate hotel price.",
  "Ďalšie aerolínie": "Other airlines",
  "mesta": "city",
- "2 mestá": "2 cities"
+ "2 mestá": "2 cities",
+ "o {0} % pod bežnou cenou": "{0}% below the usual price",
+ "cenu našli iní cestujúci": "price found by other travellers",
+ "Hľadáme len priame lety. Ceny iných aerolínií ako Ryanair a Wizz Air, a tiež Wizz Air z Budapešti, našli iní cestujúci v posledných dňoch. Cenu si vždy overte pri kúpe.": "We only look for direct flights. Prices of airlines other than Ryanair and Wizz Air, and of Wizz Air from Budapest, were found by other travellers in the last few days. Always check the price when you book.",
+ "Z vybraných letísk teraz lacné lety nemáme. Pridajte ďalšie letisko.": "We have no cheap flights from the airports you chose right now. Add another airport.",
+ "Priame spojenie nepoznáme.": "We do not know a direct connection.",
+ "Cez ktoré mesto pôjdete?": "Which city will you go through?",
+ "Zmeňte poradie alebo jedno mesto odstráňte.": "Change the order or remove one of the cities.",
+ "Niektoré lety sa nepodarilo načítať.": "Some flights could not be loaded.",
+ " z ": " from ",
+ "asi ": "about ",
+ " do ": " to ",
+ "spolu": "total"
 }; if (typeof module === "object") module.exports = EN; else window.EN = EN;

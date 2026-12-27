@@ -30,11 +30,12 @@
   const jeVolny = d => [0, 6].includes(dow(d)) || jeSviatok(d);
 
   /* Koľko pracovných dní treba vziať; deň s odletom od 16:00 sa neráta. */
+  const VOLNA = new Map();
   function dniVolna(von, spat) {
-    let n = 0;
+    const k = von.slice(0, 10) + (von.slice(11) >= "16:00" ? "v" : "r") + spat.slice(0, 10); if (VOLNA.has(k)) return VOLNA.get(k); let n = 0;
     for (let d = von.slice(0, 10); d <= spat.slice(0, 10); d = plus(d, 1))
       if (!jeVolny(d) && !(d === von.slice(0, 10) && von.slice(11) >= "16:00")) n++;
-    return n;
+    if (VOLNA.size > 5000) VOLNA.clear(); VOLNA.set(k, n); return n;
   }
   /* Víkend = obsahuje sobotu aj nedeľu, alebo sviatok v pracovnom týždni. */
   function jeVikend(a, b) {

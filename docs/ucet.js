@@ -74,9 +74,10 @@ async function ucVstup() {
   const e = ucForm.email.trim().toLowerCase(), novy = ucForm.rezim === "novy", d = await ucAuth(novy ? "signUp" : "signInWithPassword", { email: e, password: ucForm.heslo, returnSecureToken: true });
   UC = { uid: d.localId, email: (d.email || e).toLowerCase(), rt: d.refreshToken, m: {}, pr: null, nove: 1 }; ucTok = { t: d.idToken, do: Date.now() + d.expiresIn * 1000 }; ucForm.heslo = ""; ucUloz(); await ucSync(); vyStart(); if (novy) letiskaPanel(true);
 }
+/* Každý krok sa dá zopakovať: ak niečo zlyhá, účet ostane a ďalšie ťuknutie pokračuje. Dvojica a správca sa druhýkrát nemažú, 403 pri podpore znamená, že tam nič nie je. */
 async function ucZmaz() {
   const d = await ucAuth("signInWithPassword", { email: UC.email, password: ucForm.heslo, returnSecureToken: true }); ucTok = { t: d.idToken, do: Date.now() + d.expiresIn * 1000 };
-  if (UC.pr && (UC.pr.moje || UC.pr.stav === "ano")) await ucDb("/spojenia/" + UC.pr.id, { method: "DELETE" }); await ucDb("/upozornenia/" + UC.uid, { method: "DELETE" }); S.push = false; await ucDb("/podpora/" + UC.uid, { method: "DELETE" }); if (UC.spr) await ucDb("/spravcovia/" + UC.uid, { method: "DELETE" }); await ucDb("/ludia/" + UC.uid, { method: "DELETE" }); await ucAuth("delete", { idToken: d.idToken }); ucForm = { rezim: "novy", email: "", heslo: "", komu: "", zmaz: false }; ucPrec();
+  if (UC.pr && (UC.pr.moje || UC.pr.stav === "ano")) { await ucDb("/spojenia/" + UC.pr.id, { method: "DELETE" }); UC.pr = null; } await ucDb("/upozornenia/" + UC.uid, { method: "DELETE" }); S.push = false; await ucDb("/podpora/" + UC.uid, { method: "DELETE" }).catch(e => { if (e.kod !== 403) throw e; }); if (UC.spr) { await ucDb("/spravcovia/" + UC.uid, { method: "DELETE" }); UC.spr = 0; } await ucDb("/ludia/" + UC.uid, { method: "DELETE" }); await ucAuth("delete", { idToken: d.idToken }); ucForm = { rezim: "novy", email: "", heslo: "", komu: "", zmaz: false }; ucPrec();
 }
 function ucPole(k, typ, t, ac) { const i = el("input", "odkaz"); i.type = typ; i.placeholder = t; i.autocomplete = ac; i.setAttribute("aria-label", t); i.value = ucForm[k]; i.oninput = () => { ucForm[k] = i.value; }; return i; }
 let ucOtv = null;
