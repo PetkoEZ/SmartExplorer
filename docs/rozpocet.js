@@ -1,15 +1,16 @@
 "use strict";
 /* Prekvap nás: suma za všetkých a termín, appka hneď ukáže tri hotové výlety z rôznych miest. Cena je tá istá ako v zozname: letenky, doprava a hotel.
    Filtre zo zoznamu platia aj tu, len hľadané mesto nie, lebo pole na hľadanie tu nie je vidieť. */
+const rzHot = () => S.typ !== "den" && S.spanie !== "bez" && !D.vypnute?.includes("HOT"); // s vypnutými hotelmi rátame len letenky a dopravu
 function rzKand() {
   const h = S.hladaj; S.hladaj = "";
-  try { return vysledky().filter(g => !J.domace(D, g[0]) && !NAV.includes(g[0].m)).flat().map(x => { const s = x.noci ? spolu(x) : null; return { x, s, suma: x.noci ? s?.suma : skutocna(x).suma }; }).filter(y => y.suma); } finally { S.hladaj = h; }
+  try { return vysledky().filter(g => !J.domace(D, g[0]) && !NAV.includes(g[0].m)).flat().map(x => { const s = x.noci ? spolu(x) : null; return { x, s, suma: s ? s.suma : x.noci && rzHot() ? null : skutocna(x).suma }; }).filter(y => y.suma); } finally { S.hladaj = h; }
 }
 /* Tri rôzne dôvody a tri rôzne mestá: cena, hotel (bez hotela zľava na letenkách) a čas. Mestá z TIPY už boli ukázané. */
 function rzTri(l) {
   const v = [], dal = TIPY.length > 0, zl = y => J.hodnot(y.x, BEZNE)?.pct || 0, pridaj = (nazov, sk, smie = () => true) => { const k = l.filter(y => !TIPY.includes(y.x.m) && !v.some(q => q.x.m === y.x.m) && smie(y)); if (k.length) v.push({ ...k.reduce((a, y) => { const p = sk(y), q = sk(a); return p > q || (p === q && y.suma < a.suma) ? y : a; }), nazov }); };
   pridaj(dal ? T("Ďalší lacný výlet") : T("Najlacnejší"), y => -y.suma);
-  if (S.typ === "den" || S.spanie === "bez") pridaj(T("Veľká zľava na letenkách"), zl, y => zl(y) >= 10); else pridaj(dal ? T("Ďalší s dobrým hotelom") : T("Najlepší hotel"), y => y.s?.h?.r || 0, y => y.s?.h?.r >= 4);
+  if (!rzHot()) pridaj(T("Veľká zľava na letenkách"), zl, y => zl(y) >= 10); else pridaj(dal ? T("Ďalší s dobrým hotelom") : T("Najlepší hotel"), y => y.s?.h?.r || 0, y => y.s?.h?.r >= 4);
   pridaj(dal ? T("Ďalší s dlhým pobytom") : T("Najviac času na mieste"), y => y.x.hodin); return v;
 }
 const rzDo = () => rzKand().filter(y => y.suma <= S.rozpocet);
@@ -28,7 +29,7 @@ function rzTerminy() {
   cip(T("Iný termín"), false, () => terminPanel({ nadpis: T("Kedy máte voľno?"), od: S.od, po: S.do, prvy: T("Vyberte prvý voľný deň"), druhy: T("vyberte posledný voľný deň"), hotovo: (a, b) => rzDni(a, b, false) })); return c;
 }
 function prekvapenie() {
-  if (tocim) return; const k = el("section", "karta kocka"), i = el("input"), c = el("div", "cis", `${S.rozpocet} €`), O = [k], hotel = S.typ !== "den" && S.spanie !== "bez";
+  if (tocim) return; const k = el("section", "karta kocka"), i = el("input"), c = el("div", "cis", `${S.rozpocet} €`), O = [k], hotel = rzHot();
   i.type = "range"; i.min = 60; i.max = 800; i.step = 10; i.value = S.rozpocet; i.setAttribute("aria-label", T("Rozpočet v eurách")); i.oninput = () => { c.textContent = mena(`${i.value} €`); }; i.onchange = () => { S.rozpocet = +i.value; TIPY = []; kresli(); };
   k.append(el("h2", "", T("Koľko chcete minúť?")), c, el("p", "", T`spolu ${pre()}, ${hotel ? T("aj s hotelom") : T("s dopravou do centra")}`), i); O.push(rzTerminy());
   if (hotel && !CENY) { O.push(el("p", "nic", T("Načítavam hotely…"))); return $("prek").replaceChildren(...O); }
