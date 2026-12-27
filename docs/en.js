@@ -1024,13 +1024,9 @@ const EN = {
  "Skúsiť znova": "Try again",
  "Vybraný termín už nenájdeme, ukazujeme najlacnejší.": "We no longer find the chosen dates, showing the cheapest.",
  "Zdieľať cestu": "Share journey",
- "Partnerský odkaz: za nákup cez {0} môžeme dostať províziu.": "Partner link: we may earn a commission if you buy through {0}.",
  "Provízie": "Commissions",
- "Appka nič nepredáva. Ak nakúpite cez partnerský odkaz, predajca nám môže dať províziu.": "The app does not sell anything. If you buy through a partner link, the seller may pay us a commission.",
  "Poradie, výber ani ceny v appke to neovplyvňuje. Výsledky radíme len podľa toho, čo si zvolíte.": "It does not affect the order, selection or prices in the app. Results are sorted only by what you choose.",
  "Predajca uvidí, že ste prišli z appky. Vaše meno ani e-mail mu neposielame.": "The seller will see that you came from the app. We do not send them your name or email.",
- "Stačia najbližšie 3 mesiace": "Just the next 3 months",
- "Ukázať aj ďalšie 3 mesiace": "Show 3 more months",
  "bez ubytovania": "no accommodation",
  ", bez ubytovania": ", no accommodation",
  "Taška v cene: {0} cm{1}": "Bag included: {0} cm{1}",
@@ -1181,7 +1177,6 @@ const EN = {
  "ako {0}": "like {0}",
  "dobrá cena": "good price",
  "Pre vás": "For you",
- "Tipy skladáme z výletov, ktoré ste si uložili, kúpili alebo pozreli. Nič z toho neopúšťa telefón.": "We base tips on trips you saved, bought or viewed. None of it leaves your phone.",
  "Mestá, ktoré už poznáte, sem nedávame.": "We leave out cities you already know.",
  "Nové trasy z vašich letísk": "New routes from your airports",
  "čoskoro": "soon",
@@ -1211,7 +1206,6 @@ const EN = {
  "{0} € na osobu": "€{0} per person",
  "Predĺžiť na {0} – {1} nocí": "Extend to {0} – {1} nights",
  "Lacné letenky na túto trasu zatiaľ nemáme. Ceny hľadáme každý deň.": "We have no cheap fares on this route yet. We look for prices every day.",
- "V najbližších 3 mesiacoch na túto trasu lacné letenky nemáme. Nové trasy často začínajú až neskôr.": "We have no cheap fares on this route in the next 3 months. New routes often start later.",
  "Výlet sa neuloží natrvalo": "This trip will not be saved for good",
  "V prehliadači nie je miesto alebo je zapnutý súkromný režim. Uložené výlety zmiznú po zatvorení appky.": "Your browser is out of space or in private mode. Saved trips will disappear when you close the app.",
  "Výlet si môžete poslať sebe cez tlačidlo Zdieľať.": "You can send the trip to yourself with the Share button.",
@@ -1225,5 +1219,6 @@ const EN = {
  "Najlacnejšie teraz": "Cheapest right now",
  "teraz nič lacné": "nothing cheap now",
  "Také mesto ani krajinu v ponuke nemáme.": "We have no such city or country on offer.",
- "Pre „{0}“ pri týchto filtroch nič nemáme.": "We have nothing for “{0}” with these filters."
+ "Pre „{0}“ pri týchto filtroch nič nemáme.": "We have nothing for “{0}” with these filters.",
+ "Tipy skladáme z výletov, ktoré ste si uložili, kúpili alebo pozreli. Počítame ich priamo v telefóne.": "We base tips on trips you saved, bought or viewed. We work them out right on your phone."
 }; if (typeof module === "object") module.exports = EN; else window.EN = EN;
