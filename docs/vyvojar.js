@@ -92,7 +92,7 @@ function vyObsah() {
   } else {
     O.push(el("p", "", verziaText())); if (D) { for (const z of zdroje()) O.push(riadok(z.n, z.f === "g" ? "✓" : z.f === "o" ? T("staršie") : T("chýba")), el("p", "meta", [z.t, z.p].filter(Boolean).join(" · ")));
       const n = {}, a = {}; for (const l of VSETKO.lety) { if (J.DOMACE[l.z]) n[l.z] = (n[l.z] || 0) + 1; a[l.a] = (a[l.a] || 0) + 1; } O.push(el("h3", "", T("Odlety podľa letiska"))); for (const k of Object.keys(J.DOMACE)) O.push(riadok(`${J.mn(J.DOMACE[k].n)} (${k})`, String(n[k] || 0))); O.push(el("h3", "", T("Lety podľa aerolínie"))); for (const [k, c] of Object.entries(a).sort((x, y) => y[1] - x[1])) O.push(riadok(AERO[k] || k, String(c))); }
-    O.push(ext(T("Behy servera na GitHube"), "https://github.com/PetkoEZ/SmartExplorer/actions", "trasa"));
+    O.push(ext(T("Behy servera na GitHube"), "https://github.com/PetkoEZ/letenky-zber/actions", "trasa"));
   }
   return O;
 }
