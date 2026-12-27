@@ -1,7 +1,7 @@
 "use strict";
 /* Cesta s deťmi. S.deti = veky detí. Deti od 2 rokov majú vlastné sedadlo a sú zarátané v S.osob, bábätká do 2 rokov letia na kolenách a v S.osob nie sú.
-   VYSKY = rozdiel výšok medzi pamiatkami v centre v metroch (10. až 90. percentil, Copernicus DEM cez open-meteo.com, 12/2026), len mestá od 30 m. */
-const VYSKY = {};
+   VYSKY = rozdiel výšok medzi pamiatkami v centre v metroch (10. až 90. percentil, Copernicus DEM cez open-meteo.com, 12/2026), len mestá s aspoň ôsmimi bodmi. Ostatné nepoznáme a povieme to. */
+const VYSKY = {"Neapol": 208, "Jerevan": 144, "Lyon": 111, "Baku": 98, "Stuttgart": 93, "Ammán": 74, "Budapešť": 74, "Praha": 73, "Nice": 72, "Marseille": 67, "Lisabon": 66, "Sarajevo": 65, "Porto": 60, "Belehrad": 59, "Solún": 58, "Bratislava": 57, "Malaga": 57, "Bristol": 55, "Newcastle": 53, "Atény": 52, "Edinburgh": 52, "Liverpool": 52, "Brusel": 44, "Göteborg": 44, "Cagliari": 40, "Rím": 38, "Vilnius": 38, "Skopje": 36, "Londýn": 35, "Tallinn": 35, "Madrid": 34, "Izmir": 31, "Oslo": 30, "Štokholm": 28, "Hamburg": 27, "Palermo": 27, "Katánia": 26, "Helsinki": 25, "Manchester": 25, "Paríž": 25, "Istanbul": 21, "Amsterdam": 20, "Girona": 20, "Krakov": 20, "Miláno": 20, "Turín": 20, "Viedeň": 18, "Poznaň": 17, "Toulouse": 15, "Benátky": 14, "Sofia": 14, "Valencia": 14, "Bazilej": 13, "Kodaň": 12, "Dublin": 11, "Gdansk": 11, "Kolín nad Rýnom": 11, "Priština": 11, "Tirana": 11, "Zaragoza": 11, "Berlín": 10, "Sevilla": 10, "Vroclav": 10, "Bologna": 9, "Bukurešť": 9, "Riga": 9, "Marakéš": 8, "Düsseldorf": 7, "Pisa": 6, "Varšava": 6, "Košice": 3, "Rimini": 3};
 /* Poplatok za bábätko na kolenách, € za let: Ryanair, easyJet podľa Which? 2025, Wizz Air 27 až 32 podľa tlače, ostatné sú odhad. Klasické aerolínie berú zvyčajne 10 % z ceny. */
 const BABA = { FR: 25, W6: 30, U2: 29, VY: 30 }, SIET = ["OS", "LH", "LX", "TK", "AF", "KL", "BA", "IB", "SN", "AY", "A3", "LO"];
 const deti = () => (Array.isArray(S.deti) ? S.deti : []).map(v => Math.floor(+v)).filter(v => v >= 0 && v <= 17).slice(0, 5), babatka = () => deti().filter(v => v < 2).length, detiSed = () => deti().filter(v => v >= 2);
@@ -21,7 +21,7 @@ function detiPozor(x, PL) {
   const V = [], d = najmladsie(), o = x.t.o.slice(11), p = x.s.p.slice(11), noc = x.s.p.slice(0, 10) > x.s.o.slice(0, 10); if (d == null) return V;
   for (const m of [x.m, x.m2].filter(Boolean)) {
     if (m === "Benátky") V.push([d < 4 ? 3 : 1, T("Benátky: takmer každý most má schody a autá ani autobusy v centre nejazdia. S kočíkom je to náročné, vezmite nosič.")]);
-    else if (kopec(m) === 2) V.push([d < 6 ? 3 : 1, T`${J.mn(m)} je do kopca, medzi pamiatkami je rozdiel asi ${VYSKY[m]} výškových metrov. S kočíkom alebo malým dieťaťom rátajte s MHD.`]);
+    else if (kopec(m) === 2) V.push([d < 6 ? 3 : 1, T`${J.mn(m)}: časť pamiatok je do kopca, rozdiel je asi ${VYSKY[m]} výškových metrov. S kočíkom alebo malým dieťaťom rátajte s MHD.`]);
     else if (kopec(m) === 1 && d < 4) V.push([1, T`${J.mn(m)}: časť pamiatok je do kopca, hodí sa nosič.`]);
   }
   if (!x.noci && d < 6) V.push([3, T("Jednodňový výlet znamená dva lety a celý deň na nohách. Pre malé dieťa radšej vyberte aspoň jednu noc.")]);
@@ -33,7 +33,7 @@ const narocne = x => detiPozor(x).some(v => v[0] === 3);
 function detiKarta(x, PL) {
   if (!deti().length) return null; const k = el("section", "karta detik"), V = detiPozor(x, PL), t = V.some(v => v[0] === 3), u = el("ul"), h = el("h2", "", t ? T("S dieťaťom náročné") : V.length ? T("S dieťaťom to pôjde") : T("S dieťaťom v pohode")), b = babatka();
   h.append(info(T("Cesta s dieťaťom"), T("Dieťa od 2 rokov platí v nízkonákladových aerolíniách zvyčajne rovnakú letenku ako dospelý. Do 2 rokov letí na kolenách za poplatok, ktorý je v cene ako odhad."), T("Skladací kočík väčšina aerolínií berie zadarmo, overte si to pri kúpe."), T("Dieťa potrebuje vlastný pas alebo občiansky preukaz. Ak cestuje len s jedným rodičom alebo s niekým iným, vezmite si súhlas rodičov."), T("Náročnosť mesta sme vypočítali z výšok pamiatok nad morom, povrch chodníkov nepoznáme.")));
-  for (const [z, q] of V) u.append(el("li", z === 3 ? "tazke" : "", q)); if (b) u.append(el("li", "", T`Bábätko na kolenách je v cene ako odhad ${Math.round(babaLet(x.t) + babaLet(x.s))} € za oba lety.`)); if (!V.length) u.append(el("li", "", T("Časy letov aj mesto sú s dieťaťom v poriadku."))); k.append(h, u); return k;
+  for (const [z, q] of V) u.append(el("li", z === 3 ? "tazke" : "", q)); if (b) u.append(el("li", "", T`Bábätko na kolenách je v cene ako odhad ${Math.round(babaLet(x.t) + babaLet(x.s))} € za oba lety.`)); if (!V.length) u.append(el("li", "", [x.m, x.m2].every(m => !m || VYSKY[m] != null) ? T("Časy letov aj mesto sú s dieťaťom v poriadku.") : T("Časy letov sú s dieťaťom v poriadku. Či je mesto kopcovité, zatiaľ nevieme."))); k.append(h, u); return k;
 }
 const detiZnak = p => { const s = deti().length ? J.smerDetmi(p) : ""; return s === "schody" ? el("span", "dz sch", T("asi veľa schodov")) : s === "super" ? el("span", "dz sup", T("deti to bude baviť")) : null; };
 function detiZmena(nove) {

@@ -1081,7 +1081,7 @@ const EN = {
  "Najlepšie hodnotený": "Best rated",
  "Najlacnejší dobre hodnotený": "Cheapest well-rated",
  "Najbližšie k centru": "Closest to the centre",
- "Okruh": "Multi-city",
+ "Okruh": "Tour",
  "Kamkoľvek": "Anywhere",
  "Taliansko": "Italy",
  "Španielsko a Portugalsko": "Spain & Portugal",
@@ -1125,7 +1125,7 @@ const EN = {
  "dospelého": "adult",
  "dospelých": "adults",
  "Benátky: takmer každý most má schody a autá ani autobusy v centre nejazdia. S kočíkom je to náročné, vezmite nosič.": "Venice: almost every bridge has steps and there are no cars or buses in the centre. Hard with a pushchair, bring a carrier.",
- "{0} je do kopca, medzi pamiatkami je rozdiel asi {1} výškových metrov. S kočíkom alebo malým dieťaťom rátajte s MHD.": "{0} is hilly, with about {1} metres of height difference between the sights. With a pushchair or a small child, plan on public transport.",
+ "{0}: časť pamiatok je do kopca, rozdiel je asi {1} výškových metrov. S kočíkom alebo malým dieťaťom rátajte s MHD.": "{0}: some sights are uphill, with about {1} metres of height difference. With a pushchair or a small child, plan on public transport.",
  "{0}: časť pamiatok je do kopca, hodí sa nosič.": "{0}: some sights are uphill, a carrier helps.",
  "Jednodňový výlet znamená dva lety a celý deň na nohách. Pre malé dieťa radšej vyberte aspoň jednu noc.": "A day trip means two flights and a whole day on your feet. With a small child, stay at least one night.",
  "Odlet je už o {0}, dieťa budete budiť v noci.": "The flight leaves at {0}, so you will have to wake the child at night.",
@@ -1165,5 +1165,7 @@ const EN = {
  "s dieťaťom náročné": "hard with a child",
  "S malým dieťaťom rátame v každom meste aspoň dve noci.": "With a small child we plan at least two nights in each city.",
  "Osoby (aj deti od 2 rokov)": "People (incl. children from 2)",
- "zastávok": "stops"
+ "zastávok": "stops",
+ "Deti": "Children",
+ "Časy letov sú s dieťaťom v poriadku. Či je mesto kopcovité, zatiaľ nevieme.": "Flight times are fine with a child. We don't know yet whether the city is hilly."
 }; if (typeof module === "object") module.exports = EN; else window.EN = EN;

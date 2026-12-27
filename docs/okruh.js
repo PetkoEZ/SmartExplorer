@@ -40,7 +40,7 @@ function okruhKresli() {
   const M = [...new Set(J.SPOJE.flatMap(s => s.slice(0, 2)))].filter(m => !o.kraj || kr.includes(kraje.get(m))).sort((a, b) => J.mn(a).localeCompare(J.mn(b), LOC)), dnes = dnesD(), mes = [...new Set(D.lety.map(l => l.o.slice(0, 7)))].filter(m => m >= dnes.slice(0, 7)).sort(), g = el("div", "okrg");
   g.append(okrVyber(T("Musí tam byť"), [["", T("je mi to jedno")], ...M.map(m => [m, J.mn(m)])], o.mesto, h => okrZmen({ mesto: h })), okrVyber(T("Počet nocí"), OKR_NOCI.map(n => [n[0], `${n[1]} – ${n[2]}`]), o.noci, h => okrZmen({ noci: h })),
     okrVyber(T("Spanie"), [["hotel", T("S hotelom")], ["hostel", T("Aj hostely")], ["bez", T("Bez ubytovania")]], S.spanie, okrSpanie), okrVyber(T("Najviac na osobu"), [200, 300, 400, 500, 700, 1000].map(e => [String(e), `${e} €`]), String(o.strop), h => okrZmen({ strop: +h })), okrVyber(T("Kedy"), [["", T("kedykoľvek")], ...mes.map(m => [m, new Date(m + "-15").toLocaleDateString(LOC, { month: "long", year: "numeric" })])], o.mes, h => okrZmen({ mes: h })));
-  k.append(g, OKR.deti);
+  { const p = el("div", "pole"); p.append(el("span", "n", T("Deti")), OKR.deti); g.append(p); } k.append(g);
   if (!majuLety()) k.append(...bezLetov());
   else if (cenyCaka && S.spanie !== "bez") O.push(el("p", "nic", T("Načítavam hotely…")));
   else {
