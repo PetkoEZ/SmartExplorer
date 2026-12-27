@@ -199,6 +199,7 @@ t("Ryanair: malé letiská a mesačné ceny idú prvé", () => { const { poradie
 t("tlač berie program z obrazovky a je dostupná offline, odkaz pozná značku poslaného plánu", () => {
   const fs = require("fs"), s = fs.readFileSync(__dirname + "/docs/tlac.js", "utf8"), pl = fs.readFileSync(__dirname + "/docs/app.js", "utf8"), sw = fs.readFileSync(__dirname + "/docs/sw.js", "utf8"), html = fs.readFileSync(__dirname + "/docs/index.html", "utf8");
   a.ok(!/\bJ\.plan\(/.test(s)); a.ok(sw.includes('"tlac.js"') && html.includes("tlac.js?v=")); a.ok(pl.includes("P.tl = {")); a.match("#v=abc-_1.p", /^#v=([\w-]+)(\.[hp])?$/); a.ok(pl.includes("(\\.[hp])?$/"));
+});
 t("Naživo: práve trvajúci krok, čas na cestu a pásma", () => {
   const l = (z, k, o, p) => ({ a: "FR", z, k, o, p }), tz = { BTS: "Europe/Bratislava", STN: "Europe/London" }, u = (h, m = 0) => Date.UTC(2027, 1, 1, h, m), x = { t: l("BTS", "STN", "2027-02-01T07:00", "2027-02-01T08:20"), s: l("STN", "BTS", "2027-02-01T18:00", "2027-02-01T21:10") };
   const K = J.kroky(x, [{ d: "2027-02-01", body: [{ od: 600, do: 660, p: { n: "X" }, cesta: 10 }, { od: 700, do: 760, p: { n: "Y" }, cesta: 20 }] }], tz), kde = (...h) => { const z = J.naZivo(K, u(...h)); return z.i < 0 ? "koniec" : K[z.i].k + (K[z.i].b?.p.n || "") + (z.ide ? "+" : ""); };
