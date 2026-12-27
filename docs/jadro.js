@@ -223,7 +223,8 @@
     }
     return von;
   }
-  const trvanie = p => { const t = `${p.n} ${p.o || ""}`.toLowerCase();
+  const trvanie = p => { if (p.min) return p.min; const t = `${p.n} ${p.o || ""}`.toLowerCase();
+    if (/shopping (mall|gallery)/.test(t)) return 30;
     return /múze|muze|musée|muse[ouu]|galér|galler|palác|palace|palazzo|hrad(?![a-zá-ž])|zámok|zámek|castle|castel|tower of|zoo|akvár|aquar/.test(t) ? 90 : /kostol|kostel|katedr|cathedral|bazil|basilic|chrám|church|dóm|kapln|synag|mešit|mosque|kláštor/.test(t) ? 40 : /námest|náměst|square|most\b|bridge|oblúk|arch\b|fontán|fountain|schod|steps|ulica|street|piazza|plaza|socha|statue|brán|gate|pamätník|monument/.test(t) ? 20 : 45; };
   /* Koľko minút po pristátí je človek v meste a koľko pred odletom má z mesta vyraziť. Pri vzdialených letiskách (Beauvais, Hahn) viac. */
   const po15 = m => Math.ceil(m / 15) * 15, doMesta = k => Math.max(90, po15(45 + doCentra(k))), zMesta = k => Math.max(180, po15(120 + doCentra(k)));

@@ -353,7 +353,7 @@ const hash = h => { try { history.replaceState(history.state, "", location.pathn
 function nacitajMesto(m) {
   if (MESTO[m] !== undefined) return; MESTO[m] = null;
   if (!J.slug(m)) { MESTO[m] = false; return; } // aj mesto, kam teraz nič nelieta, môže byť v uloženom alebo poslanom pláne
-  const h = () => kresli(); skript(`mesta/${J.slug(m)}.js`, () => { MESTO[m] = window.MESTO?.[m] || false; h(); }, () => { MESTO[m] = false; h(); });
+  const h = () => kresli(); skript(`mesta/${J.slug(m)}.js`, () => tipyNacitaj(() => { MESTO[m] = upravMesto(m, window.MESTO?.[m]) || false; h(); }), () => { MESTO[m] = false; h(); });
 }
 let spatY = 0;
 function kPlanu(x, hotel, chyba) { pamHladanie(); uvodHotovo(); if (S.typ !== "plan") histKoren(); if (S.typ !== "plan") { spat = S.typ; spatY = scrollY; try { history.pushState({ plan: 1 }, "", location.href.replace(/#.*/, "") + "#v="); } catch {} } P = { x, hotel: hotel || hotelUlo(x), ...prgNacitaj(x), chyba, sek: spat === "byt" && !aktivny(x) ? "hotel" : prvaSek(x) }; S.typ = "plan"; kresli(); scrollTo(0, 0); }
@@ -451,7 +451,7 @@ function planuj() {
   else {
     for (const m of [x.m, m2]) { const q = m && pasceKarta(m, !!m2); if (q) B.append(q); } B.append(zoznam(x)); if (M) B.append(jedloKarta(x.m, M, x.noci && h ? h : M.c, !!m2)); if (m2 && M2) B.append(jedloKarta(m2, M2, h2 || M2.c, true)); if (!M || (m2 && M2 === null)) B.append(el("p", "nic", M === false ? T("Pre toto mesto nemáme údaje.") : T("Načítavam…"))); else if (!M.pamiatky.length && !(M2 && M2.pamiatky.length)) B.append(el("p", "nic", T("Pamiatky pre toto mesto ešte dopĺňame. Program si môžete zložiť z vlastných miest.")));
     if (PL) {
-      const jeme = new Set(); B.append(...prgLista());
+      const jeme = new Set(); B.append(...programHore(PL, x, m2, M, M2, h, h2), ...prgLista());
       for (const d of PL || []) { const MD = d.m === m2 && M2 ? M2 : M, start = MD === M2 && m2 ? h2 || M2.c : x.noci && h ? h : M.c; let tu = start;
         const k = el("section", "karta"), t = el("div", "vrch"); t.append(el("h2", "", den(d.d) + (m2 ? ` · ${d.m}` : ""))); if (d === PL[0]) t.append(info(T("Ako plánujeme"), T("Blízke miesta dávame do jedného dňa a hľadáme najkratšiu cestu. Časy sú odhad."), T("Z letiska do mesta rátame aspoň 90 minút a na letisko vyrážame aspoň 3 hodiny pred odletom. Pri vzdialenom letisku je to viac."), T("So sviatkami nerátame, tie nájdete v časti Čo bude zatvorené."), T("Vstupné a otváracie hodiny si pred cestou overte."))); k.append(t);
         const u = [m2 && d.d === st0 && d.m === m2 && sp ? T`presun ${sp.cim} asi ${trva(sp.min)}` : "", d.d === x.t.p.slice(0, 10) ? T`prílet ${x.t.p.slice(11)}` : "", d.d === prgOdchod(x).d && !(m2 && d.m === x.m) ? T`na letisko vyrazte o ${prgOdchod(x).c}` : "", po?.dni?.[d.d] || ""].filter(Boolean); if (u.length) k.append(el("p", "meta", u.join(" · ")));
@@ -459,7 +459,7 @@ function planuj() {
         for (const b of d.body) { const r = el("div", "bod"), z = el("div"), i = el("div"); r.append(el("span", "cas", J.cas(b.od)), z);
           if (b.obed) { const q = najblizsie(MD, tu, jeme)[0]; if (q) { jeme.add(q.n); const o = el("p", "odk"); o.append(navigovat(q), ext(T("Mapa"), mapaJedla(q, MD === M2 ? m2 : x.m))); i.append(el("b", "", T`Obed: ${q.n}`), el("small", "", popisJedla(q)), o); } else i.append(el("b", "", T("Rýchly obed")), el("small", "", "45 min")); }
           else { const p = b.p; if (p.y != null) tu = p; if (p.f) z.append(foto(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.f)}?width=240`)); const zn = detiZnak(p); i.append(el("b", "", prgNazov(p)), ...(zn ? [zn] : []), el("small", "", [prgCesta(b), kratkyVstup(p)].filter(Boolean).join(" · ")), ...prgPoz(b)); const o = el("p", "odk"); o.append(navigovat(prgCiel(p, d.m || x.m), b.pesi === false ? "transit" : "walking")); if (p.w || p.i) o.append(ext(p.w ? T("Web") : T("Viac"), p.w || p.i)); o.append(tlac(T("Vynechať"), () => prgVynechaj(p), "vyn")); i.append(o); }
-          z.append(i); if (b.p) prgUchop(r, d, b); k.append(r); }
+          z.append(i); tipDoRiadku(r, b, b === d.body.at(-1) && MD); if (b.p) prgUchop(r, d, b); k.append(r); }
         const Q = d.body.filter(b => b.p?.y != null); if (Q.length > 1) k.append(ext(T("Celá trasa v mape"), "https://www.google.com/maps/dir/?api=1&" + new URLSearchParams({ origin: `${start.y ?? start.lat},${start.x ?? start.lon}`, destination: `${Q.at(-1).p.y},${Q.at(-1).p.x}`, waypoints: Q.slice(0, -1).map(b => `${b.p.y},${b.p.x}`).join("|"), travelmode: "walking" }), "trasa")); prgDen(k, d); B.append(k); }
       if (P.vyn.length && !P.dni) B.append(tlac(T`Vrátiť vynechané (${P.vyn.length})`, () => { (P.spatky ??= []).push({ vyn: P.vyn, dni: null }); P.vyn = []; prgPoZmene(); }, "dalej"));
     }
@@ -550,7 +550,7 @@ function hotely(ch, poz = "") {
   if (!Object.values(D.letiska).some(l => l.m === m)) { H.replaceChildren(el("p", "nic", T("Pre toto mesto nemám zoznam hotelov. Použite Booking nižšie."))); P.replaceChildren(); return; }
   if (M === undefined) {
     MESTO[m] = null; const hotovo = () => { if (S.typ === "byt" && S.bmesto.trim() === m) kresli(); };
-    skript(`mesta/${J.slug(m)}.js`, () => { MESTO[m] = window.MESTO?.[m] || false; hotovo(); }, () => { MESTO[m] = false; hotovo(); });
+    skript(`mesta/${J.slug(m)}.js`, () => tipyNacitaj(() => { MESTO[m] = upravMesto(m, window.MESTO?.[m]) || false; hotovo(); }), () => { MESTO[m] = false; hotovo(); });
   }
   if (!M) { H.replaceChildren(el("p", "nic", MESTO[m] === false ? T("Hotely pre toto mesto sa nepodarilo načítať. Použite Booking nižšie.") : T("Načítavam hotely…"))); P.replaceChildren(); return; }
   const n = noci(), ceny = new Map((CENY?.v[[m, S.bod, S.bdo].join("|")] || []).map(c => [c[0], c])), dane = CENY?.dane || 1.17;
@@ -600,7 +600,7 @@ function hotely(ch, poz = "") {
   // pamiatky
   const zd = V || M.c, pk = el("div", "pamy"), nd = el("div", "vrch"); nd.append(el("h2", "odd", T("Čo pozrieť")));
   for (const p of M.pamiatky) { const r = el("div", "pam"), t = el("div"), o = el("p", "odk"), f = el("span"); if (p.f) f.append(foto(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.f)}?width=330`));
-    t.append(el("b", "", pn(p)), el("small", "", `${kmt(J.km(zd, p))} · ${kratkyVstup(p)}`)); o.append(ext(T("Trasa"), navUrl(p, J.km(zd, p) * 1.3 <= 3 ? "walking" : "transit", zd))); if (p.w || p.i) o.append(ext(T("Viac"), p.w || p.i)); if (p.h) o.append(tlac(T("Hodiny"), () => panel(pn(p), () => [el("p", "", hodiny(p.h)), el("p", "meta", T("Pred cestou si ich overte."))]), "vyn")); t.append(o); r.append(f, t); pk.append(r); }
+    t.append(el("b", "", pn(p)), el("small", "", `${kmt(J.km(zd, p))} · ${kratkyVstup(p)}`)); o.append(ext(T("Trasa"), navUrl(p, J.km(zd, p) * 1.3 <= 3 ? "walking" : "transit", zd))); if (p.w || p.i) o.append(ext(T("Viac"), p.w || p.i)); if (p.h) o.append(tlac(T("Hodiny"), () => panel(pn(p), () => [el("p", "", hodiny(p.h)), el("p", "meta", T("Pred cestou si ich overte."))]), "vyn")); o.append(tipTlac(p, M)); t.append(o); r.append(f, t); pk.append(r); }
   P.replaceChildren(...(M.pamiatky.length ? [nd, pk] : []));
 }
 /* Karta výletu: fotka, cena spolu a tri fakty. */
