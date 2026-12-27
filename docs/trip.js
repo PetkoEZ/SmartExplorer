@@ -60,6 +60,8 @@ function tripDetail(x) {
     const p = el("div", "jr"), t = el("div"), noc = hotelT(c.m, c.a, c.b, x.Z[i].noci0); t.append(el("b", "", c.m), el("small", "", `${den(c.a)} – ${den(c.b)}${noc ? ` · ${T`hotel asi ${Math.round(noc)} €`}` : ""}`)); p.append(t); if (c.a !== c.b) p.append(ext(T("Hotely"), bookMesto(c.m, c.a, c.b))); k.append(p);
     const h = x.H[i]; if (!h) return; if (h.o) return let0(h); const q = el("div", "jr"), r = el("div"); r.append(el("b", "", `${J.mn(c.m)} → ${J.mn(x.Z[i + 1].m)}`), el("small", "", T`${T(h.zem.cim)} asi ${trva(h.zem.min)}, okolo ${h.c} € na osobu`)); q.append(r, ext(T("Nájsť spojenie"), trasaMiest({ m: c.m }, x.Z[i + 1].m))); k.append(q);
   }); let0(x.s); k.append(taskaRiadok([x.t.a, ...x.H.filter(h => h.o).map(h => h.a), x.s.a]));
+  { const L = [x.t, x.s, ...x.H.filter(h => h.o)], l = L.reduce((a, y) => a + y.c, 0) * S.osob, b = L.reduce((a, y) => a + (+S.bat ? J.batLet(y.a, +S.bat, S.batv) * (+S.batks || 1) : 0) + babaLet(y), 0), h = x.Z.reduce((a, c) => a + hotelT(c.m, c.a, c.b, c.noci0), 0), r = (t, v) => riadok(t, T`asi ${Math.round(v)} €`);
+    k.append(r(T("Letenky"), l), ...(b ? [r(babatka() ? T("Navyše") : T("Batožina"), b)] : []), ...(h ? [r(T("Hotel"), h)] : []), r(T("Doprava"), x.suma - Math.round(l) - (b ? Math.round(b) : 0) - (h ? Math.round(h) : 0)), r(T("Spolu"), x.suma)); }
   if (x.s.k !== x.t.z) k.append(el("p", "vystraha", T`Vraciate sa na iné letisko (${letisko(x.s.k)}).`));
   k.append(el("p", "meta", T("Sú to samostatné letenky. Ak sa jeden let zruší alebo mešká, ostatné vám nemusia preplatiť. Najprv overte všetky ceny, až potom kupujte."))); return k;
 }
