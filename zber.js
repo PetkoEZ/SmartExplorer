@@ -246,6 +246,9 @@ async function main() {
   // Predošlá cena letu (ak sa zmenila) a denná história najnižšej a bežnej ceny trasy.
   if (stare) { const p = new Map(stare.lety.map(l => [[l[0], l[1], l[2], l[3]].join(), l])); for (const l of lety) { const s = p.get([l.a, l.z, l.k, l.o].join()); const c = s && (s[5] !== l.c ? s[5] : s[7]); if (c) l.pred = c; } }
   historia(lety, teraz.slice(0, 10));
+  // Koľko letov od včera zdraželo a zlacnelo; len zdroje, ktoré sa dnes aj naposledy načítali celé.
+  if (stare && denSK(stare.kedy) !== denSK(teraz)) { const f = path.join(path.dirname(DATA), "trend.js"), w = {}; try { new Function("window", fs.readFileSync(f, "utf8"))(w); } catch {}
+    const cele = d => d.zdroje.filter(z => z.stav === "ok" && z.kedy).map(z => z.id), vcera = cele(stare); uloz(f, "window.TREND=" + JSON.stringify(J.trend(w.TREND || {}, rozbal(stare), lety, denSK(teraz), cele({ zdroje }).filter(z => vcera.includes(z)))) + ";\n"); }
   const pouzite = new Set(lety.flatMap(l => [l.z, l.k]));
   const L = Object.fromEntries([...pouzite].map(k => [k, { n: letiska[k]?.n || k, m: MESTA[k] || letiska[k]?.m || letiska[k]?.n || k, kraj: letiska[k]?.kraj, tz: letiska[k]?.tz || stare?.letiska[k]?.tz }]));
   const data = { kedy: teraz, domov: DOMOV, limit: cfg.upozornit_do_eur, zdroje, letiska: L, lety };
