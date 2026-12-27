@@ -16,9 +16,9 @@ const PRG = (J => {
   const vymen = (dni, a, b) => dni.map((l, i) => (i === a ? dni[b] : i === b ? dni[a] : l));
   /* O jedno miesto skôr alebo neskôr; na kraji dňa prejde do susedného dňa toho istého mesta. null = ďalej sa nedá. */
   function posun(dni, k, o, mesta) { const m = kde(dni, k); if (!m) return null; const [i, j] = m, n = j + o; if (n >= 0 && n < dni[i].length) return presun(dni, k, i, n); const s = i + o; return dni[s] && mesta[s] === mesta[i] ? presun(dni, k, s, o < 0 ? dni[s].length : 0) : null; }
-  /* Nové miesto ide v daný deň tam, kde pridá najmenej cesty a nespôsobí problém. */
+  /* Nové miesto ide v daný deň tam, kde pridá najmenej cesty a nespôsobí problém. Pevný čas má prednosť, radšej nevyjde iné miesto. */
   function vloz(dni, i, q, d, M, dieta) {
-    let n = null; for (let j = 0; j <= dni[i].length; j++) { const l = [...dni[i].slice(0, j), q, ...dni[i].slice(j)], b = J.rozvrh(d, l.map(y => miesto(y, M)).filter(Boolean), d.zac, dieta), c = b.reduce((a, y) => a + (y.poz ? 1000 : 0) + (y.cesta || 0), (b.at(-1)?.do || 0) / 10); if (!n || c < n.c) n = { c, l }; }
+    let n = null; for (let j = 0; j <= dni[i].length; j++) { const l = [...dni[i].slice(0, j), q, ...dni[i].slice(j)], b = J.rozvrh(d, l.map(y => miesto(y, M)).filter(Boolean), d.zac, dieta), c = b.reduce((a, y) => a + (y.poz ? (y.p?.cas != null ? 20000 : 1000) : 0) + (y.cesta || 0), (b.at(-1)?.do || 0) / 10); if (!n || c < n.c) n = { c, l }; }
     return dni.map((l, k) => (k === i ? n.l : l));
   }
   /* Pevný čas miesta (c < 0 = bez neho). Miesto sa v dni posunie tam, kde čas vychádza najlepšie. */
