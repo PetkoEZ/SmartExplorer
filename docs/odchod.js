@@ -50,6 +50,20 @@ function overPlan(x) {
   const L = [x.t, x.s].filter(zivyLet); if (!L.length || L.every(cerstva) || ZIVO.has(idV(x) + S.osob) || navigator.onLine === false) return;
   const pred = x.cena; zivo(x).then(() => { if (S.typ !== "plan" || P?.x !== x) return; if (x.cena !== pred || zmenyCeny(x).length || mrtve(x).length) { P.ine = P.casy = null; kresli(); } else document.getElementById("zivo")?.replaceWith(stavCeny(x)); });
 }
+/* Okruh: po otvorení cesty overíme všetky jej lety Ryanairu. Termín ostane vybraný, aj keď sa jeho cena zmení. */
+/* Keď je let vypredaný, nastúpi ďalší termín; najviac trikrát za sebou, aby výpadok u Ryanairu nevyradil celú ponuku. */
+let cestaIde = false, cestaKol = { id: "", n: 0 }; const letyCesty = x => [x.t, ...x.H.filter(h => h.o), x.s].filter(zivyLet);
+function cestaCena(x) {
+  const L = letyCesty(x), O = L.filter(l => zivaL(l)?.c != null).map(l => zmenaLetu0(l, zivaL(l).bolo)).filter(Boolean), p = el("p", "meta"), Z = L.map(zivaL); p.id = "zivoc"; p.setAttribute("role", "status"); if (!L.length) return O;
+  p.textContent = cestaIde ? T("Overujem cenu u Ryanairu…") : Z.some(z => !z || z.chyba) ? T("Cenu sa teraz nepodarilo overiť u Ryanairu, je z poslednej kontroly.") : T`Cena u Ryanairu overená o ${new Date(Math.min(...Z.map(z => z.kedy))).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" })}.`; return [...O, p];
+}
+function overCesta(x) {
+  const L = letyCesty(x).filter(l => !cerstva(l)); if (cestaIde || !L.length || navigator.onLine === false) return; const kde = zast().map(y => y.m + y.n).join(); if (cestaKol.id !== kde || Date.now() - cestaKol.kedy > ZIVE_MS) cestaKol = { id: kde, n: 0, kedy: Date.now() }; if (cestaKol.n >= 3) return; cestaIde = true;
+  Promise.all(L.map(l => overLet(l))).finally(() => {
+    cestaIde = false; const Z = L.map(zivaL); cestaKol.n = Z.some(z => z?.c === null) ? cestaKol.n + 1 : 0; for (const l of L) if (zivaL(l)?.c === null) for (const d of TRV.dni.values()) for (const k in d) if (klucL(d[k]) === klucL(l)) delete d[k];
+    if (Z.some(z => z && !z.chyba && z.c !== z.bolo)) { OKR.pamat.clear(); if (!TRV.vyb) TRV.vyb = x.t.o + x.s.o; } if (S.typ === "trip") kresli();
+  });
+}
 /* Odkaz na kúpu: pri ťuknutí cenu overíme na pozadí. Ak sa líši, správa čaká v appke po návrate. */
 function odchod(e, lety, x) {
   const L = lety.filter(zivyLet); if (L.length) e.addEventListener("click", () => {
