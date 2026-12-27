@@ -54,7 +54,7 @@ function tripDetail(x) {
     const h = x.H[i]; if (!h) return; if (h.o) return let0(h); const q = el("div", "jr"), r = el("div"); r.append(el("b", "", `${J.mn(c.m)} → ${J.mn(x.Z[i + 1].m)}`), el("small", "", T`${T(h.zem.cim)} asi ${trva(h.zem.min)}, okolo ${h.c} € na osobu`)); q.append(r, ext(T("Nájsť spojenie"), trasaMiest({ m: c.m }, x.Z[i + 1].m))); k.append(q);
   }); let0(x.s);
   if (x.s.k !== x.t.z) k.append(el("p", "vystraha", T`Vraciate sa na iné letisko (${letisko(x.s.k)}).`));
-  k.append(el("p", "meta", T("Sú to samostatné letenky. Ak sa jeden let zruší alebo mešká, ostatné vám nemusia preplatiť. Najprv overte všetky ceny, až potom kupujte."))); return k;
+  k.append(el("p", "meta", T("Sú to samostatné letenky. Ak sa jeden let zruší alebo mešká, ostatné vám nemusia preplatiť. Najprv overte všetky ceny, až potom kupujte."))); { const i = provInfo(...[x.t, ...x.H.filter(h => h.o), x.s].map(l => odkaz(l.a, l.z, l.k, l.o.slice(0, 10))), ...x.Z.filter(c => c.a !== c.b).map(c => bookMesto(c.m, c.a, c.b))); if (i) k.append(i); } return k;
 }
 function tripKresli() {
   const z = zast(), k = el("section", "karta"), O = [k], posl = z.at(-1), dom = doMiest(), spatM = new Set(D.lety.filter(l => D.domov.includes(l.k)).map(l => D.letiska[l.z]?.m));
