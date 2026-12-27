@@ -1,5 +1,6 @@
 /* Anglický slovník: slovenský text v kóde je kľúč. {0}, {1} sú vložené hodnoty. */
 const EN = {
+ "obed": "lunch",
  "platené": "paid entry",
  "Byť na letisku {0}": "Be at the airport {0}",
  "Check-in a palubný lístok majte pripravený vopred.": "Check in and have your boarding pass ready in advance.",
