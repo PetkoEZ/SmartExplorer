@@ -31,7 +31,7 @@ jobs:
         run: node zber.js $ZNOVA
       # Letenky zverejníme hneď, ceny hotelov trvajú dlhšie.
       - name: Zverejnenie letov
-        run: .github/zverejni.sh "Lety $(date +%F)" docs/data.js docs/historia.js docs/trend.js stav.json stav-wizz.json
+        run: .github/zverejni.sh "Lety $(date +%F)" docs/data.js docs/historia.js docs/trend.js docs/nove.js stav.json stav-wizz.json stav-trasy.json
       - name: Lety na ďalšie mesiace
         run: node dalej.js || true
       - run: .github/zverejni.sh "Ďalšie mesiace $(date +%F)" docs/data2.js stav-dalej.json || true
