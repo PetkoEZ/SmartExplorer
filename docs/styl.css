@@ -154,3 +154,6 @@ body[data-okno=plan] main{padding-bottom:calc(var(--kb,112px) + 20px)}
 .kostra{display:grid;gap:16px}.kostra i{display:block;height:300px;border-radius:24px;background:linear-gradient(100deg,var(--p) 30%,var(--k) 50%,var(--p) 70%) 0/300% 100%;animation:kostra 1.4s linear infinite}@keyframes kostra{from{background-position:100% 0}to{background-position:0 0}}@media(min-width:900px){.kostra{grid-template-columns:repeat(3,1fr)}}@media(prefers-reduced-motion:reduce){.kostra i{animation:none}}
 @media(min-width:900px){.bgr{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .kostra{grid-column:1/-1}
+/* doprava z letiska */
+.dpz{padding:0 0 6px}.dpz+.dpz,.uprav>.dpz{border-top:1px solid var(--l);padding-top:6px}.dpd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:2px 0 10px;font-size:15px;line-height:1.4}.dpd dt{color:var(--m)}.dpd dd{margin:0}.dpl{margin:12px 0 0;font-weight:700}.spolu.dps{font-weight:500;font-size:14px}.dpr{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--l);font-size:15px}.dpr a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.lis .uprav>summary{min-height:48px}
+@media(min-width:900px){.lis .kup .hl2,.riadkova .kup .hl2{flex:0 1 240px}}
