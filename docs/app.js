@@ -743,7 +743,7 @@ function nacitaj() {
   if (!CENY) { cenyCaka = true; setTimeout(cenyHotovo, 2500); }
   skript("ceny.js", () => { const c = cenyCaka; CENY = window.CENY; cenyCaka = false; if (D) stav(); c ? kresli() : tichoKresli(); }, cenyHotovo);
   if (!window.OBCHOD) skript("data2.js", () => { dalejStav = "ok"; if (!mame) return; if (!zacate) return zacni(); pridajDalej(); bezMrtvych(); D = pripravD(); if (P?.chyba && /^#v=/.test(location.hash)) zOdkazu(); else { formular(); navForm(); tichoKresli(); } }, () => { dalejStav = "chyba"; if (mame) zacni(); });
-  s.onerror = () => { s.remove(); if (D) stav(); else $("stav").textContent = T("Ceny sa nepodarilo načítať. Ťuknite a skúste znova."); };
+  s.onerror = () => { s.remove(); if (D) return stav(); $("stav").textContent = T("chýba"); const n = el("div", "nic"); n.setAttribute("role", "alert"); n.append(el("p", "", T("Ceny sa nepodarilo načítať. Ťuknite a skúste znova.")), tlac(T("Obnoviť"), nacitaj, "", "znova")); $("zoznam").replaceChildren(n); };
   document.head.append(s);
   skript("more.js", tichoKresli); skript("nove.js", () => { if (window.NOVE?.length) tichoKresli(); }); skript("sviatky.js", () => { SVI = window.SVIATKY || null; tichoKresli(); });
   if (OB) return;
