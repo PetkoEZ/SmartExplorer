@@ -20,7 +20,7 @@ function oznamy() {
   w.replaceChildren(...O);
 }
 const videneTicho = () => { try { localStorage.setItem("letenky-oznamy-videne", JSON.stringify(OZNV)); } catch {} };
-const sukromie = () => { const p = el("p", "meta"); if (window.OBCHOD) return p; const a = el("a", "", T("Ochrana súkromia")); a.href = "sukromie.html" + (JAZ === "en" ? "#en" : ""); a.target = "_blank"; p.append(a); return p; };
+const sukromie = () => { const p = el("p", "meta"); if (window.OBCHOD) { p.append(tlac(T("Ochrana súkromia"), () => window.OBCHOD.oAppke()[0].querySelector("button").click(), "odkazb")); return p; } const a = el("a", "", T("Ochrana súkromia")); a.href = "sukromie.html" + (JAZ === "en" ? "#en" : ""); a.target = "_blank"; p.append(a); return p; };
 const verziaText = () => `${T("Verzia")} ${window.VERZIA.c}${window.VERZIA.beta ? " beta" : ""}`;
 function verziaPanel() { panel(T("Čo je nové"), () => { const V = window.VERZIA, u = el("ul"); for (const t of V[JAZ] || V.sk) u.append(el("li", "", t)); return [el("p", "meta", `${verziaText()} · ${datum(V.dna)}`), u, ...(V.beta ? [el("p", "meta", T("Appka je v beta verzii. Niečo ešte nemusí fungovať, napíšte nám o tom cez Podporu."))] : [])]; }); }
 /* ---------- podpora ---------- */
