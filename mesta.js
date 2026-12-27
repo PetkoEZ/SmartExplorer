@@ -8,7 +8,7 @@ const UA = { "User-Agent": "letenky-mobil/1.0" }, spi = ms => new Promise(r => s
 const { slug } = require("./docs/jadro.js");
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(hotel|hotels|the|by|ihg|b&b|bb|resort|spa|and)\b/g, "").replace(/[^a-z0-9]+/g, "");
 const MENA = { Q4916: "€", Q25224: "£", Q123213: "PLN", Q131016: "Kč", Q47190: "HUF", Q122922: "SEK", Q132643: "NOK", Q131645: "RON" };
-const druh = t => /hostel|camp/i.test(t) ? "" : /condo|villa|apartment|cottage|limited service|vacation|residence/i.test(t) ? "a" : /breakfast|b&b|guest|inn|lodge|pension/i.test(t) ? "p" : "h";
+const druh = t => /camp/i.test(t) ? "" : /hostel/i.test(t) ? "o" : /condo|villa|apartment|cottage|limited service|vacation|residence/i.test(t) ? "a" : /breakfast|b&b|guest|inn|lodge|pension/i.test(t) ? "p" : "h";
 
 async function hotely(gid, C, ostrov, osm) {
   if (!gid) return [];
@@ -27,7 +27,7 @@ async function hotely(gid, C, ostrov, osm) {
     return { k: h.key, n: h.name, d: k, r: h.review_summary.rating, c: h.review_summary.count, y: +p.lat.toFixed(5), x: +p.lon.toFixed(5), f: h.image || undefined,
       s: hv >= 1 && hv <= 5 ? hv : undefined, w: /^https?:\/\//.test(web || "") ? web : undefined, a: o["addr:street"] ? `${o["addr:street"]} ${o["addr:housenumber"] || ""}`.trim() : undefined,
       b: (h.merchandising_labels || []).some(l => /breakfast/i.test(l)) || undefined };
-  }).filter(Boolean).sort((a, b) => b.r - a.r || b.c - a.c).slice(0, 220);
+  }).filter(Boolean).sort((a, b) => (b.d === "o") - (a.d === "o") || b.r - a.r || b.c - a.c).slice(0, 220);
 }
 async function pamiatky(C, osm) {
   const m = new Map();

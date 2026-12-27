@@ -22,7 +22,7 @@ function dvojice(D) {
   for (const x of [...naj.values()].flat()) { const s = J.stred(x); for (const [m, a, b] of [[x.m, J.prichod(x), s], [x.m2, s, x.s.o.slice(0, 10)]]) von.set([m, a, b].join("|"), { k: [m, a, b].join("|"), m, a, b }); } return [...von.values()];
 }
 const kandidati = M => { const v = M.hotely.map(h => ({ ...h, km: J.km(M.c, h) })).filter(h => h.r >= 3.9 && h.km <= (M.ostrov ? 45 : 3.5)).sort((a, b) => vaha(b) - vaha(a));
-  const p = Math.ceil(cfg.hotelov / 4); return [...v.filter(h => h.d === "h").slice(0, cfg.hotelov - 2 * p), ...v.filter(h => h.d === "p").slice(0, p), ...v.filter(h => h.d === "a").slice(0, p)]; };
+  const p = Math.ceil(cfg.hotelov / 4); return [...v.filter(h => h.d === "h").slice(0, cfg.hotelov - 2 * p), ...v.filter(h => h.d === "p").slice(0, p), ...v.filter(h => h.d === "a").slice(0, p), ...v.filter(h => h.d === "o").slice(0, cfg.hostelov ?? 3)]; };
 const cena = (v, h, osob = 1) => json("https://data.xotelo.com/api/rates?" + new URLSearchParams({ hotel_key: h.k, chk_in: v.a, chk_out: v.b, currency: "EUR", adults: osob, rooms: 1 }), { headers: { "User-Agent": "letenky-mobil/1.0" } }).then(r => {
   const s = (r.result?.rates || []).filter(x => x.rate > 5); if (!s.length) return [];
   const b = s.find(x => x.code === "BookingCom"), n = s.reduce((a, x) => (x.rate < a.rate ? x : a));
@@ -115,10 +115,10 @@ async function main() {
   const z = vylety(D).map(l => { try { return { l, h: kandidati(Object.values(nacitaj(`mesta/${J.slug(l[0].m)}.js`).MESTO)[0]) }; } catch { return null; } }).filter(x => x?.h.length);
   const r1 = await vsetky(z.flatMap(x => x.h.map(h => ({ v: x.l[0], h }))), cfg.naraz, u => cena(u.v, u.h), 3000); r1.vysl.forEach(zapis);
   // Ďalšie termíny už len pri hoteloch, ktoré v prvom termíne vyšli najvýhodnejšie.
-  const u2 = z.flatMap(x => { const n = r1.vysl.filter(y => y.v === x.l[0]).sort((a, b) => vh(a) - vh(b)).slice(0, 10).map(y => y.h); return x.l.slice(1).flatMap(v => n.map(h => ({ v, h }))); });
+  const u2 = z.flatMap(x => { const n = r1.vysl.filter(y => y.v === x.l[0]).sort((a, b) => vh(a) - vh(b)).slice(0, 10).map(y => y.h); n.push(...r1.vysl.filter(y => y.v === x.l[0] && y.h.d === "o" && !n.includes(y.h)).map(y => y.h)); return x.l.slice(1).flatMap(v => n.map(h => ({ v, h }))); });
   const r2 = await vsetky(u2, cfg.naraz, u => cena(u.v, u.h), 3000); r2.vysl.forEach(zapis);
   // Dve mestá v jednom výlete: šesť najlepších hotelov na každú časť pobytu, ktorú ešte nemáme.
-  const h6 = {}, u3 = dvojice(D).filter(v => !V[v.k]).flatMap(v => { try { h6[v.m] ??= kandidati(Object.values(nacitaj(`mesta/${J.slug(v.m)}.js`).MESTO)[0]).slice(0, 6); } catch { h6[v.m] = []; } return h6[v.m].map(h => ({ v, h })); });
+  const h6 = {}, u3 = dvojice(D).filter(v => !V[v.k]).flatMap(v => { try { h6[v.m] ??= kandidati(Object.values(nacitaj(`mesta/${J.slug(v.m)}.js`).MESTO)[0]).filter(h => h.d !== "o").slice(0, 6).concat(kandidati(Object.values(nacitaj(`mesta/${J.slug(v.m)}.js`).MESTO)[0]).filter(h => h.d === "o").slice(0, 1)); } catch { h6[v.m] = []; } return h6[v.m].map(h => ({ v, h })); });
   if (u3.length) try { const r3 = await vsetky(u3, cfg.naraz, u => cena(u.v, u.h), 3000); r3.vysl.forEach(zapis); console.log(`Dve mestá: ${r3.vysl.length} cien pre ${u3.length} dopytov`); } catch (e) { console.error("Dve mestá: " + e.message); }
   if (!Object.keys(V).length) throw new Error("žiadne ceny ubytovania");
   // Izba pre dvoch: skutočnú cenu zistíme len pri štyroch najvýhodnejších hoteloch termínu.
