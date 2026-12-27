@@ -19,11 +19,10 @@ function tipyPas(l) {
 /* Trasy, ktoré aerolínia pridala za posledných 30 dní (docs/nove.js zo servera). */
 const noveTrasy = () => (window.NOVE || []).filter(n => D.domov.includes(n.z) && n.d >= J.plus(dnesD(), -30));
 const ukazNove = (h = "") => { Object.assign(S, { hladaj: h, typ: "viac", druh: "viac", pohlad: "zoznam", nalada: "", sucho: false, mapa: false, od: "", do: "", vecer: false }); for (const i of ["hladaj", "od", "do"]) $(i).value = S[i]; ukaz = 30; kresli(); scrollTo(0, 0); };
-/* Ťuknutie na novú trasu (v appke aj v upozornení). Letenky na novú trasu sa často začnú predávať až na neskoršie mesiace, preto namiesto prázdneho zoznamu povieme, čo ďalej. */
+/* Ťuknutie na novú trasu (v appke aj v upozornení). Keď na ňu ešte nemáme ceny, namiesto prázdneho zoznamu to povieme. */
 function novaTrasa(z, k) {
   const n = (window.NOVE || []).find(y => y.z === z && y.k === k), m = D.letiska[k]?.m || n?.m, je = (a, b) => D.lety.some(l => l.z === a && l.k === b); if (!m) return ukazNove(); if (je(z, k) && je(k, z)) return ukazNove(J.mn(m)); ukazNove();
-  panel(T`Nová trasa: ${z} → ${J.mn(m)}`, () => [el("p", "", S.dlho || window.OBCHOD ? T("Lacné letenky na túto trasu zatiaľ nemáme. Ceny hľadáme každý deň.") : T("V najbližších 3 mesiacoch na túto trasu lacné letenky nemáme. Nové trasy často začínajú až neskôr.")),
-    ...(S.dlho || window.OBCHOD ? [] : [tlac(T("Ukázať aj ďalšie 3 mesiace"), () => { S.dlho = true; $("panel").close(); nacitajDalej(); D = pripravD(); ukazNove(J.mn(m)); }, "hl", "kal")])]);
+  panel(T`Nová trasa: ${z} → ${J.mn(m)}`, () => [el("p", "", T("Lacné letenky na túto trasu zatiaľ nemáme. Ceny hľadáme každý deň."))]);
 }
 function novePas() {
   const n = noveTrasy(); if (!n.length) return []; const k = el("section", "karta nove"), h = el("h2", "", T("Nové trasy z vašich letísk")); k.append(h);
