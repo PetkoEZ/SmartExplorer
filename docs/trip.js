@@ -1,18 +1,23 @@
 "use strict";
 /* Vlastná cesta z viacerých miest. Poradie miest a počet nocí volí človek, appka nájde najlacnejšie termíny.
-   Medzi mestami: vlak, autobus alebo trajekt (J.SPOJE) a priame lety Ryanairu, ktorých ceny sa načítajú naživo. */
-const TRV = { kam: new Map(), dni: new Map(), vyb: "", caka: 0, zle: new Set() }, zast = () => (Array.isArray(S.cesta) ? S.cesta : (S.cesta = [])).filter(z => z && typeof z.m === "string").slice(0, 6);
+   Medzi mestami: vlak, autobus alebo trajekt (J.SPOJE) a priame lety Ryanairu, ktorých ceny sa načítajú naživo.
+   Keď Ryanair neodpovie alebo odmietne, vezmú sa lety z poslednej kontroly na serveri (docs/medzi/<mesto>.js). */
+const TRV = { kam: new Map(), dni: new Map(), vyb: "", caka: 0, zle: new Set(), zal: new Set(), stop: 0 }, zast = () => (Array.isArray(S.cesta) ? S.cesta : (S.cesta = [])).filter(z => z && typeof z.m === "string").slice(0, 6);
 const nastZast = l => { S.cesta = l; TRV.vyb = ""; kresli(); };
 const tripOd = () => [J.plus(dnesD(), 1), D.lety.reduce((a, l) => (l.o > a ? l.o : a), "").slice(0, 10)];
 const letiskaMesta = m => Object.keys(D.letiska).filter(k => D.letiska[k].m === m);
 const frUrl = (c, p) => "https://services-api.ryanair.com/farfnd/v4/oneWayFares" + c + "?" + new URLSearchParams({ ...p, currency: "EUR" });
-const tripJson = async u => { TRV.caka++; try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { TRV.caka--; } };
+/* Po odmietnutí sa Ryanairu desať minút nepýtame. */
+const tripJson = async u => { if (Date.now() < TRV.stop) throw new Error("stop"); TRV.caka++; try { const r = await fetch(u, { signal: AbortSignal.timeout(9000) }).catch(e => { if (navigator.onLine !== false) TRV.stop = Date.now() + 6e5; throw e; }); if (!r.ok) { if (r.status === 403 || r.status === 429) TRV.stop = Date.now() + 6e5; throw new Error(r.status); } return await r.json(); } finally { TRV.caka--; } };
 const tripPrekresli = () => { if (S.typ === "trip" && !TRV.caka) kresli(); };
+const medziS = new Map(), medziMesto = m => { if (!medziS.has(m)) { TRV.caka++; medziS.set(m, new Promise((ok, zle) => skript(`medzi/${J.slug(m)}.js`, () => (window.MEDZI?.[m] ? ok(window.MEDZI[m].t) : zle(new Error("prázdne"))), () => zle(new Error("chýba")))).finally(() => { TRV.caka--; })); medziS.get(m).catch(() => medziS.delete(m)); } return medziS.get(m); };
+const medziKam = (t, m) => { const V = {}, od = dnesD(); for (const [id, l] of Object.entries(t)) { const [z, k] = id.split("|"), n = D.letiska[k]?.m, c = Math.min(...l.filter(y => y[1].slice(0, 10) > od).map(y => y[3])); if (!n || n === m || D.domov.includes(k) || !(c < Infinity)) continue; const q = V[n] ??= { c, trasy: [] }; q.c = Math.min(q.c, c); q.trasy.push([z, k]); } return V; };
+const medziDni = (l, z, k, mes) => Object.fromEntries((l || []).filter(y => y[1].startsWith(mes)).map(([a, o, p, c, n]) => [o.slice(0, 10), { a, z, k, c, o, p, ...(n ? { n } : {}) }]));
 /* Kam sa z mesta dá priamo letieť s Ryanairom: {mesto: {c, trasy: [[z, k]]}} */
 function kamLetiet(m) {
   if (TRV.kam.has(m)) return TRV.kam.get(m); const V = {}; TRV.kam.set(m, null); const [od, doo] = tripOd();
   Promise.all(letiskaMesta(m).map(async z => { const d = await tripJson(frUrl("", { departureAirportIataCode: z, outboundDepartureDateFrom: od, outboundDepartureDateTo: doo, adultPaxCount: 1, market: "sk-sk", limit: 300 })); for (const f of d.fares || []) { const k = f.outbound.arrivalAirport.iataCode, c = f.outbound.price.value, n = D.letiska[k]?.m; if (!n || n === m || J.DOMACE[k] && D.domov.includes(k)) continue; const q = V[n] ??= { c, trasy: [] }; q.c = Math.min(q.c, c); q.trasy.push([z, k]); } }))
-    .then(() => TRV.kam.set(m, V), () => { TRV.zle.add("kam|" + m); TRV.kam.set(m, { chyba: true }); }).finally(tripPrekresli); return null;
+    .then(() => TRV.kam.set(m, V), () => medziMesto(m).then(t => { TRV.zal.add(m); TRV.kam.set(m, medziKam(t, m)); }, () => { TRV.zle.add("kam|" + m); TRV.kam.set(m, { chyba: true }); })).finally(tripPrekresli); return null;
 }
 /* Čo sa pre výpadok siete nenačítalo, skúsime znova na ťuknutie alebo hneď po návrate siete. */
 function tripZnova() { if (!TRV.zle.size) return; for (const k of TRV.zle) { const [d, id] = k.split("|"); TRV[d].delete(id); } TRV.zle.clear(); if (S.typ === "trip") kresli(); }
@@ -20,7 +25,8 @@ addEventListener("online", tripZnova);
 /* Najlacnejší let trasy na každý deň mesiaca. */
 function dniTrasy(z, k, mes) {
   const id = z + k + mes; if (TRV.dni.has(id)) return TRV.dni.get(id); TRV.dni.set(id, null);
-  tripJson(frUrl(`/${z}/${k}/cheapestPerDay`, { outboundMonthOfDate: mes + "-01" })).then(d => TRV.dni.set(id, Object.fromEntries((d.outbound?.fares || []).filter(f => f.price && !f.soldOut && !f.unavailable).map(f => [f.day, { a: "FR", z, k, c: f.price.value, o: f.departureDate.slice(0, 16), p: f.arrivalDate.slice(0, 16) }]))), () => { TRV.zle.add("dni|" + id); TRV.dni.set(id, {}); }).finally(tripPrekresli); return null;
+  const m = D.letiska[z]?.m, zal = () => medziMesto(m).then(t => { if (!t[`${z}|${k}`]) throw new Error("chýba"); TRV.zal.add(m); TRV.dni.set(id, medziDni(t[`${z}|${k}`], z, k, mes)); }); // z uložených letov sa berie celé mesto, lebo ich trasy lieta aj iná aerolínia
+  (TRV.zal.has(m) ? zal() : tripJson(frUrl(`/${z}/${k}/cheapestPerDay`, { outboundMonthOfDate: mes + "-01" })).then(d => TRV.dni.set(id, Object.fromEntries((d.outbound?.fares || []).filter(f => f.price && !f.soldOut && !f.unavailable).map(f => [f.day, { a: "FR", z, k, c: f.price.value, o: f.departureDate.slice(0, 16), p: f.arrivalDate.slice(0, 16) }]))), zal)).catch(() => { TRV.zle.add("dni|" + id); TRV.dni.set(id, {}); }).finally(tripPrekresli); return null;
 }
 const nocCeny = new Map();
 /* Stredná cena izby za noc v meste zo všetkých známych termínov. */
@@ -93,7 +99,7 @@ function tripKresli() {
     else { const v = najdiTrip(z), t = el("section", "karta");
       if (!v) t.append(el("p", "nic", T("Hľadám najlacnejšie termíny…"))); else if (!v.length) t.append(el("p", "nic", T("Pre túto cestu sme nenašli termín. Skúste iný počet nocí alebo poradie miest.")));
       else { for (const x of v) x.Z.forEach((c, i) => { c.noci0 = z[i].n; }); const bez0 = z.some(y => !nocMesta(y.m)), id = x => x.t.o + x.s.o, x = v.find(y => id(y) === TRV.vyb) || v[0]; t.append(el("h2", "", T("Najlacnejšie termíny"))); for (const y of v.slice(0, 5)) { const b = tlac("", () => { TRV.vyb = id(y); kresli(); }, "okno"), L = el("span"), R = el("span"); b.setAttribute("aria-pressed", y === x); L.append(el("b", "", `${den(y.t.o)} – ${den(y.s.o)}`), el("small", "", `${y.t.z} → ${y.t.k} · ${y.s.z} → ${y.s.k}`)); R.append(el("b", "", `${y.suma} €`), el("small", "", pre())); b.append(L, R); t.append(b); }
-        t.append(el("p", "meta", S.spanie === "bez" ? T("V cene sú letenky a doprava, bez ubytovania.") : bez0 ? T("V cene sú letenky a doprava. Ceny hotelov pre niektoré mesto ešte nepoznáme.") : T("V cene sú letenky, doprava a približná cena hotelov."))); if (TRV.vyb && id(x) !== TRV.vyb) t.append(el("p", "meta", T("Vybraný termín už nenájdeme, ukazujeme najlacnejší."))); overCesta(x); t.append(...cestaCena(x)); { const u = okrUsetri(z, x); if (u) t.append(u); } { const q = el("div", "kup"); q.append(okuTlac(z, x), tlac(T("Zdieľať cestu"), () => zdielCestu(z, x), "", "zdiel")); t.append(q); } pamCesta(z); O.push(t, tripDetail(x), ...okpProgram(z, x)); $("trip").replaceChildren(...O); return; }
+        t.append(el("p", "meta", S.spanie === "bez" ? T("V cene sú letenky a doprava, bez ubytovania.") : bez0 ? T("V cene sú letenky a doprava. Ceny hotelov pre niektoré mesto ešte nepoznáme.") : T("V cene sú letenky, doprava a približná cena hotelov."))); if (TRV.vyb && id(x) !== TRV.vyb) t.append(el("p", "meta", T("Vybraný termín už nenájdeme, ukazujeme najlacnejší."))); overCesta(x); t.append(...cestaCena(x)); if (z.slice(0, -1).some((y, i) => TRV.zal.has(y.m) && x.H[i]?.o)) t.append(el("p", "meta", T("Ceny letov medzi mestami sú z poslednej kontroly. Overte si ich pri kúpe."))); { const u = okrUsetri(z, x); if (u) t.append(u); } { const q = el("div", "kup"); q.append(okuTlac(z, x), tlac(T("Zdieľať cestu"), () => zdielCestu(z, x), "", "zdiel")); t.append(q); } pamCesta(z); O.push(t, tripDetail(x), ...okpProgram(z, x)); $("trip").replaceChildren(...O); return; }
       O.push(t); }
   }
   $("trip").replaceChildren(...O);

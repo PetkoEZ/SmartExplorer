@@ -35,6 +35,15 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if spravca() && request.resource.data.keys().hasOnly(['j']) && request.resource.data.j is string && request.resource.data.j.size() < 20000;
     }
+    // Chyby appky: zapísať smie ktokoľvek aj bez účtu, ale len nový malý záznam s dnešným dňom v názve. Číta a maže ich vývojár.
+    match /chyby/{id} {
+      allow create: if id.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{16}$') && request.resource.data.keys().hasOnly(['t', 'kde', 'v', 's', 'o', 'd']) && request.resource.data.keys().hasAll(['t', 'kde', 'v', 's', 'o', 'd'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 200 && request.resource.data.kde is string && request.resource.data.kde.size() <= 200
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20 && request.resource.data.s is string && request.resource.data.s.size() <= 40
+        && request.resource.data.o is string && request.resource.data.o.size() <= 20 && request.resource.data.d is string && id[0:10] == request.resource.data.d
+        && request.time > timestamp.date(int(id[0:4]), int(id[5:7]), int(id[8:10])) - duration.value(1, 'd') && request.time < timestamp.date(int(id[0:4]), int(id[5:7]), int(id[8:10])) + duration.value(2, 'd');
+      allow read, delete: if spravca();
+    }
     // Podpora: jedna konverzácia na účet. Vývojár mení len text konverzácie a stav.
     match /podpora/{uid} {
       allow get: if request.auth != null && (uid == ja() || spravca() || server());

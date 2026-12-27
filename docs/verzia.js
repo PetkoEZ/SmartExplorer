@@ -1,4 +1,4 @@
 /* Verzia appky. Pri každom vydaní zvýšte číslo a dopíšte novinky, appka ich ukáže raz každému. */
-window.VERZIA = { c: "1.2.0", dna: "2026-12-27",
-  sk: ["Appku si môžete pridať na plochu telefónu. Návod nájdete v Nastaveniach.", "Úvodný návod ukáže aj to, kde čo v appke nájdete.", "E-mail k účtu sa potvrdzuje odkazom, treba to pred pozvaním priateľa.", "Poznáme viac letov menších aerolínií."],
-  en: ["You can add the app to your phone's home screen. The guide is in Settings.", "The welcome guide now also shows where to find everything.", "You confirm your account e-mail with a link, needed before inviting a friend.", "We know more flights of smaller airlines."] };
+window.VERZIA = { c: "1.3.0", dna: "2026-12-27",
+  sk: ["Povedzte, koľko máte a kedy máte voľno. Ukážeme tri hotové výlety.", "Okruh nájde lety medzi mestami, aj keď Ryanair neodpovedá.", "Appku si môžete pridať na plochu telefónu. Návod nájdete v Nastaveniach.", "Úvodný návod ukáže aj to, kde čo v appke nájdete.", "E-mail k účtu sa potvrdzuje odkazom, treba to pred pozvaním priateľa.", "Poznáme viac letov menších aerolínií."],
+  en: ["Say how much you have and when you are free. We show three ready trips.", "Tours find flights between cities even when Ryanair does not respond.", "You can add the app to your phone's home screen. The guide is in Settings.", "The welcome guide now also shows where to find everything.", "You confirm your account e-mail with a link, needed before inviting a friend.", "We know more flights of smaller airlines."] };

@@ -35,17 +35,18 @@ jobs:
       - run: node sviatky.js || true
       - name: Ubytovanie a pamiatky v mestách
         run: node mesta.js 30 || true
-      # Lety na ďalšie mesiace sú z iného servera než ceny hotelov, preto bežia popri nich. Skončia skôr a upozornenia ich už použijú.
+      # Lety na ďalšie mesiace a lety medzi mestami (Okruh) sú z iných serverov než ceny hotelov, preto bežia popri nich. Skončia skôr a upozornenia ich už použijú.
       - name: Ceny ubytovania a lety na ďalšie mesiace
         id: ceny
         continue-on-error: true
         run: |
           node dalej.js > dalej.log 2>&1 & D=$!
+          node medzi.js > medzi.log 2>&1 & M=$!
           K=0; node ceny.js $ZNOVA || K=$?
-          wait $D || true; cat dalej.log; exit $K
+          wait $D $M || true; cat dalej.log medzi.log; exit $K
       - run: node zamok.js zamkni
       - name: Zverejnenie
-        run: .github/zverejni.sh "Ceny $(date +%F)" docs/data2.js stav-dalej.json docs/sviatky.js docs/ceny.js docs/mesta stav-sukromny.enc
+        run: .github/zverejni.sh "Ceny $(date +%F)" docs/data2.js stav-dalej.json docs/medzi docs/sviatky.js docs/ceny.js docs/mesta stav-sukromny.enc
       - name: Kontrola po zbere
         if: always()
         run: node kontrola.js; .github/zverejni.sh "Kontrola po zbere" stav-kontrola.json || true
