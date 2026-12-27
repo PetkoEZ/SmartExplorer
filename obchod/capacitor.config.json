@@ -1,7 +1,0 @@
-{
-  "appId": "sk.cistyulet.app",
-  "appName": "Čistý úlet",
-  "webDir": "www",
-  "ios": { "contentInset": "never", "backgroundColor": "#f5f6f8", "zoomEnabled": true },
-  "plugins": { "LocalNotifications": { "iconColor": "#d5341c" } }
-}
