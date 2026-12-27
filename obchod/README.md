@@ -16,6 +16,6 @@ Zber letov: `OBCHOD=1 node ../zber.js` (len Travelpayouts) zapíše `data/data.j
 1. Účet Apple Developer (99 USD ročne) a vyhlásenie obchodníka pre EÚ.
 2. Doplniť prevádzkovateľa a kontakt v `sukromie.html`, dať texty skontrolovať.
 3. Potvrdiť u Travelpayouts použitie údajov v appke a získať partnerské číslo.
-4. Potvrdiť názov a `appId` v `capacitor.config.json`. Widget používa `appId`.widget a App Group `group.sk.lacneletenky.app`, pri zmene treba upraviť oboje.
+4. Potvrdiť názov a `appId` v `capacitor.config.json`. Widget používa `appId`.widget a App Group `group.sk.cistyulet.app`, pri zmene treba upraviť oboje.
 
 Potom ostáva podpis, správy zo servera cez APNs, denný zber na serveri (`obchod.json`) a TestFlight.

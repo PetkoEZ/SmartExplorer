@@ -64,7 +64,7 @@ function tlacObsah() {
   O.push(tlCast(T("Doprava z letiska a na letisko"), ...tlDoprava(x, m2, sp, st0)));
   const jeme = new Set(), dni = (PL || []).filter(d => d.body.length || d.d <= x.s.o.slice(0, 10)); if (dni.some(d => d.body.length)) O.push(tlCast(T("Program po dňoch"), ...dni.map(d => tlDenProgramu(d, L, jeme)), el("p", "tl-m", T("Časy sú odhad. Otváracie hodiny a vstupné si pred cestou overte."))));
   O.push(tlCast(T("Dôležité rady"), ...tlRady(L))); const uz = [...zoznam(x).querySelectorAll("label span")].map(e => e.textContent), u = el("ul", "tl-zos"); u.append(...uz.map(t => el("li", "", t))); O.push(tlCast(T("Pred cestou"), u));
-  const pz = tlCast(T("Poznámky")), r = el("div", "tl-riadky"); for (let i = 0; i < 7; i++) r.append(el("i")); pz.className = "tl-pozn"; pz.append(r); O.push(pz, el("p", "tl-pata", T`Lovec úletov · vytvorené ${cely(dnesD(), true)} · časy letov si overte v rezervácii`)); return O;
+  const pz = tlCast(T("Poznámky")), r = el("div", "tl-riadky"); for (let i = 0; i < 7; i++) r.append(el("i")); pz.className = "tl-pozn"; pz.append(r); O.push(pz, el("p", "tl-pata", T`Čistý úlet · vytvorené ${cely(dnesD(), true)} · časy letov si overte v rezervácii`)); return O;
 }
 function tlacPriprav() {
   let w = $("tlacp"); const okr = D && S.typ === "trip" && P?.okr && P.PL, ano = okr || (D && S.typ === "plan" && P?.tl); if (!ano) return w?.remove(); if (!w) { w = el("article"); w.id = "tlacp"; document.body.append(w); } w.replaceChildren(...(okr ? okpTlac() : tlacObsah()));

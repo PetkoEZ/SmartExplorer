@@ -25,6 +25,6 @@ struct Obsah: View {
 struct WidgetLetenky: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "letenky", provider: Zdroj()) { Obsah(z: $0) }
-            .configurationDisplayName("Lovec úletov").description("Odpočet do výletu a najlacnejšie letenky.").supportedFamilies([.systemSmall, .systemMedium])
+            .configurationDisplayName("Čistý úlet").description("Odpočet do výletu a najlacnejšie letenky.").supportedFamilies([.systemSmall, .systemMedium])
     }
 }

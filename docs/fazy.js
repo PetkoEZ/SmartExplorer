@@ -62,7 +62,7 @@ function uvodna() {
   /* V detaile svieti záložka, z ktorej sa prišlo, aby bolo jasné, kde človek je. */
   if (o === "plan" && P) { tabByt = false; const ku = kupa(P.x), z = ku ? "ulo" : ["ulo", "byt"].includes(spat) ? spat : S.pohlad === "zoznam" ? "vyl" : S.pohlad; $("nadpis").textContent = ku ? T("Moja cesta") : T("Vybraný výlet"); $("nav").querySelector(`[data-nav=${z}]`)?.setAttribute("aria-current", "true"); }
   o === "nast" ? $("nastb").setAttribute("aria-current", "page") : $("nastb").removeAttribute("aria-current");
-  document.title = (o === "plan" && P ? `${nazovV(P.x)}, ${termin(P.x)}` : NAZOV[o] || "") + " · " + T("Lovec úletov");
+  document.title = (o === "plan" && P ? `${nazovV(P.x)}, ${termin(P.x)}` : NAZOV[o] || "") + " · " + T("Čistý úlet");
 }
 $("nastb").append(ik("nast")); $("nastb").onclick = () => ist("nast");
 /* Šípky medzi záložkami výletu, ako to čakajú ľudia s klávesnicou a čítačkou. */

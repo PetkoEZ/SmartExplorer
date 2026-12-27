@@ -10,7 +10,7 @@ struct Udaje: Codable, Equatable {
     let ceny: Double
     var jazyk: String? = nil
 
-    static let skupina = "group.sk.lacneletenky.app"
+    static let skupina = "group.sk.cistyulet.app"
     static let kluc = "widget"
     static func nacitaj() -> Udaje? { UserDefaults(suiteName: skupina)?.string(forKey: kluc).flatMap(rozbal) }
     static func rozbal(_ s: String) -> Udaje? {

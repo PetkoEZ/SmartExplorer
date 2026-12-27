@@ -18,7 +18,7 @@ async function main() {
   const dnes = denSK(Date.now()); let s = { pocty: {}, ohlasene: {} }; try { s = { ...s, ...JSON.parse(fs.readFileSync(STAV, "utf8")) }; } catch {}
   const P = najdiProblemy({ D: nacitaj("data.js").DATA, D2: nacitaj("data2.js").DATA2, C: nacitaj("ceny.js").CENY }, s.pocty, dnes); for (const p of P) console.log("::warning::" + p); if (!P.length) console.log("Kontrola po zbere: všetko v poriadku.");
   const id = P.join("|"); if (P.length && !(s.ohlasene.den === dnes && s.ohlasene.id === id)) {
-    const text = P.slice(0, 8).join("\n"), nadpis = `Lovec úletov: ${P.length === 1 ? "problém" : "problémy"} po kontrole`; await upozorni(nadpis, text);
+    const text = P.slice(0, 8).join("\n"), nadpis = `Čistý úlet: ${P.length === 1 ? "problém" : "problémy"} po kontrole`; await upozorni(nadpis, text);
     try { const U = require("./ucty.js"), W = require("./push.js"), [l, { spravcovia }] = await Promise.all([U.nacitaj(), U.podpora()]); for (const u of l.filter(u => spravcovia.includes(u.id))) for (const z of u.s) await W.posli(z, { n: nadpis, t: text, h: "" }).catch(() => false); } catch (e) { console.log("Správcovi do telefónu sa nepodarilo: " + e.message); }
     s.ohlasene = { den: dnes, id };
   }

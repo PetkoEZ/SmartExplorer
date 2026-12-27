@@ -1357,7 +1357,7 @@ const EN = {
  "Dôležité rady": "Important tips",
  "Pred cestou": "Before you go",
  "Poznámky": "Notes",
- "Lovec úletov · vytvorené {0} · časy letov si overte v rezervácii": "Lovec úletov · created {0} · check flight times in your booking",
+ "Čistý úlet · vytvorené {0} · časy letov si overte v rezervácii": "Čistý úlet · created {0} · check flight times in your booking",
  ", {0} asi {1}": ", {0} about {1}",
  "Najbližšia cesta": "Next trip",
  "Ďalšie cesty": "More trips",

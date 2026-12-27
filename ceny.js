@@ -120,14 +120,14 @@ async function spravy(D, V, dnes, n, st, posli, uloz, hotel = cenaHotela, noveT 
 async function oznam(D, V, dnes = new Date().toLocaleDateString("sv")) {
   if (!CFG.upozornit_spolu || process.argv.includes("--ticho")) return;
   const stav = SUK.stav(), uloz = () => SUK.ulozStav(stav); let ucty = []; D = sDalsimi(D);
-  try { ucty = await UCTY.nacitaj(); } catch (e) { console.error("Účty: " + e.message); await upozorni("Lovec úletov: účty nedostupné", "Server sa nevie prihlásiť k účtom, upozornenia do telefónu dnes neprídu."); }
+  try { ucty = await UCTY.nacitaj(); } catch (e) { console.error("Účty: " + e.message); await upozorni("Čistý úlet: účty nedostupné", "Server sa nevie prihlásiť k účtom, upozornenia do telefónu dnes neprídu."); }
   if (ucty.length) { const U = (stav.ucty ??= {}), S = { zmien: 0, strazene: 0, tipov: 0, suhrn: 0, hotely: 0 }; let ok = 0, zle = 0;
     for (const u of ucty) { const st = (U[u.id] ??= {}), von = await spravy(D, V, dnes, u.n, st, async (nadpis, text, h) => { const r = await Promise.all(u.s.map(s => PUSH.posli(s, { n: nadpis, t: text, h: h || "" }).catch(e => (console.error("Telefón: " + e.message), false)))); r.some(Boolean) ? ok++ : zle++; return r.some(Boolean); }, uloz); for (const k of Object.keys(S)) S[k] += von[k]; }
     for (const k of Object.keys(U)) if (!ucty.some(u => u.id === k)) delete U[k]; uloz();
     return console.log(`Upozornenia do telefónu: ${ucty.length} účtov, ${ok} správ odoslaných, ${zle} zlyhalo, ${S.zmien} zmien letov, ${S.tipov} výhodných výletov, ${S.hotely} lacnejších hotelov`); }
   if (!process.env.NTFY_TEMA) return console.log("Upozornenia: chýba NTFY_TEMA, nič neposielam ani neoznačujem.");
   const { n, nove } = SUK.preber();
-  if (nove) await upozorni("Lovec úletov: nastavenie prevzaté", `Uložené výlety: ${n.ulozene.length}, vynechané mestá: ${n.navstivene.length}. Limit pre ${n.osob}: jeden deň ${n.den} €, viac dní ${n.viac} €.`);
+  if (nove) await upozorni("Čistý úlet: nastavenie prevzaté", `Uložené výlety: ${n.ulozene.length}, vynechané mestá: ${n.navstivene.length}. Limit pre ${n.osob}: jeden deň ${n.den} €, viac dní ${n.viac} €.`);
   const v = await spravy(D, V, dnes, n, stav, upozorni, uloz); console.log(`Upozornenia cez ntfy: ${v.tipov} výhodných výletov, ${v.strazene} zmien ceny`);
 }
 async function main() {
