@@ -6,8 +6,8 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "nastavenia.json"), 
 /* OBCHOD=1: verzia pre App Store berie lety len z partnerského zdroja Travelpayouts. Mená miest má z hlavnej verzie. */
 const OBCHOD = process.env.OBCHOD === "1", NAZVY = {}; if (OBCHOD) { const w = {}; new Function("window", fs.readFileSync(path.join(__dirname, "docs/data.js"), "utf8"))(w); for (const [k, l] of Object.entries(w.DATA.letiska)) NAZVY[k] = l.m; }
 const DATA = path.join(__dirname, OBCHOD ? "obchod/data/data.js" : "docs/data.js"), STAV = path.join(__dirname, OBCHOD ? "obchod/data/stav.json" : "stav.json");
-/* Z Budapešti berieme len mestá, ktoré appka pozná, a Wizz Air len z cien iných cestujúcich (priamo by nás brzdil). */
-const DALEKO = Object.keys(J.DALEKO), zDaleka = l => DALEKO.includes(l.z) || DALEKO.includes(l.k), ZNAME = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, "mesta.json"), "utf8")))), zdrojLetu = l => (OBCHOD ? "TP" : l.a === "FR" ? "FR" : l.a === "W6" && !zDaleka(l) ? "W6" : "TP");
+/* Z Budapešti berieme Wizz Air len z cien iných cestujúcich: má tam vyše sto trás a pri toľkých dopytoch by nás brzdil. */
+const CEZ_TP = cfg.wizz_len_travelpayouts || [], zDaleka = l => CEZ_TP.includes(l.z) || CEZ_TP.includes(l.k), WIZZ = ["W6", "W4", "W9"], zdrojLetu = l => (OBCHOD ? "TP" : l.a === "FR" ? "FR" : l.a === "W6" && !zDaleka(l) ? "W6" : "TP");
 const DOMOV = cfg.letiska, FR = "https://services-api.ryanair.com";
 const dnes = new Date().toLocaleDateString("sv", { timeZone: "Europe/Bratislava" });
 const OD = J.plus(dnes, 1), DO = J.plus(dnes, cfg.dni_dopredu);
@@ -20,7 +20,8 @@ const MESTA = { STN: "Londýn", LTN: "Londýn", LGW: "Londýn", LHR: "Londýn", 
   ARN: "Štokholm", NYO: "Štokholm", HEL: "Helsinki", BER: "Berlín", BLQ: "Bologna", CTA: "Katánia", AGP: "Malaga", PMI: "Palma de Mallorca", FAO: "Faro",
   BSL: "Bazilej", MLH: "Bazilej", KSC: "Košice", SKP: "Skopje", PRN: "Priština", SJJ: "Sarajevo", EVN: "Jerevan", GYD: "Baku", TLV: "Tel Aviv", TGD: "Podgorica",
   KUT: "Kutaisi", RMO: "Kišiňov", VIE: "Viedeň", BUD: "Budapešť", VAR: "Varna", BEG: "Belehrad", NCE: "Nice", VNO: "Vilnius", IST: "Istanbul", SAW: "Istanbul", LPA: "Gran Canaria", TFS: "Tenerife", TFN: "Tenerife", EDI: "Edinburgh",
-  FRA: "Frankfurt", HHN: "Frankfurt", MUC: "Mníchov", AMS: "Amsterdam", OSL: "Oslo", TRF: "Oslo", GVA: "Ženeva", ZRH: "Zürich", HAM: "Hamburg", LUX: "Luxemburg", PRG: "Praha", CFU: "Korfu", DUS: "Düsseldorf", STR: "Stuttgart", RIX: "Riga", TLL: "Tallinn", AYT: "Antalya", ADB: "Izmir" };
+  FRA: "Frankfurt", HHN: "Frankfurt", MUC: "Mníchov", AMS: "Amsterdam", OSL: "Oslo", TRF: "Oslo", GVA: "Ženeva", ZRH: "Zürich", HAM: "Hamburg", LUX: "Luxemburg", PRG: "Praha", CFU: "Korfu", DUS: "Düsseldorf", STR: "Stuttgart", RIX: "Riga", TLL: "Tallinn", AYT: "Antalya", ADB: "Izmir",
+  GDN: "Gdansk", POZ: "Poznaň", GRO: "Girona", LPL: "Liverpool", BRS: "Bristol", GOT: "Göteborg", MRS: "Marseille", PSA: "Pisa", PSR: "Pescara", RHO: "Rodos", RMI: "Rimini", SVQ: "Sevilla", TRS: "Terst", JSI: "Skiathos", ZAD: "Zadar", AHO: "Alghero", LBA: "Leeds", BOJ: "Burgas", CHQ: "Chania", ZAZ: "Zaragoza", DBV: "Dubrovník", CAG: "Cagliari", OLB: "Olbia", HER: "Heraklion", JMK: "Mykonos", JTR: "Santorini", KGS: "Kos", ZTH: "Zakynthos", IBZ: "Ibiza", EFL: "Kefalonia", PVK: "Preveza", PUY: "Pula", AMM: "Ammán", AOK: "Karpathos", BHX: "Birmingham", CDT: "Castellón", EMA: "Nottingham", NCL: "Newcastle", NUE: "Norimberg", RAK: "Marakéš", SNN: "Shannon", TLS: "Toulouse", IAS: "Jasy", SCV: "Suceava", TSR: "Temešvár", TAT: "Poprad", BTS: "Bratislava", BRQ: "Brno", OSR: "Ostrava", PED: "Pardubice", SPU: "Split", OHD: "Ohrid", PDV: "Plovdiv", WRO: "Vroclav", BLL: "Billund", BGO: "Bergen", RTM: "Rotterdam", NTE: "Nantes", LYS: "Lyon", BOD: "Bordeaux", HAJ: "Hannover", BIO: "Bilbao", KEF: "Reykjavík", SSH: "Šarm aš-Šajch", DXB: "Dubaj", DWC: "Dubaj", SHJ: "Šardžá", AUH: "Abú Zabí", KWI: "Kuvajt", JED: "Džidda", DTM: "Dortmund", FNC: "Madeira", MAH: "Menorca", LEJ: "Lipsko", GHV: "Brašov", FLR: "Florencia", VRN: "Verona", MMX: "Malmö", AAR: "Aarhus", SPX: "Káhira", CAI: "Káhira", QSR: "Salerno", KLX: "Kalamata", TGM: "Târgu Mureș", FMM: "Memmingen", MST: "Maastricht", ESB: "Ankara", ESU: "Essaouira", CMN: "Casablanca" };
 const TZ = { AL: "Europe/Tirane", AM: "Asia/Yerevan", AZ: "Asia/Baku", BA: "Europe/Sarajevo", XK: "Europe/Belgrade", RS: "Europe/Belgrade", ME: "Europe/Podgorica", MK: "Europe/Skopje",
   GE: "Asia/Tbilisi", IL: "Asia/Jerusalem", EG: "Africa/Cairo", MA: "Africa/Casablanca", MD: "Europe/Chisinau", GB: "Europe/London", IE: "Europe/Dublin", PT: "Europe/Lisbon", GR: "Europe/Athens",
   CY: "Asia/Nicosia", BG: "Europe/Sofia", RO: "Europe/Bucharest", TR: "Europe/Istanbul", FI: "Europe/Helsinki", LT: "Europe/Vilnius", LV: "Europe/Riga", EE: "Europe/Tallinn", IS: "Atlantic/Reykjavik",
@@ -81,12 +82,14 @@ async function ryanair(letiska) {
   for (const a of await json(`${FR}/views/locate/5/airports/en/active`))
     letiska[a.code] = { n: a.name, tz: a.timeZone, lat: a.coordinates.latitude, lon: a.coordinates.longitude, kraj: a.country.code.toUpperCase() };
   const mesiace = []; for (let m = OD.slice(0, 7); m <= DO.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) mesiace.push(m);
-  const u = [];
+  const u = [], uz = new Set();
   for (const d of DOMOV) {
-    for (const r of await json(`${FR}/views/locate/searchWidget/routes/en/airport/${d}`))
-      if (!DALEKO.includes(d) || ZNAME.has(MESTA[r.arrivalAirport.code] || letiska[r.arrivalAirport.code]?.n)) for (const m of mesiace) for (const [z, k] of [[d, r.arrivalAirport.code], [r.arrivalAirport.code, d]]) u.push({ z, k, m });
+    // Letisko, z ktorého Ryanair nelieta (napríklad Poprad), nesmie zhodiť celú kontrolu.
+    const trasy = await json(`${FR}/views/locate/searchWidget/routes/en/airport/${d}`).catch(e => { if (e.stav === 404) return []; throw e; }); if (!trasy.length) continue;
+    for (const r of trasy)
+      for (const m of mesiace) for (const [z, k] of [[d, r.arrivalAirport.code], [r.arrivalAirport.code, d]]) if (!uz.has(z + k + m)) { uz.add(z + k + m); u.push({ z, k, m }); }
     // Kalendár dáva na deň len najlacnejší let; tu doplníme dvojice ráno tam – večer späť.
-    if (!DALEKO.includes(d)) for (let x = OD; x <= DO; x = J.plus(x, 1)) u.push({ d, x });
+    for (let x = OD; x <= DO; x = J.plus(x, 1)) u.push({ d, x });
   }
   const jeden = (a, z, k, c) => ({ a: "FR", z, k, o: cas(a.departureDate), p: cas(a.arrivalDate), c: a.price.value });
   return vsetky(u, 3, async q => {
@@ -120,8 +123,8 @@ async function wizz(letiska, znameTrvania, casy) {
   for (const c of mapa.cities) if (!letiska[c.iata])
     letiska[c.iata] = { n: c.shortName, lat: c.latitude, lon: c.longitude, kraj: c.countryCode, tz: TZ[c.countryCode] || "Europe/Vienna" };
   const u = [];
-  for (const d of DOMOV.filter(k => !DALEKO.includes(k))) for (const s of mapa.cities.find(c => c.iata === d)?.connections || []) {
-    if (maci.has(s.iata) || ["LON", "ROM", "MIL", "PAR"].includes(s.iata)) continue;
+  for (const d of DOMOV.filter(k => !CEZ_TP.includes(k))) for (const s of mapa.cities.find(c => c.iata === d)?.connections || []) {
+    if (u.some(q => q.d === s.iata && q.k === d) || maci.has(s.iata) || ["LON", "ROM", "MIL", "PAR"].includes(s.iata)) continue;
     let i = 0; for (let a = OD; a <= DO; a = J.plus(a, 31)) u.push({ id: `${d}|${s.iata}|${i++}`, d, k: s.iata, a, b: J.plus(a, 30) < DO ? J.plus(a, 30) : DO });
   }
   for (const k of Object.keys(casy)) if (!u.some(q => q.id === k)) delete casy[k];
@@ -152,13 +155,12 @@ async function travelpayouts(letiska, pauza = 250) {
   const u = []; for (const d of DOMOV) for (let m = OD.slice(0, 7); m <= DO.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) u.push({ d, m });
   const pytaj = (z, k, m) => json(`https://api.travelpayouts.com/aviasales/v3/prices_for_dates?${new URLSearchParams({ origin: z, ...(k && { destination: k }), departure_at: m, one_way: true, direct: true, currency: "eur", sorting: "price", limit: 1000 })}`,
     { headers: { "X-Access-Token": process.env.TRAVELPAYOUTS_TOKEN } });
-  const preved = r => (r.data || []).filter(f => f.transfers === 0 && f.price > 0 && (OBCHOD ? ["FR", "W6", ...cfg.dalsie_aerolinie].includes(f.airline) : cfg.dalsie_aerolinie.includes(f.airline) || (f.airline === "W6" && zDaleka({ z: f.origin_airport, k: f.destination_airport })))).flatMap(f => {
+  const preved = r => (r.data || []).filter(f => f.transfers === 0 && f.price > 0 && (OBCHOD ? [...WIZZ, "FR", ...cfg.dalsie_aerolinie].includes(f.airline) : cfg.dalsie_aerolinie.includes(f.airline) || (WIZZ.includes(f.airline) && zDaleka({ z: f.origin_airport, k: f.destination_airport })))).flatMap(f => {
     const z = f.origin_airport, k = f.destination_airport, A = letiska[z], B = letiska[k], min = f.duration_to || f.duration;
-    if (DALEKO.some(q => q === z || q === k) && !ZNAME.has(MESTA[DALEKO.includes(z) ? k : z] || NAZVY[DALEKO.includes(z) ? k : z] || (DALEKO.includes(z) ? B : A)?.n)) return [];
-    return A && B && min ? [{ a: f.airline, z, k, o: cas(f.departure_at), p: prilet(cas(f.departure_at), min, A, B), c: f.price }] : [];
+    return A && B && min ? [{ a: WIZZ.includes(f.airline) ? "W6" : f.airline, z, k, o: cas(f.departure_at), p: prilet(cas(f.departure_at), min, A, B), c: f.price }] : [];
   });
   // Bez cieľa vráti API len najlacnejší let dňa (väčšinou Ryanair), preto sa pýtame na každé mesto zvlášť. Limit je 600 dopytov za minútu.
-  const q = u.flatMap(({ d, m }) => [...new Set([...cfg.dalsie_ciele[d], ...(OBCHOD ? cfg.obchod_ciele[d] || [] : [])])].flatMap(c => [[d, c, m], [c, d, m]]));
+  const q = u.flatMap(({ d, m }) => [...new Set([...(cfg.dalsie_ciele[d] || []), ...(OBCHOD ? cfg.obchod_ciele[d] || [] : [])])].flatMap(c => [[d, c, m], [c, d, m]]));
   const r = await vsetky(q, 3, async ([z, k, m]) => { const v = preved(await pytaj(z, k, m)); await spi(pauza); return v; });
   return { vysl: r.vysl, zle: [], chyby: r.chyby, posledna: r.posledna };
 }

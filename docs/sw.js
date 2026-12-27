@@ -1,4 +1,4 @@
-const C = "letenky-33", S = ["./", "index.html", "styl.css", "jadro.js", "app.js", "fotky.js", "miesta.js", "rady.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "upozornenia.js", "doklady.js", "manifest.webmanifest", "ikona-180.png", "ikona-192.png"];
+const C = "letenky-35", S = ["./", "index.html", "styl.css", "jadro.js", "en.js", "jazyk.js", "verzia.js", "rady-en.js", "vyvojar.js", "trip.js", "app.js", "fotky.js", "miesta.js", "rady.js", "mapa.js", "ucet.js", "ucet-nastavenie.js", "upozornenia.js", "doklady.js", "manifest.webmanifest", "ikona-180.png", "ikona-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(S.map(u => new Request(u, { cache: "reload" }))))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x.startsWith("letenky-")).map(x => caches.delete(x)))).then(() => clients.claim())));
 /* Najprv sieť, bez internetu posledná uložená verzia. */

@@ -1,5 +1,11 @@
 "use strict";
 /* Vrstva pre App Store. Načíta sa pred app.js, verejný web ju nepozná. */
+if (JAZ === "en") Object.assign(window.EN, {
+  "Predpoveď ukážeme asi 8 dní pred odletom.": "The forecast appears about 8 days before departure.", "Predpoveď pre tieto dni ešte nie je.": "No forecast for these days yet.", "{0} až {1} °C, {2}": "{0} to {1} °C, {2}", "zrážky {0} mm": "rain {0} mm", "bez dažďa": "no rain",
+  "Vyberte mesto a dátumy. Voľné ubytovanie aj s cenou otvoríme na Bookingu.": "Choose a city and dates. We will open available stays with prices on Booking.", "Ochrana súkromia": "Privacy", "Zdroje a licencie": "Sources and licences", "Upozornenia povoľte v Nastaveniach iPhonu pre túto appku.": "Allow notifications for this app in iPhone Settings.",
+  "Pripomienky letov": "Flight reminders", "Pripomienky fungujú v appke na iPhone.": "Reminders work in the iPhone app.", "Vypnúť": "Turn off", "Zapnúť pripomienky": "Turn on reminders", "Pripomenieme check-in, večer pred odletom a cestu na letisko": "We remind you about check-in, the evening before and the trip to the airport",
+  "Hľadáme len priame lety. Ceny našli iní cestujúci v posledných dňoch. Cenu si vždy overte pri kúpe.": "We only look for direct flights. Prices were found by other travellers in recent days. Always check the price when buying."
+});
 window.OBCHOD = (() => {
   const NAST = {
     data: "https://petkoez.github.io/SmartExplorer/obchod.json", // čerstvé ceny; kým neexistuje, platia pribalené
@@ -16,43 +22,43 @@ window.OBCHOD = (() => {
   const O = {
     data: null, NAST,
     async pocasie(c, od, dd) {
-      const lim = new Date(Date.now() + 8 * 864e5).toISOString().slice(0, 10); if (od > lim) return { text: "Predpoveď ukážeme asi 8 dní pred odletom." };
-      const D = await met(c.lat, c.lon), v = Object.entries(D).filter(([d]) => d >= od && d <= dd); if (!v.length) return { text: "Predpoveď pre tieto dni ešte nie je." };
-      return { dni: Object.fromEntries(v.map(([d, x]) => [d, `${Math.round(x.a)} až ${Math.round(x.b)} °C, ${x.z >= 1 ? "zrážky " + Math.round(x.z) + " mm" : "bez dažďa"}`])) };
+      const lim = new Date(Date.now() + 8 * 864e5).toISOString().slice(0, 10); if (od > lim) return { text: T("Predpoveď ukážeme asi 8 dní pred odletom.") };
+      const D = await met(c.lat, c.lon), v = Object.entries(D).filter(([d]) => d >= od && d <= dd); if (!v.length) return { text: T("Predpoveď pre tieto dni ešte nie je.") };
+      return { dni: Object.fromEntries(v.map(([d, x]) => [d, T`${Math.round(x.a)} až ${Math.round(x.b)} °C, ${x.z >= 1 ? T`zrážky ${Math.round(x.z)} mm` : T("bez dažďa")}`])) };
     },
     async pocasieMiest(m) {
       const V = {}, q = [...m]; await Promise.all(Array.from({ length: 4 }, async () => { for (let y; (y = q.shift());) try { V[y[0]] = Object.fromEntries(Object.entries(await met(y[1][0], y[1][1])).map(([d, x]) => [d, [x.b, x.z >= 1 ? 80 : 10]])); } catch {} }));
       if (!Object.keys(V).length) throw new Error("počasie"); return V;
     },
-    hotely(H) { H.replaceChildren(el("p", "nic", "Vyberte mesto a dátumy. Voľné ubytovanie aj s cenou otvoríme na Bookingu.")); $("byt").querySelector(".riadkova").open = true; if (!S.bmesto || !S.bod || !S.bdo) $("bform").open = true; },
+    hotely(H) { H.replaceChildren(el("p", "nic", T("Vyberte mesto a dátumy. Voľné ubytovanie aj s cenou otvoríme na Bookingu."))); $("byt").querySelector(".riadkova").open = true; if (!S.bmesto || !S.bod || !S.bdo) $("bform").open = true; },
     async obnov() {
       if (O.skusal) return; O.skusal = true;
       try { const r = await fetch(NAST.data, { cache: "no-store", signal: AbortSignal.timeout(20000) }); if (!r.ok) return; const d = await r.json(); if (Array.isArray(d.lety) && d.lety.length > 200 && d.letiska) { O.data = d; nacitaj(); } } catch {}
     },
     oAppke() {
-      const w = el("div", "kup"); w.append(...[["Ochrana súkromia", "sukromie.html"], ["Zdroje a licencie", "zdroje.html"]].map(([t, u]) => tlac(t, () => panel(t, () => { const f = el("iframe"); f.src = u; f.title = t; f.style.cssText = "width:100%;height:60vh;border:0;background:#fff;border-radius:12px"; return [f]; })))); return [w];
+      const w = el("div", "kup"); w.append(...[[T("Ochrana súkromia"), "sukromie.html"], [T("Zdroje a licencie"), "zdroje.html"]].map(([t, u]) => tlac(t, () => panel(t, () => { const f = el("iframe"); f.src = u; f.title = t; f.style.cssText = "width:100%;height:60vh;border:0;background:#fff;border-radius:12px"; return [f]; })))); return [w];
     },
     /* Pripomienky kúpených letov plánuje priamo telefón, bez servera. */
     zapnute: localStorage.getItem("letenky-pripomienky") === "1", chyba: "",
     async naplanuj() {
       const L = LN(); if (!L) return; const st = (await L.getPending()).notifications; if (st.length) await L.cancel({ notifications: st.map(n => ({ id: n.id })) }); if (!O.zapnute) return 0;
-      const N = []; for (const u of ULO.filter(kupa)) for (const p of J.pripomienky(u, pasma())) if (p.od > Date.now()) N.push({ id: N.length + 1, title: p.n, body: p.t, schedule: { at: new Date(p.od), allowWhileIdle: true } });
+      const N = []; for (const u of ULO.filter(kupa)) for (const p of J.pripomienky(u, pasma(), (S.letiska || J.PREDVOLENE)[0])) if (p.od > Date.now()) N.push({ id: N.length + 1, title: p.n, body: p.t, schedule: { at: new Date(p.od), allowWhileIdle: true } });
       N.sort((a, b) => a.schedule.at - b.schedule.at); if (N.length) await L.schedule({ notifications: N.slice(0, 60) }); return N.length;
     },
     /* Údaje pre widget na ploche: najbližší kúpený výlet a najlacnejšie letenky. Počíta sa v telefóne, nič sa neodosiela. */
     widgetData(teraz = Date.now()) {
       const tz = pasma(), u = ULO.filter(y => kupa(y) && J.ms(y.t.o, tz[y.t.z]) > teraz).sort((a, b) => (a.t.o < b.t.o ? -1 : 1))[0], od = J.plus(dnesD(), 1);
-      const x = ["den", "viac"].flatMap(typ => J.kombinuj(D, { typ, od }).filter(y => D.letiska[y.t.k]?.kraj !== "SK" && !NAV.includes(y.m)).slice(0, 1)).sort((a, b) => a.cena - b.cena)[0];
-      return { verzia: 1, vylet: u ? { mesto: u.m, odlet: Math.round(J.ms(u.t.o, tz[u.t.z]) / 1000), trasa: `${u.t.z} → ${u.t.k}`, cas: u.t.o.slice(11, 16) } : null, tip: x ? { mesto: x.m, cena: Math.round(x.cena * S.osob), osob: +S.osob, termin: termin(x), odlet: Math.round(J.ms(x.t.o, tz[x.t.z]) / 1000) } : null, ceny: Math.round(Date.parse(D.kedy) / 1000) };
+      const x = ["den", "viac"].flatMap(typ => J.kombinuj(D, { typ, od }).filter(y => !J.domace(D, y) && !NAV.includes(y.m)).slice(0, 1)).sort((a, b) => a.cena - b.cena)[0];
+      return { verzia: 1, jazyk: JAZ, vylet: u ? { mesto: J.mn(u.m), odlet: Math.round(J.ms(u.t.o, tz[u.t.z]) / 1000), trasa: `${u.t.z} → ${u.t.k}`, cas: u.t.o.slice(11, 16) } : null, tip: x ? { mesto: J.mn(x.m), cena: Math.round(x.cena * S.osob), osob: +S.osob, termin: termin(x), odlet: Math.round(J.ms(x.t.o, tz[x.t.z]) / 1000) } : null, ceny: Math.round(Date.parse(D.kedy) / 1000) };
     },
     async widget() { const W = Cap().Widget; if (W && D) await W.uloz({ json: JSON.stringify(O.widgetData()) }); },
     async prepni(z) {
-      O.chyba = ""; if (z) { const p = await LN().requestPermissions(); if (p.display !== "granted") { O.chyba = "Upozornenia povoľte v Nastaveniach iPhonu pre túto appku."; return kresli(); } }
+      O.chyba = ""; if (z) { const p = await LN().requestPermissions(); if (p.display !== "granted") { O.chyba = T("Upozornenia povoľte v Nastaveniach iPhonu pre túto appku."); return kresli(); } }
       O.zapnute = z; localStorage.setItem("letenky-pripomienky", z ? "1" : "0"); await O.naplanuj(); kresli();
     },
     upozornenia() {
-      const k = riadkova("zvon", "Pripomienky letov"), w = el("div", "kup"); k.open = O.otv; k.ontoggle = () => { O.otv = k.open; };
-      if (!LN()) k.append(el("p", "meta", "Pripomienky fungujú v appke na iPhone.")); else { w.append(tlac(O.zapnute ? "Vypnúť" : "Zapnúť pripomienky", () => O.prepni(!O.zapnute), O.zapnute ? "" : "hl", "zvon")); if (O.zapnute) k.append(el("p", "spolu", "Pripomenieme check-in, večer pred odletom a cestu na letisko")); k.append(w); }
+      const k = riadkova("zvon", T("Pripomienky letov")), w = el("div", "kup"); k.open = O.otv; k.ontoggle = () => { O.otv = k.open; };
+      if (!LN()) k.append(el("p", "meta", T("Pripomienky fungujú v appke na iPhone."))); else { w.append(tlac(O.zapnute ? T("Vypnúť") : T("Zapnúť pripomienky"), () => O.prepni(!O.zapnute), O.zapnute ? "" : "hl", "zvon")); if (O.zapnute) k.append(el("p", "spolu", T("Pripomenieme check-in, večer pred odletom a cestu na letisko"))); k.append(w); }
       if (O.chyba) k.append(el("p", "chyba", O.chyba)); return k;
     }
   };

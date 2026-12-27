@@ -18,6 +18,30 @@ service cloud.firestore {
       allow get, delete: if request.auth != null && uid == ja();
       allow create, update: if request.auth != null && uid == ja() && request.resource.data.keys().hasOnly(['j']) && request.resource.data.j is string && request.resource.data.j.size() < 200000;
     }
+    // Vývojár: právo si zapne tajným kódom, v pravidlách je len jeho odtlačok.
+    function spravca() { return request.auth != null && exists(/databases/$(db)/documents/spravcovia/$(request.auth.uid)); }
+    function server() { return request.auth != null && request.auth.uid == 'QyyFvGuSQAT70qYmXDl5IM5QASt1'; }
+    match /spravcovia/{uid} {
+      allow get: if request.auth != null && (uid == ja() || server());
+      allow list: if server();
+      allow create: if request.auth != null && uid == ja() && request.resource.data.keys().hasOnly(['dokaz']) && request.resource.data.dokaz is string && request.resource.data.dokaz.size() < 60
+        && hashing.sha256(request.resource.data.dokaz).toHexString().lower() == 'a481d66b1289c83d3050ff16c6f39d2fb3bc6e2e7541723d3077cb568c52287f';
+      allow delete: if request.auth != null && uid == ja();
+    }
+    // Oznámenia pre všetkých: číta ich každý aj bez účtu, píše len vývojár.
+    match /verejne/oznamenia {
+      allow get: if true;
+      allow create, update: if spravca() && request.resource.data.keys().hasOnly(['j']) && request.resource.data.j is string && request.resource.data.j.size() < 20000;
+    }
+    // Podpora: jedna konverzácia na účet. Vývojár mení len text konverzácie a stav.
+    match /podpora/{uid} {
+      allow get: if request.auth != null && (uid == ja() || spravca() || server());
+      allow list: if spravca() || server();
+      allow create, update: if request.auth != null && uid == ja() && request.resource.data.keys().hasOnly(['j', 'stav', 'mail', 'info']) && request.resource.data.j is string && request.resource.data.j.size() < 150000
+        && request.resource.data.stav == 'nove' && request.resource.data.mail == request.auth.token.email && request.resource.data.info is string && request.resource.data.info.size() < 500;
+      allow update: if spravca() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['j', 'stav']) && request.resource.data.j is string && request.resource.data.j.size() < 150000 && request.resource.data.stav in ['odpovedane', 'zatvorene'];
+      allow delete: if request.auth != null && uid == ja();
+    }
     // Pozvánka, id = kto pozýva. Prijať ju vie len ten, kto pozná jej tajný kód; platí raz.
     match /spojenia/{id} {
       allow get: if request.auth != null && (id == ja() || resource.data.b == ja());

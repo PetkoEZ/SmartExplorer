@@ -1,0 +1,4 @@
+/* Verzia appky. Pri každom vydaní zvýšte číslo a dopíšte novinky, appka ich ukáže raz každému. */
+window.VERZIA = { c: "0.9.0", beta: true, dna: "2026-12-27",
+  sk: ["Zložte si vlastnú cestu z viacerých miest", "Nová záložka Kedy: voľné víkendy a najlacnejší výlet na každý", "Jednodňové výlety len tam, kde ste v centre do hodiny", "Vyberte si vlastné letiská: Slovensko, Česko, Viedeň aj Budapešť", "Tmavý režim a angličtina", "Ceny hotelov aj pre jedného človeka", "Filter podľa hodiny odletu a návratu", "Viac nízkonákladových aerolínií", "Podpora priamo v appke"],
+  en: ["Build your own journey through several cities", "New When tab: free weekends with the cheapest trip for each", "One-day trips only where you reach the centre within an hour", "Choose your own airports: Slovakia, Czechia, Vienna and Budapest", "Dark mode and English", "Hotel prices for one person", "Filter by departure and return time", "More low-cost airlines", "Support right in the app"] };

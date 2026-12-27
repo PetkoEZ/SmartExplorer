@@ -2,8 +2,8 @@
 /* Hotely (Xotelo/Tripadvisor + OpenStreetMap) a pamiatky (OpenStreetMap + Wikidata) pre každé mesto.
    node mesta.js [najviac_miest] [diel/spolu] – obnoví mestá staršie ako týždeň. */
 const fs = require("fs"), path = require("path"), { json, km } = require("./zber.js");
-const MESTA = JSON.parse(fs.readFileSync(path.join(__dirname, "mesta.json"), "utf8")), DIR = path.join(__dirname, "docs/mesta");
-const ANGL = {"Londýn": "London", "Miláno": "Milan", "Rím": "Rome", "Benátky": "Venice", "Paríž": "Paris", "Brusel": "Brussels", "Varšava": "Warsaw", "Atény": "Athens", "Neapol": "Naples", "Turín": "Turin", "Solún": "Thessaloniki", "Pafos": "Paphos", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Kolín nad Rýnom": "Cologne", "Krakov": "Kraków", "Bukurešť": "Bucharest", "Štokholm": "Stockholm", "Berlín": "Berlin", "Katánia": "Catania", "Malaga": "Málaga", "Palma de Mallorca": "Palma de Mallorca", "Bazilej": "Basel", "Priština": "Pristina", "Jerevan": "Yerevan", "Malta": "Valletta", "Kišiňov": "Chișinău"};
+const MESTA = JSON.parse(fs.readFileSync(path.join(__dirname, "mesta.json"), "utf8")), DIR = path.join(__dirname, "docs/mesta"), NAZVY = JSON.parse(fs.readFileSync(path.join(__dirname, "nazvy.json"), "utf8")), velke = s => s && s[0].toUpperCase() + s.slice(1);
+const ANGL = {"Londýn": "London", "Miláno": "Milan", "Rím": "Rome", "Benátky": "Venice", "Paríž": "Paris", "Brusel": "Brussels", "Varšava": "Warsaw", "Atény": "Athens", "Neapol": "Naples", "Turín": "Turin", "Solún": "Thessaloniki", "Pafos": "Paphos", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Kolín nad Rýnom": "Cologne", "Krakov": "Kraków", "Bukurešť": "Bucharest", "Štokholm": "Stockholm", "Berlín": "Berlin", "Katánia": "Catania", "Malaga": "Málaga", "Palma de Mallorca": "Palma de Mallorca", "Bazilej": "Basel", "Priština": "Pristina", "Jerevan": "Yerevan", "Malta": "Valletta", "Kišiňov": "Chișinău", "Praha": "Prague", "Viedeň": "Vienna", "Budapešť": "Budapest", "Kodaň": "Copenhagen", "Gdansk": "Gdańsk", "Göteborg": "Gothenburg", "Sevilla": "Seville", "Terst": "Trieste", "Poznaň": "Poznań", "Belehrad": "Belgrade", "Vroclav": "Wrocław", "Marakéš": "Marrakech", "Ženeva": "Geneva", "Florencia": "Florence", "Ammán": "Amman", "Abú Zabí": "Abu Dhabi", "Frankfurt": "Frankfurt"};
 const UA = { "User-Agent": "letenky-mobil/1.0" }, spi = ms => new Promise(r => setTimeout(r, ms));
 const { slug } = require("./docs/jadro.js");
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(hotel|hotels|the|by|ihg|b&b|bb|resort|spa|and)\b/g, "").replace(/[^a-z0-9]+/g, "");
@@ -37,12 +37,12 @@ async function pamiatky(C, osm) {
     const r = await json("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", ids: ids.slice(i, i + 50).join("|"), props: "labels|descriptions|claims|sitelinks", languages: "sk|cs|en", format: "json" }), { headers: UA });
     for (const w of Object.values(r.entities || {})) {
       const e = m.get(w.id), z = Object.keys(w.sitelinks || {}).length, L = x => (w[x]?.sk || w[x]?.cs || w[x]?.en)?.value;
-      const y = e?.lat ?? e?.center?.lat, x = e?.lon ?? e?.center?.lon; if (!e || z < 6 || y == null || !(L("labels") || e.tags.name)) continue;
+      const y = e?.lat ?? e?.center?.lat, x = e?.lon ?? e?.center?.lon; if (!e || z < 6 || NAZVY.vynechat.includes(w.id) || y == null || !(L("labels") || e.tags.name)) continue;
       const c = p => (w.claims?.[p] || []).filter(s => s.rank !== "deprecated" && !s.qualifiers?.P582).map(s => s.mainsnak?.datavalue?.value).filter(Boolean);
       // Vstupné: najprv OpenStreetMap, potom Wikidata; bez údaja nič nevymýšľame.
       const wd = c("P2555").map(v => [+v.amount, MENA[(v.unit || "").split("/").pop()]]).filter(v => v[1]).sort((a, b) => b[0] - a[0])[0];
       const t = e.tags, web = c("P856")[0] || t.website || t["contact:website"], sl = w.sitelinks;
-      von.push({ q: w.id, n: L("labels") || t.name, o: L("descriptions"), y: +y.toFixed(5), x: +x.toFixed(5), z, f: c("P18")[0],
+      von.push({ q: w.id, n: velke(NAZVY.sk[w.id] || w.labels?.sk?.value || L("labels") || t.name), e: velke(w.labels?.en?.value), o: L("descriptions"), y: +y.toFixed(5), x: +x.toFixed(5), z, f: c("P18")[0],
         v: t.fee === "no" ? "zdarma" : t.charge ? t.charge.slice(0, 60) : wd ? (wd[0] === 0 ? "zdarma" : `asi ${String(wd[0]).replace(".", ",")} ${wd[1]}`) : t.fee === "yes" ? "platené" : undefined,
         h: t.opening_hours && t.opening_hours.length < 90 ? t.opening_hours : undefined, w: /^https?:\/\//.test(web || "") ? web : undefined,
         i: sl.skwiki ? "https://sk.wikipedia.org/wiki/" + encodeURIComponent(sl.skwiki.title.replace(/ /g, "_")) : sl.enwiki ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(sl.enwiki.title.replace(/ /g, "_")) : undefined });

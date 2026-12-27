@@ -1,12 +1,59 @@
 {
-  "letiska": ["BTS", "VIE", "BUD"],
+  "letiska": ["BTS", "VIE", "BUD", "KSC", "TAT", "PRG", "BRQ", "OSR", "PED"],
   "dni_dopredu": 90,
-  "dalsie_aerolinie": ["U2", "EC", "DS", "VY", "HV", "TO", "EW", "PC", "DY", "D8", "V7", "BT", "XQ", "QS", "VF", "I2", "LS", "DE", "4Y", "X3", "GQ", "U5"],
-  "dalsie_ciele": { "BTS": ["IST", "AYT", "PAR", "LON"], "VIE": ["PAR", "LON", "BCN", "MAD", "NCE", "LYS", "NTE", "BOD", "TLS", "MRS", "HAM", "DUS", "STR", "CGN", "BER", "HAJ", "IST", "AMS", "GVA", "MIL", "ROM", "NAP", "FLR", "VCE", "BSL", "CPH", "OSL", "STO", "HEL", "RIX", "VNO", "TLL", "LIS", "OPO", "MAN", "EDI", "ALC", "VLC", "AGP", "PMI", "SVQ", "BIO", "ATH", "SKG", "PRG", "WAW", "AYT", "ADB", "RTM", "EIN", "BRU", "LUX"], "BUD": ["LON", "MIL", "ROM", "NAP", "VCE", "BLQ", "BRI", "CTA", "PMO", "TRN", "BCN", "MAD", "VLC", "ALC", "AGP", "PMI", "TFS", "LPA", "FUE", "ACE", "LIS", "OPO", "FAO", "PAR", "BRU", "EIN", "BSL", "BER", "HAM", "CGN", "ATH", "SKG", "LCA", "PFO", "MLA", "STO", "OSL", "HEL", "VNO", "WAW", "OTP", "SOF", "TIA", "SKP", "PRN", "TLV", "IST", "AYT", "HRG", "KUT", "EVN", "GYD", "DUB", "EDI", "MAN", "AGA"] },
+  "dalsie_aerolinie": ["U2", "EC", "DS", "VY", "HV", "TO", "EW", "PC", "DY", "D8", "V7", "BT", "XQ", "QS", "VF", "I2", "LS", "DE", "4Y", "X3", "GQ", "U5", "FZ", "G9", "3O", "E5", "J9", "OV", "5F", "H7", "H4", "A2", "PQ", "IZ", "6H", "BZ", "XC", "XR", "FH", "OR", "TB", "BY", "N0"],
+  "dalsie_ciele": {
+    "BTS": ["IST", "AYT", "PAR", "LON", "DXB", "TLV", "AMM"],
+    "VIE": ["PAR", "LON", "BCN", "MAD", "NCE", "LYS", "NTE", "BOD", "TLS", "MRS", "HAM", "DUS", "STR", "CGN", "BER", "HAJ", "IST", "AMS", "GVA", "MIL", "ROM", "NAP", "FLR", "VCE", "BSL", "CPH", "OSL", "STO", "HEL", "RIX", "VNO", "TLL", "LIS", "OPO", "MAN", "EDI", "ALC", "VLC", "AGP", "PMI", "SVQ", "BIO", "ATH", "SKG", "PRG", "WAW", "AYT", "ADB", "RTM", "EIN", "BRU", "LUX", "TLV", "DXB", "SHJ", "KUT", "FNC", "TIA", "BEG", "HRG", "SSH", "CMN", "RAK", "RMO"],
+    "BUD": ["LON", "MIL", "ROM", "NAP", "VCE", "BLQ", "BRI", "CTA", "PMO", "TRN", "BCN", "MAD", "VLC", "ALC", "AGP", "PMI", "TFS", "LPA", "FUE", "ACE", "LIS", "OPO", "FAO", "PAR", "BRU", "EIN", "BSL", "BER", "HAM", "CGN", "ATH", "SKG", "LCA", "PFO", "MLA", "STO", "OSL", "HEL", "VNO", "WAW", "OTP", "SOF", "TIA", "SKP", "PRN", "TLV", "IST", "AYT", "HRG", "KUT", "EVN", "GYD", "DUB", "EDI", "MAN", "AGA", "CDG", "DXB", "SHJ", "KWI", "AUH", "JED", "AMS", "GVA", "LYS", "NCE", "RAK", "CPH", "BGO", "KEF", "FNC", "MAH", "BIO", "SVQ", "RTM"],
+    "PRG": ["LON", "MAN", "EDI", "BRS", "LBA", "BHX", "NCL", "PAR", "LYS", "NCE", "NTE", "BOD", "TLS", "MRS", "AMS", "EIN", "RTM", "BRU", "GVA", "BSL", "MIL", "ROM", "NAP", "VCE", "CTA", "BCN", "MAD", "VLC", "ALC", "AGP", "PMI", "BIO", "TFS", "LPA", "FUE", "LIS", "OPO", "FNC", "ATH", "SKG", "CPH", "OSL", "STO", "HEL", "BGO", "RIX", "VNO", "TLL", "CGN", "DUS", "HAM", "STR", "IST", "AYT", "ADB", "TLV", "DXB", "SHJ", "HRG", "SSH", "TIA", "BEG", "KEF", "RMO", "EVN", "TBS"],
+    "BRQ": ["LON", "MIL", "EIN", "AYT", "HRG"],
+    "OSR": ["LON", "PAR", "AYT", "HRG"],
+    "PED": ["ALC", "AYT"],
+    "KSC": ["LON", "PRG", "IST", "AYT", "ROM", "BCN", "HRG"],
+    "TAT": ["LON", "GDN", "RIX", "PRG"]
+  },
   "obchod_ciele": { "BTS": ["MIL", "ROM", "NAP", "VCE", "BLQ", "BRI", "CTA", "PMO", "TPS", "TRN", "SUF", "BCN", "MAD", "VLC", "ALC", "AGP", "PMI", "TFS", "LPA", "FUE", "ACE", "LIS", "OPO", "FAO", "DUB", "EDI", "MAN", "BRU", "EIN", "BSL", "BER", "CGN", "ATH", "SKG", "LCA", "PFO", "MLA", "STO", "OSL", "HEL", "VNO", "WAW", "KRK", "OTP", "SOF", "VAR", "TIA", "SKP", "PRN", "SJJ", "TLV", "HRG", "KUT", "EVN", "RMO", "AGA", "KSC"], "VIE": ["DUB", "SOF", "OTP", "TIA", "BRI", "CTA", "PMO", "BLQ", "TRN", "LCA", "PFO", "MLA", "TFS", "LPA", "FUE", "ACE", "FAO", "KRK", "TLV", "SKP", "PRN", "SJJ", "HRG", "EVN", "AGA", "SUF", "KUT", "RMO"] },
   "wizz_verzia": "29.33.0",
-  "upozornit_do_eur": { "den": 50, "vikend": 50, "tyzden": 35 },
-  "upozornit_spolu": { "osob": 1, "den_do_eur": 75, "viac_do_eur": 130, "hodnotenie_od": 4 },
-  "ubytovanie": { "miest": 100, "terminov_na_mesto": 3, "hotelov": 20, "naraz": 5, "dane_a_poplatky": 1.17 },
-  "upozornit_pri_zlacneni_o_percent": 15
+  "upozornit_do_eur": {
+    "den": 50,
+    "vikend": 50,
+    "tyzden": 35
+  },
+  "upozornit_spolu": {
+    "osob": 1,
+    "den_do_eur": 75,
+    "viac_do_eur": 130,
+    "hodnotenie_od": 4
+  },
+  "ubytovanie": {
+    "miest": 120,
+    "hotelov": 20,
+    "naraz": 6,
+    "dane_a_poplatky": 1.17,
+    "skupiny": [
+      {
+        "z": ["BTS", "VIE"],
+        "terminov": 3
+      },
+      {
+        "z": ["BUD"],
+        "terminov": 2
+      },
+      {
+        "z": ["PRG", "PED"],
+        "terminov": 2
+      },
+      {
+        "z": ["BRQ", "OSR"],
+        "terminov": 1
+      },
+      {
+        "z": ["KSC", "TAT"],
+        "terminov": 1
+      }
+    ]
+  },
+  "upozornit_pri_zlacneni_o_percent": 15,
+  "wizz_len_travelpayouts": ["BUD"]
 }
