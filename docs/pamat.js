@@ -120,7 +120,7 @@ async function obrazokVyletu({ mesto, nadpis, riadky, cena, malym }) {
 const cenaZo = () => T`cena z ${datum(D.kedy)}, môže sa zmeniť`;
 /* Zdieľanie výletu aj s vybraným hotelom. Pri kúpenom výlete sa zaplatená suma neposiela, pri lete mimo ponuky cenu nepoznáme. */
 function zdielVylet() {
-  const x = P.x, h = hotelX(x, P.hotel), c = skutocna(x, h?.hotel || 0).suma, hotov = !!kupa(x) || !!P.chyba, cena = T`asi ${c} € ${pre()}`, nad = nazovV(x), riad = [termin(x) + odkial0(x), ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])];
+  const x = P.x, h0 = hotelX(x, P.hotel), h = h0?.h ? h0 : null, c = skutocna(x, h?.hotel || 0).suma, hotov = !!kupa(x) || !!P.chyba, cena = T`asi ${c} € ${pre()}`, nad = nazovV(x), riad = [termin(x) + odkial0(x), ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])];
   zdielPanel({ nadpis: `${nad}, ${termin(x)}`, riadky: hotov ? [] : [`${cena}${x.noci && !h ? T(", bez hotela") : ""} (${T("letenky")} ${Math.round(letenky(x) * S.osob)} €), ${cenaZo()}`, ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])].map(mena), hash: "#v=" + J.zabal(x, S.osob, P.hotel || (!druhe(x) && h?.h?.k), P.vyn, detiOdkaz(), prgExtra()) + ".p", tlac: mozeTlacit(), mesto: x.m,
     obr: hotov ? null : () => obrazokVyletu({ mesto: x.m, nadpis: nad, riadky: riad, cena, malym: (x.noci && !h ? T("letenky a doprava, bez hotela") : x.noci ? T("letenky, doprava aj hotel") : T("letenky aj doprava")) + " · " + cenaZo() }) });
 }
