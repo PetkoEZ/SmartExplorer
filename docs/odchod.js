@@ -1,7 +1,7 @@
 /* Odchod na web predajcu: živá cena Ryanairu ešte pred kúpou, čo tam treba vybrať a oznámenie, keď sa cena líši.
    Cena v ponuke je z rannej kontroly. Okno sa vždy otvára priamo ťuknutím na odkaz, overenie naň nikdy nečaká. */
 const ZIVE = new Map(), ZIVO = new Map(), ZIVE_MS = 10 * 6e4;
-const zivyLet = l => l.a === "FR" && !window.OBCHOD && l.o.slice(0, 10) >= dnesD(), zivaL = l => { const z = ZIVE.get(klucL(l)); return z && z.osob === +S.osob ? z : null; };
+const zivyLet = l => l.a === "FR" && !window.OBCHOD && !D.vypnute?.includes("FR") && l.o.slice(0, 10) >= dnesD(), zivaL = l => { const z = ZIVE.get(klucL(l)); return z && z.osob === +S.osob ? z : null; };
 /* Po chybe skúsime znova už o minútu. */
 const cerstva = l => { const z = zivaL(l); return !!z && Date.now() - z.kedy < (z.chyba ? 6e4 : ZIVE_MS); };
 /* Cena na osobu. Ryanair vracia súčet za všetkých; keď za túto cenu nie je dosť miest, nevráti nič. Bez meny odpovie v mene krajiny odletu, tú ukáže aj jeho web. */

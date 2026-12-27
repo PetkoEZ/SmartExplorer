@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Ceny ubytovania (Xotelo) pre najlacnejšie viacdňové výlety. Výsledok: docs/ceny.js
    Kľúč "Mesto|príchod|odchod" -> [[kľúč hotela, názov, druh, hodnotenie, km od centra, € Booking/noc, € najnižšie/noc, kde, € Booking pre 1, € najnižšie pre 1, [číslo portálu v CENY.p, € pre 1, …]]] */
-const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), { json, vsetky, upozorni } = require("./zber.js"), { T } = J, EN = require("./docs/en.js"), SUK = require("./sukromne.js"), STR = require("./strazca.js"), UCTY = require("./ucty.js"), PUSH = require("./push.js");
+const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), { json, vsetky, upozorni, VYP } = require("./zber.js"), { T } = J, EN = require("./docs/en.js"), SUK = require("./sukromne.js"), STR = require("./strazca.js"), UCTY = require("./ucty.js"), PUSH = require("./push.js");
 const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, "nastavenia.json"), "utf8")), cfg = CFG.ubytovanie, CIEL = path.join(__dirname, "docs/ceny.js");
 const nacitaj = f => { const w = {}; new Function("window", fs.readFileSync(path.join(__dirname, "docs", f), "utf8"))(w); return w; };
 const vaha = h => (h.r * h.c + 4 * 40) / (h.c + 40);
@@ -134,6 +134,7 @@ async function main() {
   const D = nacitaj("data.js").DATA; D.lety = D.lety.map(([a, z, k, o, p, c, e]) => ({ a, z, k, o, p, c, e })); try { D.hist = nacitaj("historia.js").HISTORIA; } catch {}
   let S = null; try { S = nacitaj("ceny.js").CENY; } catch {}
   if (!process.argv.includes("--znova") && S?.kedy && S.kedy >= D.kedy) { console.log("Ubytovanie je k dnešným letom už skontrolované."); return oznam(D, S.v); }
+  if (VYP.includes("HOT")) { fs.writeFileSync(CIEL, "window.CENY=" + JSON.stringify({ kedy: new Date().toISOString(), dane: cfg.dane_a_poplatky, p: [], v: {} }) + ";\n"); console.log("Ubytovanie: zdroj je vypnutý."); return oznam(D, {}); }
   /* Ceny zisťujeme pre jedného človeka. Izba pre dvoch je do overenia odhad: cena pre jedného + 20 %. */
   const V = {}, zapis = x => (V[x.v.k] ??= []).push([x.h.k, x.h.n, x.h.d, x.h.r, +x.h.km.toFixed(1), dva(x.b), dva(x.n), x.kde, x.b, x.n, x.p.flatMap(([k, c]) => [cislo(k), c])]), PO = [], cislo = k => { const i = PO.indexOf(k); return i < 0 ? PO.push(k) - 1 : i; }, dva = c => Math.round(c * 1.2);
   const vh = y => y.n / (y.h.r - 2.5);

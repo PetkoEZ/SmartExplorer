@@ -309,7 +309,7 @@ const hash = h => { try { history.replaceState(history.state, "", location.pathn
 function nacitajMesto(m) {
   if (MESTO[m] !== undefined) return; MESTO[m] = null;
   if (!J.slug(m)) { MESTO[m] = false; return; } // aj mesto, kam teraz nič nelieta, môže byť v uloženom alebo poslanom pláne
-  const h = () => kresli(); skript(`mesta/${J.slug(m)}.js`, () => tipyNacitaj(() => { MESTO[m] = upravMesto(m, window.MESTO?.[m]) || false; h(); }), () => mestoZlyhalo(m, h));
+  const h = () => kresli(); skript(`mesta/${J.slug(m)}.js`, () => tipyNacitaj(() => { const M = window.MESTO?.[m]; if (M && D?.vypnute?.includes("HOT")) M.hotely = []; MESTO[m] = upravMesto(m, M) || false; h(); }), () => mestoZlyhalo(m, h));
 }
 /* Výpadok siete nie je to isté ako mesto bez údajov: pri výpadku sa dá skúsiť znova. */
 const MZLE = new Set();

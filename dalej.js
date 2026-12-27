@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Lety Ryanairu na 4. až 6. mesiac dopredu -> docs/data2.js. Appka ich načíta len na želanie.
    Každý deň sa obnoví tretina trás od najstaršej, preto má cena zvyčajne najviac 3 dni, pri výpadkoch najviac 8. Siedmy údaj letu je deň, z ktorého je cena. Zlyhanie nič nepokazí, ostane predošlý súbor. */
-const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), { MESTA, MIESTA_FR: FR, spi, cfg, json, vsetky, denSK } = require("./zber.js");
+const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), { MESTA, MIESTA_FR: FR, spi, cfg, json, vsetky, denSK, VYP } = require("./zber.js");
 const CIEL = path.join(__dirname, "docs/data2.js"), STAV = path.join(__dirname, "stav-dalej.json"), PLATI = 8 * 864e5;
 const mesiace = (od, doo) => { const v = []; for (let m = od.slice(0, 7); m <= doo.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) v.push(m); return v; };
 /* Ktoré trasy dnes: najprv nikdy nestiahnuté, potom najstaršie; pri prvom behu všetky. */
@@ -12,6 +12,7 @@ function spoj(stare, casy, hotove, nove, teraz, od, doo) {
   return [...stare.filter(plati).map(l => (l[6] ? l : [...l.slice(0, 6), denSK(casy[[l[1], l[2], l[3].slice(0, 7)].join("|")])])), ...nove].filter(l => l[3].slice(0, 10) >= od && l[3].slice(0, 10) <= doo).sort((a, b) => (a[3] < b[3] ? -1 : 1));
 }
 async function main() {
+  if (VYP.includes("FR")) { fs.writeFileSync(CIEL, "window.DATA2=" + JSON.stringify({ kedy: new Date().toISOString(), letiska: {}, lety: [] }) + ";\n"); fs.writeFileSync(STAV, "{}"); return console.log("Ďalšie mesiace: Ryanair je vypnutý."); }
   const dnes = new Date().toLocaleDateString("sv", { timeZone: "Europe/Bratislava" }), od = J.plus(dnes, cfg.dni_dopredu + 1), doo = J.plus(dnes, cfg.dni_dalej || 180), max = cfg.dalej_max_eur || 80;
   let s = { casy: {}, lety: [] }; try { const w = {}; new Function("window", fs.readFileSync(CIEL, "utf8"))(w); s = { ...w.DATA2, casy: JSON.parse(fs.readFileSync(STAV, "utf8")) }; } catch {}
   const A = {}; for (const a of await json(`${FR}/views/locate/5/airports/en/active`)) A[a.code] = { n: a.name, m: MESTA[a.code] || a.name, kraj: a.country.code.toUpperCase(), tz: a.timeZone };

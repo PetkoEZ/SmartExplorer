@@ -28,8 +28,11 @@ const TZ = { AL: "Europe/Tirane", AM: "Asia/Yerevan", AZ: "Asia/Baku", BA: "Euro
   AE: "Asia/Dubai", SA: "Asia/Riyadh", JO: "Asia/Amman", KW: "Asia/Kuwait", UZ: "Asia/Tashkent", KZ: "Asia/Almaty", MV: "Indian/Maldives" };
 
 const brzda = {};
+/* Vypínač zdroja: "vypnute" v nastavenia.json. FR a W6 nahradí Travelpayouts, HOT vypne ceny a hodnotenia hotelov. Vypnutého zdroja sa nepýta žiadny skript ani appka v telefóne. */
+const VYP = cfg.vypnute || [], vypnuty = u => { const h = new URL(u).host; return VYP.some(z => ({ FR: /(^|\.)ryanair\.com$/, W6: /(^|\.)wizzair\.com$/, HOT: /(^|\.)xotelo\.com$/ })[z]?.test(h)); };
 class Http extends Error {}
 async function json(url, opt = {}, typ = "json") {
+  if (vypnuty(url)) throw new Error(`zdroj je vypnutý (${new URL(url).host})`);
   for (let i = 0; ; i++) {
     // Keď nás server opakovane brzdí, prestaneme sa ho v tejto kontrole pýtať.
     if (brzda[new URL(url).host] >= 6) throw new Error(`server nás dočasne brzdí (${new URL(url).host})`);
@@ -45,6 +48,8 @@ async function json(url, opt = {}, typ = "json") {
     }
   }
 }
+/* Lety vypnutého zdroja len z Travelpayouts. */
+const nahrada = id => async L => { if (!process.env.TRAVELPAYOUTS_TOKEN) throw new Error("zdroj je vypnutý a chýba kľúč Travelpayouts"); return { vysl: await zaloha(id, L), zle: [], chyby: 0, posledna: "" }; };
 /* Spustí úlohy, zlyhané skúsi ešte raz po prestávke a vráti aj zoznam tých, čo nevyšli. */
 async function vsetky(ulohy, naraz, fn, prestavka = 5000, strop = 0.2, predDruhym) {
   const vysl = []; let posledna = "";
@@ -246,7 +251,7 @@ async function main() {
       const { vysl, chyby, zle, posledna, trasy, najstarsie } = await fn(letiska), ok = vysl.filter(vRozsahu);
       if (!ok.length) throw new Error("žiadne lety");
       const s = stare?.zdroje.find(z => z.id === id);
-      if (!process.argv.some(p => p === "--znova" || p === "--znova=" + id) && !(chyby && trasy) && podozrivo(ok.length, s, teraz)) throw new Error(`podozrivo málo letov: ${ok.length}, naposledy ${s.letov}`);
+      if (!process.argv.some(p => p === "--znova" || p === "--znova=" + id) && !(chyby && trasy) && !VYP.includes(id) && podozrivo(ok.length, s, teraz)) throw new Error(`podozrivo málo letov: ${ok.length}, naposledy ${s.letov}`);
       if (chyby && trasy) {
         const dopln = stare ? doplnTrasy(rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id && letiska[l.z] && letiska[l.k]), zle, casyW, teraz) : [];
         ok.push(...dopln); console.log(`${nazov}: ${dopln.length} letov doplnených z predošlých kontrol (${posledna})`);
@@ -256,10 +261,10 @@ async function main() {
         const dopln = rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id && chyba(l) && letiska[l.z] && letiska[l.k]);
         const d0 = doplnky(dopln, s.kedy, teraz); ok.push(...d0); console.log(`${nazov}: ${d0.length} letov doplnených z predošlej kontroly (${posledna})`);
       }
-      lety.push(...ok); zdroje.push({ id, nazov, stav: chyby ? "ciastocne" : "ok", chyby, kedy: teraz, letov: ok.length, ...(trasy && chyby && { najstarsie }) });
+      lety.push(...ok); zdroje.push({ id, nazov, stav: chyby ? "ciastocne" : "ok", chyby, kedy: teraz, letov: ok.length, ...(VYP.includes(id) && { vypnuty: true }), ...(trasy && chyby && { najstarsie }) });
       console.log(`${nazov}: ${ok.length} letov, ${chyby} chýb`);
     } catch (e) {
-      const s = stare?.zdroje.find(z => z.id === id), cerstve = s?.kedy && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5;
+      const s = stare?.zdroje.find(z => z.id === id), cerstve = !VYP.includes(id) && s?.kedy && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5;
       const zal = cerstve ? doplnky(rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id), s.kedy, teraz) : [];
       for (const [k, v] of Object.entries(stare?.letiska || {})) letiska[k] ??= { ...v };
       lety.push(...zal); zdroje.push({ id, nazov, stav: "chyba", kedy: s?.kedy || null, letov: zal.length, preco: String(e.message).slice(0, 160) });
@@ -275,16 +280,16 @@ async function main() {
     trv[l.z + l.k] ??= Math.round((b - posun(znameL[l.k].tz, b) - a + posun(znameL[l.z].tz, a)) / 6e4);
   }
   const tpStare = stare?.zdroje.find(z => z.id === "TP");
-  const BEH = OBCHOD ? [] : [nacitaj("FR", "Ryanair", ryanair), nacitaj("W6", "Wizz Air", L => wizz(L, trv, casyW, undefined, znameL))];
+  const BEH = OBCHOD ? [] : [nacitaj("FR", "Ryanair", VYP.includes("FR") ? nahrada("FR") : ryanair), nacitaj("W6", "Wizz Air", VYP.includes("W6") ? nahrada("W6") : L => wizz(L, trv, casyW, undefined, znameL))];
   if (process.env.TRAVELPAYOUTS_TOKEN) BEH.push(nacitaj("TP", "Ďalšie aerolínie", L => travelpayouts(L)));
   else if (tpStare?.kedy && Date.parse(teraz) - Date.parse(tpStare.kedy) < 3 * 864e5) BEH.push(nacitaj("TP", "Ďalšie aerolínie", () => { throw new Error("tu nie je kľúč"); })); // bez kľúča ostanú najviac 3 dni staré ceny
   for (const v of await Promise.all(BEH)) spoj(v);
   if (!OBCHOD) uloz(STAV_W, JSON.stringify(casyW));
   // Ryanair je najväčší zdroj: keď zlyhal, po ostatných zdrojoch to skúsime ešte raz.
-  const frZle = ZDROJE.findIndex(z => z.id === "FR" && z.stav === "chyba");
+  const frZle = ZDROJE.findIndex(z => z.id === "FR" && z.stav === "chyba" && !VYP.includes("FR"));
   if (frZle >= 0) { const zal = LETY.filter(l => zdrojLetu(l) === "FR"), z0 = ZDROJE.splice(frZle, 1)[0]; LETY = LETY.filter(l => zdrojLetu(l) !== "FR"); for (const h in brzda) brzda[h] = 0; await spi(cfg.ryanair_znova_ms ?? 60000);
     spoj(await nacitaj("FR", "Ryanair", ryanair)); const i = ZDROJE.findIndex(z => z.id === "FR"), z = ZDROJE.splice(i, 1)[0]; ZDROJE.unshift(z); if (z.stav === "chyba" && z.letov < z0.letov) { LETY = [...LETY.filter(l => zdrojLetu(l) !== "FR"), ...zal]; ZDROJE[0] = z0; } }
-  if (!OBCHOD && process.env.TRAVELPAYOUTS_TOKEN) for (const z of ZDROJE.filter(z => ["FR", "W6"].includes(z.id) && z.stav === "chyba")) try {
+  if (!OBCHOD && process.env.TRAVELPAYOUTS_TOKEN) for (const z of ZDROJE.filter(z => ["FR", "W6"].includes(z.id) && z.stav === "chyba" && !VYP.includes(z.id))) try {
     const moje = LETY.filter(l => zdrojLetu(l) === z.id), v = novsie([...moje, ...await zaloha(z.id, LETISKA)]); LETY = [...LETY.filter(l => zdrojLetu(l) !== z.id), ...v]; z.zaloha = v.length - moje.length; z.letov = v.length; console.log(`${z.nazov}: ${z.zaloha} letov navyše zo zálohy Travelpayouts`);
   } catch (e) { console.error(`Záloha ${z.nazov}: ${e.message}`); }
   if (!LETY.length) { await upozorni("Kontrola leteniek zlyhala", "Zostáva posledný prehľad."); process.exit(1); }
@@ -300,7 +305,7 @@ async function main() {
     const cele = d => d.zdroje.filter(z => z.stav === "ok" && z.kedy).map(z => z.id), vcera = cele(stare); uloz(f, "window.TREND=" + JSON.stringify(J.trend(w.TREND || {}, rozbal(stare), LETY, denSK(teraz), cele({ zdroje: ZDROJE }).filter(z => vcera.includes(z)))) + ";\n"); }
   const pouzite = new Set(LETY.flatMap(l => [l.z, l.k]));
   const L = Object.fromEntries([...pouzite].map(k => [k, { n: LETISKA[k]?.n || k, m: MESTA[k] || NAZVY[k] || LETISKA[k]?.m || LETISKA[k]?.n || k, kraj: LETISKA[k]?.kraj, tz: LETISKA[k]?.tz || stare?.letiska[k]?.tz }]));
-  const data = { kedy: teraz, domov: DOMOV, limit: cfg.upozornit_do_eur, zdroje: ZDROJE, letiska: L, lety: LETY };
+  const data = { kedy: teraz, domov: DOMOV, limit: cfg.upozornit_do_eur, zdroje: ZDROJE, ...(VYP.length && { vypnute: VYP }), letiska: L, lety: LETY };
   const prvy = !fs.existsSync(STAV), stav = prvy ? {} : JSON.parse(fs.readFileSync(STAV, "utf8")), znamyTyp = new Set(Object.keys(stav).map(k => k.split("|")[0])),
     nove = tipy(data, stav, cfg).filter(x => znamyTyp.has(x.typ)); // nový druh výletov prvýkrát neohlasujeme
   uloz(DATA, "window.DATA=" + JSON.stringify({ ...data, lety: LETY.map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e || 0, ...(l.n && l.n < denSK(teraz) ? [l.pred || 0, l.n] : l.pred ? [l.pred] : [])]) }) + ";\n");
@@ -313,5 +318,5 @@ async function main() {
   if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Čistý úlet: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
 }
-module.exports = { trasyZalohy, novsie, poradieFR, wizz, noveTrasy, doplnky, podozrivo, najdene, zoDna, MESTA, MIESTA_FR: FR, spi, cfg, travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
+module.exports = { VYP, vypnuty, trasyZalohy, novsie, poradieFR, wizz, noveTrasy, doplnky, podozrivo, najdene, zoDna, MESTA, MIESTA_FR: FR, spi, cfg, travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

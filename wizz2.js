@@ -16,6 +16,7 @@ function vymen(lety, hotove, nove) {
   return [...ost, ...nove.map(l => { const s = stare.get(kl(l)), p = s && (s[5] !== l[5] ? s[5] : s[7]); return p ? [...l, p] : l; })].sort((a, b) => (a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : 0));
 }
 async function main() {
+  if (Z.VYP.includes("W6")) return console.log("Wizz Air je vypnutý.");
   const w = {}; new Function("window", fs.readFileSync(DATA, "utf8"))(w); const D = w.DATA; if (Z.denSK(D.kedy) !== Z.denSK(Date.now())) return console.log("Wizz Air: ranná kontrola dnes ešte nebola, nič neobnovujem.");
   const casy = JSON.parse(fs.readFileSync(STAV, "utf8")), pred = { ...casy }, trv = {}, tz = k => D.letiska[k]?.tz;
   for (const [, z, k, o, p] of D.lety) if (!trv[z + k] && tz(z) && tz(k)) trv[z + k] = Math.round((Date.parse(J.doUTC(p, tz(k)).replace(/^(....)(..)(..)T(..)(..)(..)Z$/, "$1-$2-$3T$4:$5:$6Z")) - Date.parse(J.doUTC(o, tz(z)).replace(/^(....)(..)(..)T(..)(..)(..)Z$/, "$1-$2-$3T$4:$5:$6Z"))) / 6e4);

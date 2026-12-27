@@ -1,5 +1,6 @@
 {
   "letiska": ["BTS", "VIE", "BUD", "KSC", "TAT", "PRG", "BRQ", "OSR", "PED"],
+  "vypnute": [],
   "dni_dopredu": 90,
   "dni_dalej": 180,
   "dalej_max_eur": 80,
