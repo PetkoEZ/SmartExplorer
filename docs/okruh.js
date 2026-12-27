@@ -1,11 +1,13 @@
 "use strict";
 /* Okruh na mieru: človek povie, kam ho to ťahá, na koľko nocí a za koľko, appka prepočíta všetky spojenia miest a ukáže len to, čo sa zmestí do rozpočtu.
    Medzi mestami sa tu ide vlakom, autobusom alebo trajektom, lety medzi mestami si človek môže pridať pri ručnom skladaní. */
-const OKR = { sam: false, vsetko: false, pamat: new Map() };
+const OKR = { viac: false, sam: false, vsetko: false, pamat: new Map() };
 const KRAJE = [["", T("Kamkoľvek"), ""], ["it", T("Taliansko"), "IT"], ["es", T("Španielsko a Portugalsko"), "ES PT"], ["bal", T("Balkán a Grécko"), "XK MK BG GR AL BA RS ME HR RO CY"], ["sev", T("Pobaltie, Poľsko a Fínsko"), "PL LT LV EE FI"], ["zap", T("Nemecko, Benelux a Paríž"), "FR BE NL DE CH"], ["gb", T("Británia"), "GB IE"]];
 const OKR_NOCI = [["3-4", 3, 4], ["5-6", 5, 6], ["7-9", 7, 9], ["10-12", 10, 12]];
 const okrN = () => { const o = S.okr || {}; return { kraj: KRAJE.some(k => k[0] === o.kraj) ? o.kraj : "", mesto: typeof o.mesto === "string" ? o.mesto : "", noci: OKR_NOCI.some(n => n[0] === o.noci) ? o.noci : "5-6", strop: +o.strop || 400, mes: /^20\d\d-\d\d$/.test(o.mes || "") ? o.mes : "" }; };
 const okrZmen = o => { S.okr = { ...okrN(), ...o }; OKR.vsetko = false; kresli(); };
+/* Výber oblasti alebo mesta: keď sú okruhy pod okrajom obrazovky, posunieme sa na ne, inak by to vyzeralo, že sa nič nestalo. */
+const okrKam = o => { okrZmen(o); setTimeout(() => { const e = $("trip").children[1], y = e?.getBoundingClientRect().top; if (S.typ === "trip" && y > innerHeight * 0.55) scrollBy({ top: y - 90, behavior: bezPohybu() ? "auto" : "smooth" }); }, 60); };
 const krajMesta = () => { const m = new Map(); for (const l of Object.values(VSETKO.letiska)) if (l.m) m.set(l.m, l.kraj); return m; };
 /* Navrhnuté okruhy s presnou cenou ako v detaile, od najlacnejšieho. Vráti [{z, x}]. */
 function okruhyNavrh() {
@@ -39,12 +41,14 @@ function okruhKresli() {
   const o = okrN(), k = el("section", "karta"), O = [k], c = el("div", "cipy"), kraje = krajMesta(), kr = KRAJE.find(y => y[0] === o.kraj)[2].split(" ");
   k.append(el("h2", "", T("Kam vás to ťahá?")), el("p", "meta", T("Zložíme vám cestu cez viac miest tak, aby sa zmestila do rozpočtu.")));
   { const w = el("div", "kup"), b = tlac(deti().length ? T`+ ${detiText()}` : T("S deťmi?"), detiPanel); w.append(b); if (malicke()) k.append(el("p", "meta", T("S malým dieťaťom rátame v každom meste aspoň dve noci."))); OKR.deti = w; }
-  for (const [h, t] of KRAJE) { const b = tlac(t, () => okrZmen({ kraj: h, mesto: "" })); b.setAttribute("aria-pressed", o.kraj === h); c.append(b); } k.append(c);
-  const M = [...new Set(J.SPOJE.flatMap(s => s.slice(0, 2)))].filter(m => !o.kraj || kr.includes(kraje.get(m))).sort((a, b) => J.mn(a).localeCompare(J.mn(b), LOC)), dnes = dnesD(), mes = [...new Set(D.lety.map(l => l.o.slice(0, 7)))].filter(m => m >= dnes.slice(0, 7)).sort(), g = el("div", "okrg");
-  g.append(okrVyber(T("Musí tam byť"), [["", T("je mi to jedno")], ...M.map(m => [m, J.mn(m)])], o.mesto, h => okrZmen({ mesto: h })), okrVyber(T("Počet nocí"), OKR_NOCI.map(n => [n[0], `${n[1]} – ${n[2]}`]), o.noci, h => okrZmen({ noci: h })),
+  for (const [h, t] of KRAJE) { const b = tlac(t, () => okrKam({ kraj: h, mesto: "" })); b.setAttribute("aria-pressed", o.kraj === h); c.append(b); } k.append(c);
+  const M = [...new Set(J.SPOJE.flatMap(s => s.slice(0, 2)))].filter(m => !o.kraj || kr.includes(kraje.get(m))).sort((a, b) => J.mn(a).localeCompare(J.mn(b), LOC)), dnes = dnesD(), mes = [...new Set(D.lety.map(l => l.o.slice(0, 7)))].filter(m => m >= dnes.slice(0, 7)).sort(), g = el("div", "okrg"), kde0 = okrVyber(T("Musí tam byť"), [["", T("je mi to jedno")], ...M.map(m => [m, J.mn(m)])], o.mesto, h => okrKam({ mesto: h }));
+  kde0.classList.add("okrm"); g.append(okrVyber(T("Počet nocí"), OKR_NOCI.map(n => [n[0], `${n[1]} – ${n[2]}`]), o.noci, h => okrZmen({ noci: h })),
     okrVyber(T("Spanie"), [["hotel", T("S hotelom")], ["hostel", T("Aj hostely")], ["bez", T("Bez ubytovania")]], S.spanie, okrSpanie), okrVyber(T("Najviac na osobu"), [200, 300, 400, 500, 700, 1000].map(e => [String(e), `${e} €`]), String(o.strop), h => okrZmen({ strop: +h })), okrVyber(T("Kedy"), [["", T("kedykoľvek")], ...mes.map(m => [m, new Date(m + "-15").toLocaleDateString(LOC, { month: "long", year: "numeric" })])], o.mes, h => okrZmen({ mes: h })),
     ...["casOd", "casDo"].map(i => okrVyber(i === "casOd" ? T("Odlety najskôr") : T("Doma najneskôr"), [...$(i).options].map(q => [q.value, q.textContent]), S[i], h => { S[i] = $(i).value = h; upZmena(); OKR.vsetko = false; kresli(); })));
-  { const p = el("div", "pole"); p.append(el("span", "n", T("Deti")), OKR.deti); g.append(p); } k.append(g);
+  { const p = el("div", "pole"); p.append(el("span", "n", T("Deti")), OKR.deti); g.append(p); }
+  /* Ostatné nastavenia sú zbalené, aby sa po výbere oblasti alebo mesta hneď ukázali okruhy a nie dlhý formulár. */
+  { const v = el("details", "okrv"), s = el("summary"), sp = { hotel: T("S hotelom"), hostel: T("Aj hostely"), bez: T("Bez ubytovania") }[S.spanie], n = OKR_NOCI.find(y => y[0] === o.noci); s.append(el("b", "", T("Upresniť")), el("small", "", [T`${n[1]} – ${n[2]} nocí`, T`do ${o.strop} €`, sp, o.mes ? new Date(o.mes + "-15").toLocaleDateString(LOC, { month: "long" }) : T("kedykoľvek")].join(" · "))); v.append(s, g); v.open = OKR.viac; v.ontoggle = () => { if (v.isConnected) OKR.viac = v.open; }; k.append(kde0, v); }
   if (!majuLety()) k.append(...bezLetov());
   else if (cenyCaka && S.spanie !== "bez") O.push(el("p", "nic", T("Načítavam hotely…")));
   else {
