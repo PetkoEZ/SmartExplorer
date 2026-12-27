@@ -1190,5 +1190,6 @@ const EN = {
  "voda v mori": "sea water",
  "voda {0}°": "water {0}°",
  "Nová trasa: {0} → {1}": "New route: {0} → {1}",
- "Nové trasy z vašich letísk: {0}": "New routes from your airports: {0}"
+ "Nové trasy z vašich letísk: {0}": "New routes from your airports: {0}",
+ "Počasie a teplota mora: Open-Meteo, CC BY 4.0. Pamiatky: OpenStreetMap a Wikidata.": "Weather and sea temperature: Open-Meteo, CC BY 4.0. Sights: OpenStreetMap and Wikidata."
 }; if (typeof module === "object") module.exports = EN; else window.EN = EN;
