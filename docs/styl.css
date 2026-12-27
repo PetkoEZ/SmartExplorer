@@ -208,3 +208,4 @@ body[data-okno=plan] main{padding-bottom:calc(var(--kb,112px) + 20px)}
 .sum{flex-wrap:wrap}.sum .fc,.sum .zat{white-space:normal;overflow-wrap:anywhere}
 .cipy button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}.dpd{min-width:0}dd{min-width:0;overflow-wrap:anywhere}
 ::placeholder{color:var(--m);opacity:1}
+.odk a,.odk .vyn{position:relative}.odk a::after,.odk .vyn::after{content:"";position:absolute;inset:-5px -7px}
