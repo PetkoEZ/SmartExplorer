@@ -202,3 +202,8 @@ body[data-okno=plan] main{padding-bottom:calc(var(--kb,112px) + 20px)}
 .bod .pevny{color:var(--ok);font-weight:600}
 #panelt .kup+.pole{margin-top:14px}
 .okrm{margin-top:14px}.okrv{margin-top:12px;border-top:1px solid var(--l)}.okrv summary{display:flex;flex-direction:column;justify-content:center;min-height:52px;cursor:pointer;list-style:none;position:relative;padding-right:28px}.okrv summary::-webkit-details-marker{display:none}.okrv summary::after{content:"";position:absolute;right:6px;top:50%;width:8px;height:8px;border:solid var(--m);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}.okrv[open] summary::after{transform:translateY(-30%) rotate(-135deg)}.okrv summary small{color:var(--m);font-size:14px}.okrv .okrg{margin-top:4px}
+.hlava{flex-wrap:wrap;row-gap:4px}#nadpis{min-width:0;overflow-wrap:anywhere}
+#nav{grid-template-columns:repeat(5,minmax(0,1fr))}#nav button,.seg button{min-width:0;overflow-wrap:anywhere}.seg{grid-auto-columns:minmax(0,auto)}
+@media(max-width:699px){.hlava #stav{flex:1 1 44px;min-width:44px;justify-content:flex-end;text-align:right;overflow:hidden;white-space:nowrap}}
+.sum{flex-wrap:wrap}.sum .fc,.sum .zat{white-space:normal;overflow-wrap:anywhere}
+.cipy button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}.dpd{min-width:0}dd{min-width:0;overflow-wrap:anywhere}
