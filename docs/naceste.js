@@ -32,7 +32,7 @@ function cesta(x, PL, h0) {
     const [, n, p, u] = popis(q), odl = { odchod: x.s, letisko: x.t, zdomu: x.t }[q.k], min = y => Math.round((y - t) / 6e4), pot = K.slice(i + 1).find(y => y.u > t);
     const kedy = !ide ? T`Ďalej ${zaKolko(min(q.u))} · ${q.o.slice(11)}` : odl ? T`Teraz · odlet ${zaKolko(min(K.find(y => y.l === odl).u))}` : q.k === "let" ? T`Teraz · prílet ${zaKolko(min(q.k1))}` : ["miesto", "obed"].includes(q.k) ? T`Teraz · do ${J.cas(q.b.do)}` : T("Teraz");
     k.append(el("small", "", kedy), el("h2", "", n), el("p", "", p || "")); if (u) { const a = odk(u, T("Navigovať"), "hl"); a.prepend(ik("bod")); k.append(a); }
-    if (["centrum", "odchod"].includes(q.k)) { const [n2, t2, u2] = listky(q.z); k.append(el("p", "lisn", `${n2}. ${t2}`)); if (u2) { const a = ext(T("Kúpiť lístok"), u2, "hl"); a.prepend(ik("listok")); k.append(a); } }
+    if (["centrum", "odchod"].includes(q.k)) { const [n2, t2, u2] = listky(q.z); k.append(el("p", "lisn", `${n2}. ${t2}`)); { const d = window.DOPR && dopStav(q.k === "centrum" ? dopPrilet(q.z, x.t.p.slice(11)) : dopNavrat(q.z, x.s.o.slice(11))); if (d) k.append(d); } if (u2) { const a = ext(T("Kúpiť lístok"), u2, "hl"); a.prepend(ik("listok")); k.append(a); } }
     if (pot && pot !== q) k.append(el("p", "potom", T`Potom ${(pot.o.slice(0, 10) === casD(t, q.tz) ? "" : den(pot.o) + " ") + pot.o.slice(11)} ${popis(pot)[1]}`));
     /* Telefón po pristátí nemusí hneď prepnúť čas, preto ho povieme, keď sa líši. */
     const tu = casV(t, q.tz); if (q.tz && tu !== casV(t)) k.append(el("p", "potom", T`Časy sú miestne, teraz je tam ${tu}.`));
