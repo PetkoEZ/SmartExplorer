@@ -228,3 +228,7 @@ t("program v odkaze: tam a späť, staré odkazy, škodlivý vstup", () => {
   a.equal(J.cistyProgram("x"), null); a.equal(J.cistyProgram([[[]].concat("x")]), null); a.equal(J.cistyProgram([0, ["javascript:1", 5]]), null); a.deepEqual(J.cistyProgram([[["Q1", "Q1", 5, null, ["", 1, 1], ["A\u202e\u0000B", 9999, "z", 500, 1], ["A".repeat(99), -1, 60]]], 0]).dni, [["Q1", ["AB", -1, 60], ["A".repeat(60), -1, 60]]]);
   a.ok(J.cistyProgram([Array(32).fill(Array(500).fill("Q")), 0]).dni.flat().length === 1); a.equal(J.cistyProgram([Array(33).fill([]), 0]), null);
   const A = {}; J.zluc(A, { "p|x": [5, [["Q1"], 0, 0]] }, 10); a.ok(A["p|x"]); }); }
+t("každý skript stránky je aj v zozname pre offline a úvodné časti v stránke sú", () => {
+  const fs = require("fs"), h = fs.readFileSync(__dirname + "/docs/index.html", "utf8"), sw = fs.readFileSync(__dirname + "/docs/sw.js", "utf8"), v = [...h.matchAll(/<script defer src="([\w-]+\.js)\?v=/g)].map(m => m[1]); a.ok(v.includes("fazy.js")); a.ok(v.indexOf("fazy.js") > v.indexOf("app.js"));
+  for (const f of v) a.ok(sw.includes(`"${f}"`), f); for (const id of ["uvod", "nast", "nastb"]) a.ok(h.includes(`id="${id}"`), id);
+});

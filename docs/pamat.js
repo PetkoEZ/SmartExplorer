@@ -25,7 +25,7 @@ function pamPopis(z) {
 }
 const pamPlati = z => { const d = dnesD(); try { return z.typ === "byt" ? !!z.bmesto && z.bod >= d && !!pamPopis(z) : z.typ === "trip" ? z.cesta.length > 0 && z.cesta.every(y => typeof y.m === "string") : ["den", "viac", "dve"].includes(z.typ) && !((z.do || z.od) < d) && !!pamPopis(z); } catch { return false; } }, pamHladania = () => PAM.h.filter(pamPlati);
 function pamOtvor(z) {
-  if ($("filtre").open) $("filtre").close(); if ($("panel").open) $("panel").close();
+  if ($("filtre").open) $("filtre").close(); if ($("panel").open) $("panel").close(); histDalej(z.typ === "byt" ? "byt" : "vyl");
   if (z.typ === "byt") { vylet = null; vybrany = null; navratV = null; for (const k of PAMB) S[k] = z[k]; S.typ = "byt"; $("bform").open = false; }
   else if (z.typ === "trip") { S.cesta = z.cesta.map(y => ({ ...y })); TRV.vyb = ""; S.typ = "trip"; S.pohlad = "zoznam"; }
   else { for (const k of PAMK) S[k] = structuredClone(z[k] ?? ZAKLAD[k]); S.typ = z.typ; S.pohlad = "zoznam"; ukaz = 30; }
