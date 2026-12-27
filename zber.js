@@ -44,7 +44,7 @@ async function json(url, opt = {}, typ = "json") {
   }
 }
 /* Spustí úlohy, zlyhané skúsi ešte raz po prestávke a vráti aj zoznam tých, čo nevyšli. */
-async function vsetky(ulohy, naraz, fn, prestavka = 5000, strop = 0.2) {
+async function vsetky(ulohy, naraz, fn, prestavka = 5000, strop = 0.2, predDruhym) {
   const vysl = []; let posledna = "";
   const kolo = async zoznam => {
     const zle = []; let i = 0;
@@ -54,7 +54,7 @@ async function vsetky(ulohy, naraz, fn, prestavka = 5000, strop = 0.2) {
     return zle;
   };
   let zle = await kolo(ulohy);
-  if (zle.length && zle.length <= ulohy.length * 0.5) { await spi(prestavka); zle = await kolo(zle); }
+  if (zle.length && zle.length <= ulohy.length * 0.5) { await spi(prestavka); predDruhym?.(); zle = await kolo(zle); }
   if (!ulohy.length || zle.length > ulohy.length * strop) throw new Error(`zlyhalo ${zle.length} z ${ulohy.length} požiadaviek (${posledna})`);
   return { vysl, zle, chyby: zle.length, posledna };
 }
@@ -84,6 +84,8 @@ function noveTrasy(stav, trasy, dnes) {
   const von = []; for (const [id, l] of trasy) { const zn = (stav[id] ??= {}), znamych = Object.keys(zn).length, pribudlo = l.filter(k => !(k in zn)), ticho = !znamych || (pribudlo.length > 8 && pribudlo.length > znamych / 2); if (ticho && znamych) console.log(`${id}: naraz ${pribudlo.length} neznámych trás, neohlasujem`); for (const k of pribudlo) zn[k] = ticho ? "" : dnes; }
   for (const [id, zn] of Object.entries(stav)) for (const [k, d] of Object.entries(zn)) if (d && d >= J.plus(dnes, -30) && (!trasy.has(id) || trasy.get(id).includes(k))) { const [a, z] = id.split("|"); von.push({ a, z, k, d }); } return von.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
 }
+/* Ryanair nás po množstve dopytov začne brzdiť, preto idú najprv letiská s najmenej trasami (Brno, Ostrava, Pardubice) a doplnkové dvojice na jeden deň až na konci. */
+const poradieFR = u => { const n = {}; for (const q of u) if (q.m) n[q.d] = (n[q.d] || 0) + 1; return u.map((q, i) => ({ q, i })).sort((a, b) => !!a.q.x - !!b.q.x || (n[a.q.d] || 0) - (n[b.q.d] || 0) || a.i - b.i).map(y => y.q); };
 async function ryanair(letiska) {
   for (const a of await json(`${FR}/views/locate/5/airports/en/active`))
     letiska[a.code] = { n: a.name, tz: a.timeZone, lat: a.coordinates.latitude, lon: a.coordinates.longitude, kraj: a.country.code.toUpperCase() };
@@ -93,12 +95,12 @@ async function ryanair(letiska) {
     // Letisko, z ktorého Ryanair nelieta (napríklad Poprad), nesmie zhodiť celú kontrolu.
     const trasy = await json(`${FR}/views/locate/searchWidget/routes/en/airport/${d}`).catch(e => { if (e.stav === 404) return []; throw e; }); if (!trasy.length) continue; zapisTrasy("FR", d, trasy.map(r => r.arrivalAirport.code));
     for (const r of trasy)
-      for (const m of mesiace) for (const [z, k] of [[d, r.arrivalAirport.code], [r.arrivalAirport.code, d]]) if (!uz.has(z + k + m)) { uz.add(z + k + m); u.push({ z, k, m }); }
+      for (const m of mesiace) for (const [z, k] of [[d, r.arrivalAirport.code], [r.arrivalAirport.code, d]]) if (!uz.has(z + k + m)) { uz.add(z + k + m); u.push({ z, k, m, d }); }
     // Kalendár dáva na deň len najlacnejší let; tu doplníme dvojice ráno tam – večer späť.
     for (let x = OD; x <= DO; x = J.plus(x, 1)) u.push({ d, x });
   }
   const jeden = (a, z, k, c) => ({ a: "FR", z, k, o: cas(a.departureDate), p: cas(a.arrivalDate), c: a.price.value });
-  return vsetky(u, 3, async q => {
+  return vsetky(poradieFR(u), 3, async q => {
     await spi(cfg.ryanair_pauza_ms ?? 400); // pri rýchlom sťahovaní nás server na čas odmietne
     if (q.x) {
       const p = new URLSearchParams({ departureAirportIataCode: q.d, currency: "EUR", market: "sk-sk", adultPaxCount: 1, durationFrom: 0, durationTo: 0,
@@ -109,7 +111,7 @@ async function ryanair(letiska) {
     }
     const r = await json(`${FR}/farfnd/v4/oneWayFares/${q.z}/${q.k}/cheapestPerDay?outboundMonthOfDate=${q.m}-01&currency=EUR`);
     return r.outbound.fares.filter(f => f.price && f.price.currencyCode === "EUR" && !f.soldOut && !f.unavailable).map(f => jeden(f, q.z, q.k));
-  }, 30000, 0.5);
+  }, cfg.ryanair_oddych_ms ?? 180000, 0.5, () => { delete brzda[new URL(FR).host]; }); // po troch minútach pokoja raz skúsime, čo chýba
 }
 
 /* Wizz Air po istom počte dotazov brzdí. Pri každej trase si preto pamätáme, kedy sa naposledy podarila:
@@ -288,5 +290,5 @@ async function main() {
   if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Lovec úletov: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
 }
-module.exports = { wizz, noveTrasy, doplnky, podozrivo, najdene, zoDna, MESTA, MIESTA_FR: FR, spi, cfg, travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
+module.exports = { poradieFR, wizz, noveTrasy, doplnky, podozrivo, najdene, zoDna, MESTA, MIESTA_FR: FR, spi, cfg, travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
