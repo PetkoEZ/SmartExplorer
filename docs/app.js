@@ -17,8 +17,8 @@ if (S.typ === "nast") S.typ = S.druh || "viac"; if (!["den", "viac", "dve", "tri
 if (!S.v1os) { if (+S.osob === 2) { S.osob = 1; if (+S.uDen === 150) S.uDen = 75; if (+S.uViac === 180) S.uViac = 130; S.uKedy = Date.now(); } S.v1os = 1; }
 if (S.v1os < 2) { S.osob = S.bosob = S.bizby = 1; S.uKedy = Date.now(); S.v1os = 2; }
 if (S.typ === "vikend") S.typ = "viac";
-/* Od 27. 12. 2026 sa appka otvára na Viac dní. Kto mal predvolený 1 deň, prejde raz, potom platí jeho voľba. */
-if (!S.v2viac) { if (S.typ === "den") S.typ = "viac"; if (S.druh === "den") S.druh = "viac"; S.v2viac = 1; }
+/* Appka sa vždy otvorí na Viac dní, nech bola naposledy otvorená ktorákoľvek záložka výletov (rozhodnutie majiteľa 27. 12. 2026). */
+if (["den", "dve", "trip"].includes(S.typ)) S.typ = "viac"; S.druh = "viac"; delete S.v2viac;
 if (!S.verzia) { S.bzorad = "pomer"; } if (!(S.verzia >= 9)) { S.zorad = "spolu"; S.verzia = 9; }
 
 /* V angličtine je znak eura pred sumou. */
