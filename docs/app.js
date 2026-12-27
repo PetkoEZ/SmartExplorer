@@ -548,7 +548,7 @@ function hotely(ch, poz = "") {
   const m = S.bmesto.trim(), M = MESTO[m], H = $("hotely"), P = $("pamiatky");
   if (OB) { OB.hotely(H); P.replaceChildren(); if (!vylet) { $("sumar").replaceChildren(); return; } }
   if (ch) { $("sumar").replaceChildren(); H.replaceChildren(); P.replaceChildren(); return; }
-  if (!Object.values(D.letiska).some(l => l.m === m)) { H.replaceChildren(el("p", "nic", T("Pre toto mesto nemám zoznam hotelov. Použite Booking nižšie."))); P.replaceChildren(); return; }
+  if (!Object.values(D.letiska).some(l => l.m === m)) { H.replaceChildren(el("p", "nic", T("Pre toto mesto nemáme zoznam hotelov. Použite Booking nižšie."))); P.replaceChildren(); return; }
   if (M === undefined) {
     MESTO[m] = null; const hotovo = () => { if (S.typ === "byt" && S.bmesto.trim() === m) kresli(); };
     skript(`mesta/${J.slug(m)}.js`, () => tipyNacitaj(() => { MESTO[m] = upravMesto(m, window.MESTO?.[m]) || false; hotovo(); }), () => { MESTO[m] = false; hotovo(); });

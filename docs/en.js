@@ -528,7 +528,7 @@ const EN = {
  "nov.": "Nov",
  "dec.": "Dec",
  "zatvorené": "closed",
- "Pre toto mesto nemám zoznam hotelov. Použite Booking nižšie.": "There is no hotel list for this city. Use Booking below.",
+ "Pre toto mesto nemáme zoznam hotelov. Použite Booking nižšie.": "There is no hotel list for this city. Use Booking below.",
  "Hotely pre toto mesto sa nepodarilo načítať. Použite Booking nižšie.": "Hotels for this city could not be loaded. Use Booking below.",
  "Načítavam hotely…": "Loading hotels…",
  "všetko {0}": "everything {0}",
