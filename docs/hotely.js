@@ -48,7 +48,7 @@ function mapaHotelov(m, M, v, V, x) {
     if (h) {
       const vr = el("div", "vrch"), nz = el("div"), k = el("div", "kup"), u = el("ul"); nz.append(el("h3", "", h.n), el("p", "meta", `${DRUH[h.d]} · ${hodn(h.r)}${M.ostrov ? "" : " · " + T`${kmt(h.km)} od centra`}`)); vr.append(nz); if (h.suma) vr.append(el("div", "cena", T`asi ${h.suma} €`));
       for (const [q, km] of M.pamiatky.map(q => [q, J.km(h, q)]).sort((a, b) => a[1] - b[1]).slice(0, 3)) u.append(el("li", "", `${pn(q)}: ${cestou(km)}`));
-      if (x) k.append(tlac(h === V ? T("Vybraný") : T("Vybrať"), () => { vybrany = h.k; kresli(); }, "", h === V ? "ok" : undefined)); k.append(ext("Booking", kHotelu(h)), ext(T("Mapa"), `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.n + ", " + m)}`, "slabe")); d.append(vr, u, k);
+      if (x) k.append(tlac(h === V ? T("Vybraný") : T("Vybrať"), () => prgVyber(h.k), "", h === V ? "ok" : undefined)); k.append(ext("Booking", kHotelu(h)), ext(T("Mapa"), `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.n + ", " + m)}`, "slabe")); d.append(vr, u, k);
     } else if (p) {
       d.append(el("h3", "", pn(p)), el("p", "meta", T("Najbližšie ubytovanie")));
       for (const [q, km] of hot.map(q => [q, J.km(p, q)]).sort((a, b) => a[1] - b[1]).slice(0, 4)) { const b = tlac("", vyber(q.k, null), "okno"), L = el("span"); L.append(el("b", "", q.n), el("small", "", cestou(km))); b.append(L, el("b", "", text(q))); d.append(b); }

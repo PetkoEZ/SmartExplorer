@@ -210,3 +210,21 @@ t("odkazy do máp", () => {
   const p = { y: 41.89, x: 12.49 }; a.equal(J.navOdkaz("google", p, "walking"), "https://www.google.com/maps/dir/?api=1&destination=41.89%2C12.49&travelmode=walking"); a.equal(J.navOdkaz("apple", { lat: 1, lon: 2 }, "transit"), "https://maps.apple.com/?daddr=1%2C2&dirflg=r");
   a.match(J.navOdkaz("waze", p, "transit"), /^https:\/\/waze\.com\/ul\?ll=41\.89%2C12\.49&navigate=yes$/); a.match(J.navOdkaz("waze", p, "walking", null, "apple"), /maps\.apple\.com.*dirflg=w/); a.match(J.navOdkaz("google", { q: "Skopje Airport (SKP)" }, "transit", p), /origin=41.*destination=Skopje/);
 });
+{ const R = require("./docs/program.js"), P = (q, x, h, n = q) => ({ q, n, y: 48, x, h }), zac = { y: 48, x: 17 }, X = (p, o, k) => ({ t: { p, k }, s: { o, z: k } });
+t("program: blízke miesta v jednom dni, žiadny prázdny deň, vzdialené letisko má viac času", () => {
+  const Z = [P("A1", 16.95), P("B1", 17.05), P("A2", 16.951), P("B2", 17.051), P("A3", 16.952), P("B3", 17.052)], d = J.plan(X("2027-03-05T07:00", "2027-03-06T22:00"), zac, Z);
+  a.equal(d.length, 2); for (const y of d) a.equal(new Set(y.body.filter(b => b.p).map(b => b.p.q[0])).size, 1); a.ok(d.every(y => y.body.some(b => b.obed)));
+  a.ok(J.plan(X("2027-03-01T07:00", "2027-03-05T22:00"), zac, [1, 2, 3, 4, 5, 6].map(i => P("C" + i, 17 + i / 1000))).every(y => y.body.some(b => b.p))); a.equal(J.doMesta("NAP"), 90); a.equal(J.zMesta("NAP"), 180); a.ok(J.doMesta("HHN") >= 150 && J.zMesta("HHN") >= 230);
+  a.equal(J.plan(X("2027-03-05T10:00", "2027-03-07T01:00"), zac, [])[1].do, 1140); });
+t("program: úpravy poradia, dní a vlastné miesta", () => {
+  const M = { pamiatky: [P("Q1", 17.001), P("Q2", 17.002, "Mo-Th 09:00-18:00"), P("Q3", 17.003)] }, c = [{ x: X("2027-03-04T08:00", "2027-03-05T20:00"), zac, M }], S = dni => R.sklad(c, { dni }), D0 = [["Q1", "Q2"], ["Q3"]], m = ["", ""];
+  let s = S(D0); a.equal(s[1].i, 1); a.deepEqual(s[0].body.filter(b => b.p).map(b => b.p.q), D0[0]); a.ok(s.every(d => d.body.every(b => !b.poz)));
+  a.deepEqual(R.posun(D0, "Q2", 1, m), [["Q1"], ["Q2", "Q3"]]); a.deepEqual(R.posun(D0, "Q2", -1, m), [["Q2", "Q1"], ["Q3"]]); a.equal(R.posun(D0, "Q1", -1, m), null); a.equal(R.posun(D0, "Q2", 1, ["Rím", "Neapol"]), null); a.deepEqual(R.vymen(D0, 0, 1), [["Q3"], ["Q1", "Q2"]]); a.deepEqual(R.presun(D0, "Q3", 0, 1), [["Q1", "Q3", "Q2"], []]);
+  a.equal(S([[], ["Q2"]])[1].body.find(b => b.p).poz, "zatvorene"); const v = S([["Q1", ["Večera", 1200, 90]], [["Obchod", 540, 60], "Q3"]]); a.equal(v[0].body.at(-1).od, 1200); a.equal(v[0].body.at(-1).poz, undefined); a.equal(S([[["Ráno", 480, 30]], []])[0].body[0].poz, "neskoro"); a.equal(S([[], [["Koncert", 1080, 120]]])[1].body.find(b => b.p).poz, "vecer");
+  a.deepEqual(R.zPlanu(v), [["Q1", ["Večera", 1200, 90]], [["Obchod", 540, 60], "Q3"]]); a.deepEqual(R.vloz(D0, 1, ["Večera", 1140, 60], s[1], M, null)[1][1], ["Večera", 1140, 60]); a.equal(S([["Q404"], []])[0].body.length, 0); });
+t("program v odkaze: tam a späť, staré odkazy, škodlivý vstup", () => {
+  const l = (z, k, o, p) => ({ a: "FR", z, k, o, p, c: 14.99, e: 0 }), x = { m: "Rím", t: l("BTS", "CIA", "2027-02-01T07:00", "2027-02-01T09:00"), s: l("CIA", "BTS", "2027-02-03T18:00", "2027-02-03T20:00") }, pr = { dni: [["Q1", ["Večera u Márie", 1140, 90, 41.9, 12.5]], []], hot: ["g1-d2", ""] };
+  const o = J.rozbal(J.zabal(x, 1, "", ["Q9"], [], pr)); a.deepEqual(o.pr, pr); a.deepEqual(o.vyn, ["Q9"]); a.deepEqual(o.deti, []); a.equal(J.rozbal(J.zabal(x, 1)).pr, null); a.equal(J.zabal(x, 1, "", [], [], null), J.zabal(x, 1));
+  a.equal(J.cistyProgram("x"), null); a.equal(J.cistyProgram([[[]].concat("x")]), null); a.equal(J.cistyProgram([0, ["javascript:1", 5]]), null); a.deepEqual(J.cistyProgram([[["Q1", "Q1", 5, null, ["", 1, 1], ["A\u202e\u0000B", 9999, "z", 500, 1], ["A".repeat(99), -1, 60]]], 0]).dni, [["Q1", ["AB", -1, 60], ["A".repeat(60), -1, 60]]]);
+  a.ok(J.cistyProgram([Array(32).fill(Array(500).fill("Q")), 0]).dni.flat().length === 1); a.equal(J.cistyProgram([Array(33).fill([]), 0]), null);
+  const A = {}; J.zluc(A, { "p|x": [5, [["Q1"], 0, 0]] }, 10); a.ok(A["p|x"]); }); }

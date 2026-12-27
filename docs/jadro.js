@@ -225,44 +225,71 @@
   }
   const trvanie = p => { const t = `${p.n} ${p.o || ""}`.toLowerCase();
     return /múze|muze|musée|muse[ouu]|galér|galler|palác|palace|palazzo|hrad(?![a-zá-ž])|zámok|zámek|castle|castel|tower of|zoo|akvár|aquar/.test(t) ? 90 : /kostol|kostel|katedr|cathedral|bazil|basilic|chrám|church|dóm|kapln|synag|mešit|mosque|kláštor/.test(t) ? 40 : /námest|náměst|square|most\b|bridge|oblúk|arch\b|fontán|fountain|schod|steps|ulica|street|piazza|plaza|socha|statue|brán|gate|pamätník|monument/.test(t) ? 20 : 45; };
-  /* Denný plán: známe miesta majú prednosť, ďalej rozhoduje blízkosť a otváracie hodiny. */
-  function plan(x, zaciatok, pamiatky, vynechat = [], dieta = null) {
-    /* dieta = vek najmladšieho: menej zastávok, pomalšia chôdza, viac parkov a zoo, menej schodov, koniec o šiestej. */
-    const male = dieta != null && dieta < 7, D_VAHA = { super: 2.5, schody: male ? 0.15 : 0.6 }, vahaD = p => (dieta != null && dieta < 13 ? D_VAHA[smerDetmi(p)] ?? 1 : 1), chodza = male ? 0.055 : 0.08, naj0 = male ? 4 : dieta != null && dieta < 13 ? 5 : 7, vecer = male ? 1080 : 1140;
-    const zostava = pamiatky.map((p, i) => ({ p, vaha: vahaD(p) / (1 + i / 8) })).filter(y => !vynechat.includes(y.p.q || y.p.n)), prvy = x.t.p.slice(0, 10), posledny = x.s.o.slice(0, 10), dni = [];
-    for (let d = prvy; d <= posledny; d = plus(d, 1)) {
-      const pr = minuty(x.t.p.slice(11)); let t = d === prvy ? (pr < 300 ? 600 : Math.max(540, pr + 90)) : 540; const koniec = d === posledny ? Math.min(vecer, minuty(x.s.o.slice(11)) - 180) : vecer;
-      const den = { d, od: t, do: koniec, body: [] }; let tu = zaciatok, obed = t > 810;
-      while (den.body.filter(b => b.p).length < naj0) {
-        if (!obed && t >= 720) { if (t + 45 > koniec) break; den.body.push({ obed: true, od: t, do: t + 45 }); t += 45; obed = true; }
-        let naj = null;
-        for (const y of zostava) {
-          const k = km(tu, y.p), pesi = k * 1.3 <= (male ? 1.5 : 3), cesta = Math.max(3, Math.round(pesi ? k * 1.3 / chodza : 15 + k * 3)), tr = trvanie(y.p), o = otvorene(y.p.h, d); let od = t + cesta;
-          if (k > 15) continue;
-          if (o) { const okno = o.find(([a, b]) => Math.max(od, a) + tr <= b); if (!okno) continue; od = Math.max(od, okno[0]); }
-          if (od + tr > koniec || od - t - cesta > 45) continue;
-          const sk = y.vaha / (od - t + 15); if (!naj || sk > naj.sk) naj = { sk, y, od, do: od + tr, cesta, pesi, k, hodiny: !!o };
-        }
-        if (!naj) { if (!obed && t < 720 && zostava.length) { t = 720; continue; } break; }
-        den.body.push({ p: naj.y.p, od: naj.od, do: naj.do, cesta: naj.cesta, pesi: naj.pesi, k: naj.k, hodiny: naj.hodiny }); t = naj.do; tu = naj.y.p; zostava.splice(zostava.indexOf(naj.y), 1);
-      }
-      if (den.body.length && !den.body.some(b => b.p)) den.body = [];
-      dni.push(den);
+  /* Koľko minút po pristátí je človek v meste a koľko pred odletom má z mesta vyraziť. Pri vzdialených letiskách (Beauvais, Hahn) viac. */
+  const po15 = m => Math.ceil(m / 15) * 15, doMesta = k => Math.max(90, po15(45 + doCentra(k))), zMesta = k => Math.max(180, po15(120 + doCentra(k)));
+  /* S malým dieťaťom: pomalšia chôdza, menej zastávok, koniec o šiestej. */
+  const tempo = dieta => { const male = dieta != null && dieta < 7; return { male, chodza: male ? 0.055 : 0.08, naj: male ? 4 : dieta != null && dieta < 13 ? 5 : 7, vecer: male ? 1080 : 1140 }; };
+  /* Časy pre miesta v danom poradí. den = {d, od, do}, miesta = [p]; p.cas je pevný čas, p.trv vlastná dĺžka v minútach, miesto bez polohy má cestu 15 min.
+     prisne = pri zatvorenom alebo nestihnuteľnom mieste vráti null, inak ho nechá a pridá poz: zatvorene, zatvoria, neskoro, vecer, cakanie. */
+  function rozvrh(den, miesta, zaciatok, dieta = null, prisne = false, hod = p => otvorene(p.h, den.d)) {
+    const { male, chodza } = tempo(dieta), body = []; let t = den.od, tu = zaciatok, obed = t > 810;
+    const jedz = () => { body.push({ obed: true, od: t, do: t + 45 }); t += 45; obed = true; };
+    for (const p of miesta) {
+      const k = p.y != null ? km(tu, p) : null, pesi = k == null || k * 1.3 <= (male ? 1.5 : 3), cesta = k == null ? 15 : Math.max(3, Math.round(pesi ? k * 1.3 / chodza : 15 + k * 3)), tr = p.trv || trvanie(p), h = hod(p);
+      const skus = () => { const pr = t + cesta; if (p.cas != null) return { od: Math.max(pr, p.cas), poz: pr > p.cas ? "neskoro" : h && !h.some(([a, b]) => a <= p.cas && p.cas + tr <= b) ? "zatvorene" : "" }; if (!h) return { od: pr, poz: "" }; if (!h.length) return { od: pr, poz: "zatvorene" }; const o = h.find(([a, b]) => Math.max(pr, a) + tr <= b); return o ? { od: Math.max(pr, o[0]), poz: "" } : { od: pr, poz: "zatvoria" }; };
+      let y = skus(); if (!obed && (t >= 720 || (y.od + tr > 840 && (t >= 660 || y.od >= 780))) && Math.max(t, 690) + 45 <= den.do) { const s = t; t = Math.max(t, 690); jedz(); const z = skus(); if (z.poz && !y.poz) { body.pop(); t = s; obed = false; } else y = z; }
+      if (!y.poz && y.od + tr > (prisne ? den.do : Math.min(den.koniec ?? 1440, p.vl ? 1440 : 1260))) y.poz = "vecer"; if (!y.poz && p.cas == null && body.some(b => b.p) && y.od - t - cesta > 45) y.poz = "cakanie"; if (prisne && y.poz) return null;
+      body.push({ p, od: y.od, do: y.od + tr, cesta, pesi, k, hodiny: !!h, ...(y.poz && { poz: y.poz }) }); t = y.od + tr; if (p.y != null) tu = p;
     }
+    if (!obed && miesta.length && Math.max(t, 720) + 45 <= den.do) { t = Math.max(t, 720); jedz(); } return body;
+  }
+  /* Cena dňa v minútach: presuny, čakanie a cesta späť na začiatok. */
+  const cenaDna = (body, zaciatok, chodza) => { let c = 0, t = null, tu = zaciatok; for (const b of body) { if (b.p) { c += b.cesta + (t == null ? 0 : Math.max(0, b.od - t - b.cesta) / 2); if (b.p.y != null) tu = b.p; } t = b.do; } const k = km(tu, zaciatok) * 1.3; return c + (k <= 3 ? k / chodza : 15 + k * 2.3); };
+  const dniPobytu = (x, dieta = null) => {
+    const { vecer } = tempo(dieta), prvy = x.t.p.slice(0, 10), posledny = x.s.o.slice(0, 10), pr = minuty(x.t.p.slice(11)), dni = [], von = minuty(x.s.o.slice(11)) - zMesta(x.s.z);
+    for (let d = prvy; d <= posledny; d = plus(d, 1)) dni.push({ d, od: d === prvy ? (pr < 300 ? 600 : Math.max(540, pr + doMesta(x.t.k))) : 540, do: d === posledny ? Math.min(vecer, von) : d === plus(posledny, -1) ? Math.min(vecer, von + 1440) : vecer, koniec: d === posledny ? von : d === plus(posledny, -1) ? von + 1440 : 1440, body: [] });
     return dni;
+  };
+  /* Program po dňoch. Miesta sa berú od najznámejších a každé ide do dňa a na miesto v poradí, kde pridá najmenej cesty; potom sa skúša presúvať, kým sa cesta kráti.
+     Blízke miesta sa tak zídu v jednom dni a pri dlhom pobyte neostanú dni prázdne. */
+  function plan(x, zaciatok, pamiatky, vynechat = [], dieta = null) {
+    const { male, chodza, naj } = tempo(dieta), VAHY = { super: 2.5, schody: male ? 0.15 : 0.6 }, dni = dniPobytu(x, dieta), Z = new Map(), H = new Map(), vyn = new Set(vynechat);
+    /* Prázdny dlhší deň niečo stojí, preto sa mesto radšej rozdelí na časti po dňoch, ako by sa všetko natlačilo do jedného. */
+    const hod = i => p => { const k = i + "|" + p.h; if (!H.has(k)) H.set(k, otvorene(p.h, dni[i].d)); return H.get(k); }, cena = (i, l) => { if (!l.length) return dni[i].do - dni[i].od >= 180 ? 25 : 0; const b = rozvrh(dni[i], l, zaciatok, dieta, true, hod(i)); return b ? cenaDna(b, zaciatok, chodza) + l.length * l.length : Infinity; };
+    const zost = pamiatky.map((p, i) => ({ p, v: (dieta != null && dieta < 13 ? VAHY[smerDetmi(p)] ?? 1 : 1) / (1 + i / 8) })).filter(y => !vyn.has(y.p.q || y.p.n) && km(zaciatok, y.p) <= 15).sort((a, b) => b.v - a.v), L = dni.map(() => []), C = dni.map((d, i) => cena(i, []));
+    const naj1 = p => { let n = null; L.forEach((l, i) => { if (l.length >= naj) return; for (let j = 0; j <= l.length; j++) { const c = cena(i, [...l.slice(0, j), p, ...l.slice(j)]) - C[i]; if (c < Infinity && (!n || c < n.c)) n = { i, j, c, prazdny: !l.length }; } }); return n; };
+    const vloz = (p, n) => { L[n.i].splice(n.j, 0, p); C[n.i] = cena(n.i, L[n.i]); };
+    const hranica = (n, v) => (n.prazdny ? 150 : 15 + 60 * v), pridaj = () => { for (const y of zost) if (!y.ok) { const n = naj1(y.p); if (n && n.c <= hranica(n, y.v)) { vloz(y.p, n); y.ok = true; } } };
+    const zlepsi = () => { for (let kolo = 0, zmena = true; zmena && kolo < 4; kolo++) { zmena = false;
+      for (const y of zost) if (y.ok) { const i = L.findIndex(l => l.includes(y.p)), j = L[i].indexOf(y.p), s = C[i]; L[i].splice(j, 1); const bez = cena(i, L[i]); if (bez === Infinity) { L[i].splice(j, 0, y.p); continue; } C[i] = bez; const n = naj1(y.p);
+        if (n && n.c < s - bez - 0.5) { vloz(y.p, n); zmena = true; } else { L[i].splice(j, 0, y.p); C[i] = s; } }
+      for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) for (let j = 0; j < L[i].length; j++) for (let l = 0; l < L[k].length; l++) { const a = [...L[i]], b = [...L[k]]; [a[j], b[l]] = [b[l], a[j]]; const ca = cena(i, a), cb = ca < C[i] + C[k] ? cena(k, b) : Infinity; if (ca + cb < C[i] + C[k] - 0.5) { L[i] = a; L[k] = b; C[i] = ca; C[k] = cb; zmena = true; } } } };
+    pridaj(); zlepsi(); /* menej známe miesto, pre ktoré by sa šlo ďaleko, vypadne a skúsi sa iné bližšie */
+    for (const y of [...zost].reverse()) if (y.ok) { const i = L.findIndex(l => l.includes(y.p)); if (L[i].length < 2) continue; const bez = L[i].filter(q => q !== y.p), c = cena(i, bez); if (C[i] - c > 15 + 60 * y.v) { L[i] = bez; C[i] = c; y.ok = false; } }
+    pridaj(); zlepsi();
+    dni.forEach((d, i) => { if (L[i].length) d.body = rozvrh(d, L[i], zaciatok, dieta, true, hod(i)); }); return dni;
   }
   /* Odkaz na výlet. Prijatý odkaz je cudzí vstup, preto sa kontroluje každé pole. */
   const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  /* deti = veky detí, v odkaze sú len keď nejaké sú. */
-  const zabal = (x, osob, hotel, vyn = [], deti = []) => b64(JSON.stringify([1, x.m, [x.t, x.s].map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e ? 1 : 0]), osob, hotel || "", vyn, ...(deti.length ? [deti] : [])]));
+  /* deti = veky detí, pr = {dni, hot} úpravy programu; v odkaze sú len keď nejaké sú, preto staré odkazy platia ďalej a stará appka nový odkaz otvorí bez úprav. */
+  const zabal = (x, osob, hotel, vyn = [], deti = [], pr = null) => b64(JSON.stringify([1, x.m, [x.t, x.s].map(l => [l.a, l.z, l.k, l.o, l.p, l.c, l.e ? 1 : 0]), osob, hotel || "", vyn, ...(deti.length || pr ? [deti] : []), ...(pr ? [[pr.dni || 0, pr.hot || 0]] : [])]));
+  /* Upravený program: dni = [[id pamiatky alebo [názov, minúta alebo -1, dĺžka, y, x]]], hot = hotely pre dve mestá. Prichádza aj z odkazu a účtu, preto sa kontroluje všetko. */
+  const HOT = /^g\d+-d\d+$/, celeC = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, text = (s, n) => (typeof s === "string" ? s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "").trim().slice(0, n) : "");
+  function cistyProgram(v) {
+    if (!Array.isArray(v)) return null; const [d, h] = v, mam = new Set();
+    const bod = q => { if (typeof q === "string") return q && q.length < 80 && !mam.has(q) ? (mam.add(q), q) : null; if (!Array.isArray(q)) return null; const n = text(q[0], 60); if (!n || mam.has("+" + n)) return null; mam.add("+" + n); const miesto = Number.isFinite(q[3]) && Number.isFinite(q[4]) && Math.abs(q[3]) <= 90 && Math.abs(q[4]) <= 180; return [n, celeC(q[1], 0, 1439) ? q[1] : -1, celeC(q[2], 10, 720) ? q[2] : 60, ...(miesto ? [q[3], q[4]] : [])]; };
+    const dni = Array.isArray(d) && d.length && d.length <= 32 && d.every(Array.isArray) ? d.map(l => l.slice(0, 20).map(bod).filter(Boolean)) : null, hot = Array.isArray(h) && h.length === 2 ? h.map(k => (HOT.test(k) ? k : "")) : null;
+    return dni || hot?.some(Boolean) ? { dni, hot: hot?.some(Boolean) ? hot : null } : null;
+  }
+  const cisteVyn = v => (Array.isArray(v) ? v.filter(q => typeof q === "string" && q.length < 80).slice(0, 40) : []);
   function rozbal(t) {
     try {
       if (t.length > 4000) return null;
-      const [v, m, L, osob, hotel, vyn, deti] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
+      const [v, m, L, osob, hotel, vyn, deti, pr] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
       const let_ = l => { const [a, z, k, o, p, c, e] = l; if (!/^[A-Z0-9]{2}$/.test(a) || ![z, k].every(y => /^[A-Z]{3}$/.test(y)) || ![o, p].every(y => /^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(y) && !isNaN(Date.parse(y))) || !(c >= 0 && c < 5000)) throw 0; return { a, z, k, o, p, c: +c, e: e ? 1 : 0 }; };
       if (v !== 1 || typeof m !== "string" || m.length > 40 || L.length !== 2) return null;
       const [t1, s1] = L.map(let_), noci = Math.round((Date.parse(s1.o.slice(0, 10)) - Date.parse(t1.o.slice(0, 10))) / 864e5), hodin = (Date.parse(s1.o + "Z") - Date.parse(t1.p + "Z")) / 36e5; if (noci < 0 || noci > 30 || hodin <= 0) return null;
-      return { x: { m, t: t1, s: s1, noci, hodin, volno: dniVolna(t1.o.slice(0, 10), s1.o.slice(0, 10)), cena: Math.round((t1.c + s1.c) * 100) / 100, ine: t1.z !== s1.k, ineTam: t1.k !== s1.z }, osob: Math.min(9, Math.max(1, Math.floor(osob) || 1)), hotel: /^g\d+-d\d+$/.test(hotel) ? hotel : null, vyn: Array.isArray(vyn) ? vyn.filter(q => typeof q === "string" && q.length < 80).slice(0, 40) : [], deti: Array.isArray(deti) ? deti.filter(q => Number.isInteger(q) && q >= 0 && q <= 17).slice(0, 5) : [] };
+      return { x: { m, t: t1, s: s1, noci, hodin, volno: dniVolna(t1.o.slice(0, 10), s1.o.slice(0, 10)), cena: Math.round((t1.c + s1.c) * 100) / 100, ine: t1.z !== s1.k, ineTam: t1.k !== s1.z }, osob: Math.min(9, Math.max(1, Math.floor(osob) || 1)), hotel: /^g\d+-d\d+$/.test(hotel) ? hotel : null, vyn: cisteVyn(vyn), pr: cistyProgram(pr), deti: Array.isArray(deti) ? deti.filter(q => Number.isInteger(q) && q >= 0 && q <= 17).slice(0, 5) : [] };
     } catch { return null; }
   }
   /* Vlastná cesta v odkaze: [verzia, [[mesto, noci, 1 = letecky]], vybraný termín, počet osôb, letisko odletu]. Posledné dve v starších odkazoch nie sú. */
@@ -308,11 +335,11 @@
     const min = (o, m) => new Date(Date.parse(o + "Z") + m * 6e4).toISOString().slice(0, 16), K = [], pr = (k, o, z, dlzka, r) => { const u = ms(o, tz[z]); K.push({ k, o, u, k1: u + dlzka * 6e4, tz: tz[z], ...r }); };
     if (zdomu) pr("zdomu", min(x.t.o, -zdomu - 150), x.t.z, zdomu, { z: x.t.z });
     const let_ = l => pr("let", l.o, l.z, (ms(l.p, tz[l.k]) - ms(l.o, tz[l.z])) / 6e4, { l });
-    pr("letisko", min(x.t.o, -120), x.t.z, 60, { z: x.t.z }); let_(x.t); pr("centrum", x.t.p, x.t.k, 90, { z: x.t.k });
+    pr("letisko", min(x.t.o, -120), x.t.z, 60, { z: x.t.z }); let_(x.t); pr("centrum", x.t.p, x.t.k, doMesta(x.t.k), { z: x.t.k });
     /* V druhom meste platí čas druhého mesta, môže byť v inom pásme. */
-    for (const d of PL || []) for (const b of d.body) pr(b.obed ? "obed" : "miesto", `${d.d}T${cas(b.od)}`, x.m2 && d.m === x.m2 ? x.s.z : x.t.k, Math.max(5, (b.do ?? b.od + 60) - b.od), { b });
+    for (const d of PL || []) for (const b of d.body) pr(b.obed ? "obed" : "miesto", `${d.d}T${cas(b.od)}`, x.m2 && d.m === x.m2 ? x.s.z : x.t.k, Math.max(5, (b.do ?? b.od + 60) - b.od), { b, m: d.m });
     if (x.m2) pr("presun", stred(x) + "T12:30", x.s.z, 120, {});
-    pr("odchod", min(x.s.o, -180), x.s.z, 120, { z: x.s.z }); let_(x.s); pr("doma", x.s.p, x.s.k, 180, {}); return K.sort((a, b) => a.u - b.u);
+    pr("odchod", min(x.s.o, -zMesta(x.s.z)), x.s.z, zMesta(x.s.z) - 60, { z: x.s.z }); let_(x.s); pr("doma", x.s.p, x.s.k, 180, {}); return K.sort((a, b) => a.u - b.u);
   }
   /* Čo ukázať teraz: i = krok, ktorý práve trvá alebo nasleduje (-1 = koniec), ide = práve trvá. Pri pamiatke sa včas prepne na ďalšiu, aby zostal čas na cestu. */
   function naZivo(K, t) {
@@ -336,7 +363,7 @@
   const kupene = k => (Array.isArray(k) && k[0] >= 0 && k[0] < 1e5 && /^20\d\d-\d\d-\d\d$/.test(k[1]) ? { c: +k[0], d: k[1], i: /^[0-9a-f]{12}$/.test(k[2]) ? k[2] : "" } : null);
   /* Spoločný účet: m = {kľúč: [čas, hodnota alebo null (zmazané)]}. Novšia zmena vyhráva. */
   function zmeny(m, lok, teraz) { let z = false; for (const [k, v] of Object.entries(lok)) { const s = JSON.stringify(v); if (!m[k] || JSON.stringify(m[k][1]) !== s) { m[k] = [Math.max(teraz, (m[k]?.[0] || 0) + 1), v]; z = true; } } for (const k of Object.keys(m)) if (m[k][1] !== null && !(k in lok)) { m[k] = [Math.max(teraz, m[k][0] + 1), null]; z = true; } return z; }
-  function zluc(m, r, teraz) { const z = []; for (const [k, v] of Object.entries(r || {})) { if (typeof k !== "string" || k.length > 200 || !/^[univsch]\|/.test(k) || !Array.isArray(v) || !Number.isFinite(v[0]) || v[0] > teraz + 864e5) continue; const a = m[k]; if (!a || v[0] > a[0] || (v[0] === a[0] && JSON.stringify(v[1] ?? null) > JSON.stringify(a[1]))) { if (JSON.stringify(a?.[1]) !== JSON.stringify(v[1] ?? null)) z.push(k); m[k] = [v[0], v[1] ?? null]; } } return z; }
+  function zluc(m, r, teraz) { const z = []; for (const [k, v] of Object.entries(r || {})) { if (typeof k !== "string" || k.length > 200 || !/^[univschp]\|/.test(k) || !Array.isArray(v) || !Number.isFinite(v[0]) || v[0] > teraz + 864e5) continue; const a = m[k]; if (!a || v[0] > a[0] || (v[0] === a[0] && JSON.stringify(v[1] ?? null) > JSON.stringify(a[1]))) { if (JSON.stringify(a?.[1]) !== JSON.stringify(v[1] ?? null)) z.push(k); m[k] = [v[0], v[1] ?? null]; } } return z; }
   /* Nastavenie upozornení (súbor alebo odkaz). Cudzí vstup, preto sa kontroluje každé pole. */
   const CAS = /^([01]\d|2[0-3]):[0-5]\d$/;
   function nastUpoz(o) {
@@ -464,5 +491,5 @@
   /* Booking pri slovenskom názve mesta hotel často nenájde, preto mu dávame anglický. */
   const ANGL = {"Atény": "Athens", "Bazilej": "Basel", "Benátky": "Venice", "Berlín": "Berlin", "Brusel": "Brussels", "Budapešť": "Budapest", "Bukurešť": "Bucharest", "Jerevan": "Yerevan", "Katánia": "Catania", "Kišiňov": "Chisinau", "Kolín nad Rýnom": "Cologne", "Košice": "Kosice", "Krakov": "Krakow", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Londýn": "London", "Miláno": "Milan", "Neapol": "Naples", "Pafos": "Paphos", "Paríž": "Paris", "Priština": "Pristina", "Rím": "Rome", "Solún": "Thessaloniki", "Turín": "Turin", "Varšava": "Warsaw", "Viedeň": "Vienna", "Štokholm": "Stockholm", "Praha": "Prague", "Mníchov": "Munich", "Ženeva": "Geneva", "Zürich": "Zurich", "Kodaň": "Copenhagen", "Belehrad": "Belgrade", "Korfu": "Corfu", "Luxemburg": "Luxembourg", "Poznaň": "Poznan", "Rodos": "Rhodes", "Sevilla": "Seville", "Terst": "Trieste", "Dubrovník": "Dubrovnik", "Göteborg": "Gothenburg", "Norimberg": "Nuremberg", "Marakéš": "Marrakesh", "Jasy": "Iasi", "Temešvár": "Timisoara", "Vroclav": "Wroclaw", "Dubaj": "Dubai", "Abú Zabí": "Abu Dhabi", "Ammán": "Amman", "Káhira": "Cairo", "Šarm aš-Šajch": "Sharm El Sheikh", "Lipsko": "Leipzig", "Brašov": "Brasov", "Šardžá": "Sharjah", "Kuvajt": "Kuwait City", "Džidda": "Jeddah"};
   const anglicky = m => ANGL[m.trim()] || m.trim(), SLOV = Object.fromEntries(Object.entries(ANGL).map(([a, b]) => [b.toLowerCase(), a])), slovensky = m => SLOV[m.trim().toLowerCase()] || m;
-  return { ulOkruh, izieb, izbyDeti, smerDetmi, okruhy, taska, priamo, priamyVylet, najprvPriamo, predajca, cestaDoOdkazu, cestaZOdkazu, zPamate, bezZnaciek, tipyPre, trip, doCentra, stihne, odkazLet, odkazGoogle, T, jazyk, mn, anglicky, slovensky, DOMACE, PREDVOLENE, mojeLetiska, cestaNa, preDomov, domace, izby, zatvorene, trend, porad, pripomienky, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, naZivo, navOdkaz, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, vyhovuje, kvalita, doUTC, ics, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+  return { ulOkruh, izieb, izbyDeti, smerDetmi, okruhy, taska, priamo, priamyVylet, najprvPriamo, predajca, cestaDoOdkazu, cestaZOdkazu, zPamate, bezZnaciek, tipyPre, trip, doCentra, stihne, odkazLet, odkazGoogle, T, jazyk, mn, anglicky, slovensky, DOMACE, PREDVOLENE, mojeLetiska, cestaNa, preDomov, domace, izby, zatvorene, trend, porad, pripomienky, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, naZivo, navOdkaz, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, vyhovuje, kvalita, doUTC, ics, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, rozvrh, dniPobytu, doMesta, zMesta, cistyProgram, cisteVyn, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
 });

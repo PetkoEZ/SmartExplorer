@@ -19,12 +19,12 @@ const T112 = [...EU, "GB", "TR"], casV = (u, tz) => new Date(u).toLocaleTimeStri
 const casD = (u, tz) => new Date(u).toLocaleDateString("sv", tz && { timeZone: tz });
 function cesta(x, PL, h0) {
   /* Bez vybraného hotela je v pláne len odhad najlacnejšieho, k tomu sa navigovať nesmie. */
-  const h = h0 && P.hotel === h0.k ? h0 : null, m2 = druhe(x), t = teraz(), K = J.kroky(sDruhym(x), PL, pasma(), D.daleko[x.t.z]?.min), { i, ide } = J.naZivo(K, t), O = [], nasp = k => k.l === x.s;
+  const m2 = druhe(x), h = h0 && (m2 ? P.hot?.[0] : P.hotel) === h0.k ? h0 : null, t = teraz(), K = J.kroky(sDruhym(x), PL, pasma(), D.daleko[x.t.z]?.min), { i, ide } = J.naZivo(K, t), O = [], nasp = k => k.l === x.s;
   const popis = k => ({
     zdomu: () => ["let", T("Vyrazte na letisko"), letisko(k.z), [k.z, "transit"]], letisko: () => ["let", T`Byť na letisku ${k.z}`, letisko(k.z), [k.z, "transit"]],
     let: () => ["let", T`Let ${k.l.z + " → " + k.l.k}`, T`${AERO[k.l.a] || k.l.a}, prílet ${k.l.e ? "~" : ""}${k.l.p.slice(11)}`, t < k.u ? [k.l.z, "transit"] : null],
     centrum: () => ["bod", h ? T("Do hotela") : T("Do centra"), h ? h.n : x.m, [h || (MESTO[x.m]?.c ? { ...MESTO[x.m].c, n: x.m } : { q: x.m }), "transit"]], presun: () => ["let", T`Presun: ${m2}`, "", trasaMiest(x, m2)],
-    miesto: () => ["pam", pn(k.b.p), kratkyVstup(k.b.p), [k.b.p, k.b.pesi === false ? "transit" : "walking"]], obed: () => ["jedlo", T("Rýchly obed"), "45 min"],
+    miesto: () => ["pam", prgNazov(k.b.p), kratkyVstup(k.b.p), [prgCiel(k.b.p, k.m || x.m), k.b.pesi === false ? "transit" : "walking"]], obed: () => ["jedlo", T("Rýchly obed"), "45 min"],
     odchod: () => ["bod", T("Vyrazte na letisko"), letisko(k.z), [k.z, "transit"]], doma: () => ["dom", T("Vitajte doma"), ""] })[k.k]();
   const odk = (n, text, tr) => (typeof n === "string" ? ext(text, n, tr) : navigovat(n[0], n[1], text, tr));
   const k = el("section", "karta teraz"), q = K[i]; if (i < 0) k.append(el("small", "", T("Hotovo")), el("h2", "", T("Výlet je za vami")), el("p", "", T("Nezabudnite dopísať výdavky.")));
@@ -46,7 +46,8 @@ function cesta(x, PL, h0) {
 function poruke(x, h, m2) {
   const k = el("section", "karta por"), r = (n, t, a) => { const d = el("div", "jr"), z = el("div"); z.append(el("b", "", n), el("small", "", t)); d.append(z, a); k.append(d); }; k.append(el("h3", "", T("Poruke")));
   if (h) r(h.n, [m2 && x.m, h.a || T("Váš hotel")].filter(Boolean).join(" · "), navigovat(h, "transit"));
-  r(letisko(x.s.z), T`${den(x.s.o)} vyrazte o ${J.cas((J.minuty(x.s.o.slice(11)) - 180 + 1440) % 1440)}, odlet ${x.s.o.slice(11)}`, navigovat(x.s.z, "transit"));
+  { const h2 = m2 && P.hot?.[1] && MESTO[m2]?.hotely?.find(y => y.k === P.hot[1]); if (h2) r(h2.n, [m2, h2.a || T("Váš hotel")].join(" · "), navigovat(h2, "transit")); }
+  r(letisko(x.s.z), T`${den(x.s.o)} vyrazte o ${J.cas((J.minuty(x.s.o.slice(11)) - J.zMesta(x.s.z) + 1440) % 1440)}, odlet ${x.s.o.slice(11)}`, navigovat(x.s.z, "transit"));
   if (T112.includes(D.letiska[x.t.k]?.kraj)) { const a = el("a", "", T("Zavolať")); a.href = "tel:112"; r("112", T("Tiesňové číslo, funguje zadarmo"), a); }
   k.append(tlac(T`Navigácia: ${NAVAPP.find(y => y[0] === navApp())[1]}`, navPanel, "odkazb")); return k;
 }

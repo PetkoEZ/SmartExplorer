@@ -4,14 +4,14 @@
 
 /* ---------- príjemca odkazu ---------- */
 /* Hash prijatého plánu ostane, ako ho poslal odosielateľ, aby po obnovení stránky platilo to isté. */
-const hashPlanu = () => (P.zdiel === true ? "#v=" + J.zabal(P.x, P.osobO || S.osob, P.hotel, P.vyn, P.detiO || []) + ".p" : "#v=" + J.zabal(P.x, S.osob, P.hotel, P.vyn, detiOdkaz()));
+const hashPlanu = () => (P.zdiel === true ? "#v=" + J.zabal(P.x, P.osobO || S.osob, P.hotel, P.vyn, P.detiO || [], prgExtra()) + ".p" : prgOdkaz());
 /* Program ráta s najmladším dieťaťom odosielateľa, inak by príjemca videl iný plán. */
 const vekPlanu = () => (P.zdiel && P.detiO?.length ? Math.min(...P.detiO) : najmladsie());
 function prijatyPlan(x) {
   const id = idV(x), mam = ULO.some(u => u.id === id), k = el("section", "karta prijp"), w = el("div", "kup"), preslo = x.s.o.slice(0, 10) < dnesD();
   k.append(el("h2", "", T("Poslali vám plán cesty")), el("p", "meta", preslo ? T("Táto cesta už prebehla.") : P.chyba || mrtve(x).length ? T("Lety z plánu teraz v ponuke nie sú. Program aj rady platia ďalej.") : T("Program, lety aj ubytovanie máte nižšie. Účet netreba.")));
   if (mam) w.append(tlac(T("Uložené, pozrieť v Uložených"), () => ist("ulo"), "", "ok"));
-  else w.append(tlac(T("Uložiť plán"), () => { pridajUlo(x); const u = ULO.find(q => q.id === id); if (u && P.vyn.length) u.vyn = [...P.vyn]; P.zdiel = "ulozene"; ulozPov(); pocetUlo(); brnk(10); kresli(); }, "hl", "srdce"));
+  else w.append(tlac(T("Uložiť plán"), () => { pridajUlo(x); prgUloz(); P.zdiel = "ulozene"; ulozPov(); pocetUlo(); brnk(10); kresli(); }, "hl", "srdce"));
   if (mozeTlacit()) w.append(tlac(T("Vytlačiť"), tlacPlan, "", "tlac")); k.append(w); return k;
 }
 
@@ -35,7 +35,7 @@ function tlHotel(m, h, od, doo, vybrany) {
 function tlDoprava(x, m2, sp, st0) {
   const O = []; for (const q of new Set([x.t.k, x.s.z])) { const [n, t, w] = listky(q), u = w || window.LISTKY?.[q]?.[2], p = el("p"); p.append(el("b", "", `${letisko(q)}: ${n}`), ` (${T`asi ${J.doCentra(q)} min`}). ${t}`); if (u) { const a = ext(u.replace(/^https?:\/\/(www\.)?|\/$/g, ""), u); p.append(" ", a); } O.push(p); }
   if (m2) O.push(el("p", "", `${tlDen(st0)}: ${x.m} → ${J.mn(m2)}${sp ? T`, ${sp.cim} asi ${trva(sp.min)}` : ""}`));
-  O.push(el("p", "", T`Cestou domov vyrazte na letisko ${tlDen(x.s.o)} o ${J.cas((J.minuty(x.s.o.slice(11)) - 180 + 1440) % 1440)}.`)); return O;
+  O.push(el("p", "", T`Cestou domov vyrazte na letisko ${tlDen(x.s.o)} o ${J.cas((J.minuty(x.s.o.slice(11)) - J.zMesta(x.s.z) + 1440) % 1440)}.`)); return O;
 }
 /* Obed ako na obrazovke: najbližší podnik k miestu, kde človek práve je. */
 function tlDenProgramu(d, { x, m2, M, M2, h, h2 }, jeme) {
@@ -45,7 +45,7 @@ function tlDenProgramu(d, { x, m2, M, M2, h, h2 }, jeme) {
   if (!d.body.length) { s.append(el("p", "", T("Na pamiatky nezostáva čas."))); return s; }
   for (const q of d.body) { const r = el("tr"), k = el("td"); r.append(el("td", "tl-cas", J.cas(q.od)), k);
     if (q.obed || !q.p) { const j = najblizsie(MD, tu, jeme)[0]; if (j) jeme.add(j.n); k.append(...(j ? [el("b", "", T`Obed: ${j.n}`), el("small", "", popisJedla(j))] : [el("b", "", T("Rýchly obed"))])); }
-    else { const p = q.p, hod = p.h ? hodiny(p.h) : "", a = p.y != null ? ext(pn(p), tlMapa(p)) : el("b", "", pn(p)); tu = p; a.className = "tl-b"; k.append(a, el("small", "", [q.cesta ? `${q.pesi ? T("pešo") : T("dopravou")} ${q.cesta} min` : "", q.do > q.od ? T`na mieste asi ${trva(Math.round(q.do - q.od))}` : "", kratkyVstup(p), hod && hod.length < 70 ? T`otvorené ${hod}` : ""].filter(Boolean).join(" · "))); }
+    else { const p = q.p, hod = p.h ? hodiny(p.h) : "", a = p.y != null ? ext(prgNazov(p), tlMapa(p)) : el("b", "", prgNazov(p)); if (p.y != null) tu = p; a.className = "tl-b"; k.append(a, el("small", "", [prgCesta(q), q.do > q.od ? T`na mieste asi ${trva(Math.round(q.do - q.od))}` : "", kratkyVstup(p), hod && hod.length < 70 ? T`otvorené ${hod}` : ""].filter(Boolean).join(" · "))); }
     b.append(r); }
   t.append(b); s.append(t); return s;
 }
