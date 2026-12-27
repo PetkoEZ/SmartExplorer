@@ -1,0 +1,28 @@
+name: Ceny pre App Store
+# Raz denne stiahne lety len z Travelpayouts a zverejní docs/obchod.json, ktorý si berie appka na iPhone.
+# Vypnutie: "obchod_ceny": false v nastavenia.json. Druhý a tretí čas sú poistka, ak už ceny dnes sú, zber hneď skončí.
+on:
+  schedule: [{ cron: "47 3 * * *" }, { cron: "47 9 * * *" }, { cron: "47 13 * * *" }]
+  workflow_dispatch:
+  push: { branches: [main], paths: [".github/workflows/obchod-ceny.yml", "obchodceny.js"] }
+permissions: { contents: write }
+concurrency: obchod-ceny
+jobs:
+  ceny:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: Europe/Bratislava
+      OBCHOD: "1"
+      TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: echo "LETENKY_DIR=$RUNNER_TEMP/letenky" >> "$GITHUB_ENV"; echo "LETENKY_STIAHNUTE=$RUNNER_TEMP/letenky/stiahnute" >> "$GITHUB_ENV"
+      - name: Zber letov
+        run: if node obchodceny.js zapnute; then node zber.js; fi
+      - name: Kontrola a príprava súboru
+        run: node obchodceny.js; [ -e docs/obchod.json ] || git rm -q --ignore-unmatch docs/obchod.json
+      - name: Zverejnenie
+        run: .github/zverejni.sh "Ceny pre App Store $(date +%F)" obchod/data/data.js obchod/data/stav.json docs/obchod.json

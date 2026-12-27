@@ -1,4 +1,4 @@
 /* Verzia appky. Pri každom vydaní zvýšte číslo a dopíšte novinky, appka ich ukáže raz každému. */
-window.VERZIA = { c: "0.9.9", beta: true, dna: "2026-12-27",
+window.VERZIA = { c: "1.0.0", dna: "2026-12-27",
   sk: ["Opravené hľadanie mesta a krajiny na iPhone. Po výbere hneď vidíte výsledky.", "Appka sa vždy otvorí na Viac dní.", "Okruh má program po dňoch pre každé mesto. Môžete si ho upraviť.", "Máte lístok na presný čas? Zadajte ho pri pamiatke a program sa prispôsobí.", "Pribudli pamiatky v mestách, kde chýbali, napríklad Hurghada, Tenerife, Faro či Dubrovník.", "Spodný pás s cenou je na mobile nižší."],
   en: ["Fixed city and country search on iPhone. Results show right after you choose.", "The app now always opens on Multi-day trips.", "Tours have a day-by-day plan for every city. You can edit it.", "Got a timed ticket? Set the time on the sight and the plan adapts.", "More sights in cities that had few, such as Hurghada, Tenerife, Faro and Dubrovnik.", "The price bar at the bottom is slimmer on phones."] };

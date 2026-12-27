@@ -697,7 +697,6 @@ const EN = {
  "Nová verzia {0}": "New version {0}",
  "Čo je nové": "What’s new",
  "Verzia": "Version",
- "Appka je v beta verzii. Niečo ešte nemusí fungovať, napíšte nám o tom cez Podporu.": "The app is in beta. Some things may not work yet, tell us through Support.",
  "web na ploche": "web on home screen",
  "Na podporu si najprv vytvorte účet, aby sme vám vedeli odpovedať.": "To contact support, create an account first so we can reply.",
  "Odoslať": "Send",

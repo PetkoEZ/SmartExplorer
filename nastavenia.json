@@ -15,6 +15,7 @@
     "KSC": ["LON", "PRG", "IST", "AYT", "ROM", "BCN", "HRG"],
     "TAT": ["LON", "GDN", "RIX", "PRG"]
   },
+  "obchod_ceny": true,
   "obchod_ciele": { "BTS": ["MIL", "ROM", "NAP", "VCE", "BLQ", "BRI", "CTA", "PMO", "TPS", "TRN", "SUF", "BCN", "MAD", "VLC", "ALC", "AGP", "PMI", "TFS", "LPA", "FUE", "ACE", "LIS", "OPO", "FAO", "DUB", "EDI", "MAN", "BRU", "EIN", "BSL", "BER", "CGN", "ATH", "SKG", "LCA", "PFO", "MLA", "STO", "OSL", "HEL", "VNO", "WAW", "KRK", "OTP", "SOF", "VAR", "TIA", "SKP", "PRN", "SJJ", "TLV", "HRG", "KUT", "EVN", "RMO", "AGA", "KSC"], "VIE": ["DUB", "SOF", "OTP", "TIA", "BRI", "CTA", "PMO", "BLQ", "TRN", "LCA", "PFO", "MLA", "TFS", "LPA", "FUE", "ACE", "FAO", "KRK", "TLV", "SKP", "PRN", "SJJ", "HRG", "EVN", "AGA", "SUF", "KUT", "RMO"] },
   "wizz_verzia": "29.33.0",
   "upozornit_do_eur": {
