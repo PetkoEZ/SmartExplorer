@@ -169,8 +169,11 @@ function doplnLetiska(letiska, zoznam) {
 }
 /* Deň, keď cestujúci cenu našiel, je v odkaze na let (search_date=DDMMRRRR). Keď chýba alebo je nezmyselný, vek neuvádzame. */
 function najdene(link, dnes0 = dnes) { const m = /[?&]search_date=(\d\d)(\d\d)(20\d\d)(?:&|$)/.exec(link || ""), d = m && `${m[3]}-${m[2]}-${m[1]}`; return d && !isNaN(Date.parse(d)) && d < dnes0 && d >= J.plus(dnes0, -30) ? d : undefined; }
+/* Travelpayouts má limit otázok za minútu, preto sa ho zdroje pýtajú po jednom, nie naraz. */
+let tpRad = Promise.resolve();
+const tpLety = (...a) => { const p = tpRad.then(() => tpNaraz(...a)); tpRad = p.catch(() => {}); return p; };
 /* Lety z Travelpayouts pre otázky [odkiaľ, kam, trh]; smie(let) vyberie aerolínie. */
-async function tpLety(letiska, q, smie, pauza) {
+async function tpNaraz(letiska, q, smie, pauza) {
   doplnLetiska(letiska, await json("https://api.travelpayouts.com/data/en/airports.json"));
   // Bez mesiaca vráti API naraz všetky mesiace, preto stačí jedna otázka na trasu, smer a trh. Slovenský trh pozná aj lety, ktoré predvolený nemá.
   const pytaj = (z, k, market) => json(`https://api.travelpayouts.com/aviasales/v3/prices_for_dates?${new URLSearchParams({ origin: z, destination: k, ...(market && { market }), one_way: true, direct: true, currency: "eur", sorting: "price", limit: 1000 })}`,
