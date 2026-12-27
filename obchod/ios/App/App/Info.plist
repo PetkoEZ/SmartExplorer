@@ -6,6 +6,8 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>sk</string>
+	<key>CFBundleLocalizations</key>
+	<array><string>sk</string><string>en</string></array>
 	<key>CFBundleDisplayName</key>
         <string>Lovec úletov</string>
 	<key>CFBundleExecutable</key>
