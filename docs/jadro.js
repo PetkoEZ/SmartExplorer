@@ -237,9 +237,9 @@
     const jedz = () => { body.push({ obed: true, od: t, do: t + 45 }); t += 45; obed = true; };
     for (const p of miesta) {
       const k = p.y != null ? km(tu, p) : null, pesi = k == null || k * 1.3 <= (male ? 1.5 : 3), cesta = k == null ? 15 : Math.max(3, Math.round(pesi ? k * 1.3 / chodza : 15 + k * 3)), tr = p.trv || trvanie(p), h = hod(p);
-      const skus = () => { const pr = t + cesta; if (p.cas != null) return { od: Math.max(pr, p.cas), poz: pr > p.cas ? "neskoro" : h && !h.some(([a, b]) => a <= p.cas && p.cas + tr <= b) ? "zatvorene" : "" }; if (!h) return { od: pr, poz: "" }; if (!h.length) return { od: pr, poz: "zatvorene" }; const o = h.find(([a, b]) => Math.max(pr, a) + tr <= b); return o ? { od: Math.max(pr, o[0]), poz: "" } : { od: pr, poz: "zatvoria" }; };
+      const skus = () => { const pr = t + cesta; if (p.cas != null) return { od: Math.max(pr, p.cas), poz: pr > p.cas + 5 ? "neskoro" : h && !h.some(([a, b]) => a <= p.cas && p.cas + tr <= b) ? "zatvorene" : "" }; if (!h) return { od: pr, poz: "" }; if (!h.length) return { od: pr, poz: "zatvorene" }; const o = h.find(([a, b]) => Math.max(pr, a) + tr <= b); return o ? { od: Math.max(pr, o[0]), poz: "" } : { od: pr, poz: "zatvoria" }; };
       let y = skus(); if (!obed && (t >= 720 || (y.od + tr > 840 && (t >= 660 || y.od >= 780))) && Math.max(t, 690) + 45 <= den.do) { const s = t; t = Math.max(t, 690); jedz(); const z = skus(); if (z.poz && !y.poz) { body.pop(); t = s; obed = false; } else y = z; }
-      if (!y.poz && y.od + tr > (prisne ? den.do : Math.min(den.koniec ?? 1440, p.vl ? 1440 : 1260))) y.poz = "vecer"; if (!y.poz && p.cas == null && body.some(b => b.p) && y.od - t - cesta > 45) y.poz = "cakanie"; if (prisne && y.poz) return null;
+      if (!y.poz && y.od + tr > (prisne ? den.do : Math.min(den.koniec ?? 1440, p.vl || p.cas != null ? 1440 : 1260))) y.poz = "vecer"; if (!y.poz && p.cas == null && body.some(b => b.p) && y.od - t - cesta > 45) y.poz = "cakanie"; if (prisne && y.poz) return null;
       body.push({ p, od: y.od, do: y.od + tr, cesta, pesi, k, hodiny: !!h, ...(y.poz && { poz: y.poz }) }); t = y.od + tr; if (p.y != null) tu = p;
     }
     if (!obed && miesta.length && Math.max(t, 720) + 45 <= den.do) { t = Math.max(t, 720); jedz(); } return body;
@@ -278,7 +278,7 @@
   const HOT = /^g\d+-d\d+$/, celeC = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, text = (s, n) => (typeof s === "string" ? s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "").trim().slice(0, n) : "");
   function cistyProgram(v) {
     if (!Array.isArray(v)) return null; const [d, h] = v, mam = new Set();
-    const bod = q => { if (typeof q === "string") return q && q.length < 80 && !mam.has(q) ? (mam.add(q), q) : null; if (!Array.isArray(q)) return null; const n = text(q[0], 60); if (!n || mam.has("+" + n)) return null; mam.add("+" + n); const miesto = Number.isFinite(q[3]) && Number.isFinite(q[4]) && Math.abs(q[3]) <= 90 && Math.abs(q[4]) <= 180; return [n, celeC(q[1], 0, 1439) ? q[1] : -1, celeC(q[2], 10, 720) ? q[2] : 60, ...(miesto ? [q[3], q[4]] : [])]; };
+    const bod = q => { if (typeof q === "string") { const c = q.match(/^(.+)@(\d{1,4})$/), k = c ? c[1] : q; return q && q.length < 80 && !mam.has(k) && !(c && +c[2] > 1439) ? (mam.add(k), q) : null; } if (!Array.isArray(q)) return null; const n = text(q[0], 60); if (!n || mam.has("+" + n)) return null; mam.add("+" + n); const miesto = Number.isFinite(q[3]) && Number.isFinite(q[4]) && Math.abs(q[3]) <= 90 && Math.abs(q[4]) <= 180; return [n, celeC(q[1], 0, 1439) ? q[1] : -1, celeC(q[2], 10, 720) ? q[2] : 60, ...(miesto ? [q[3], q[4]] : [])]; };
     const dni = Array.isArray(d) && d.length && d.length <= 32 && d.every(Array.isArray) ? d.map(l => l.slice(0, 20).map(bod).filter(Boolean)) : null, hot = Array.isArray(h) && h.length === 2 ? h.map(k => (HOT.test(k) ? k : "")) : null;
     return dni || hot?.some(Boolean) ? { dni, hot: hot?.some(Boolean) ? hot : null } : null;
   }

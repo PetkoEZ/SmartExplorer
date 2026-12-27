@@ -1467,5 +1467,14 @@ const EN = {
  "{0}: odstrániť z uložených": "{0}: remove from saved",
  "{0}: uložiť": "{0}: save",
  "Uložený okruh {0} zlacnel": "Your saved tour {0} got cheaper",
- "Uložený okruh {0} zdražel": "Your saved tour {0} got more expensive"
+ "Uložený okruh {0} zdražel": "Your saved tour {0} got more expensive",
+ "Máte lístok na presný čas?": "Have a timed ticket?",
+ "Pevný čas ${0}": "Fixed time ${0}",
+ "Navrhneme, čo vidieť v každom meste. Program si môžete upraviť.": "We suggest what to see in each city. You can edit the plan.",
+ "Zobraziť program": "Show the plan",
+ "Skryť program": "Hide the plan",
+ "Program sa nepodarilo načítať, skontrolujte internet.": "The plan could not be loaded, check your internet connection.",
+ "Rátame cestu z centra každého mesta. Časy sú odhad.": "Routes start from each city centre. Times are estimates.",
+ "príchod: ${0}, asi ${1}": "arrival: ${0}, about ${1}",
+ "okolo 12:00 odchod ďalej: ${0}, asi ${1}": "leave around 12:00: ${0}, about ${1}"
 }; if (typeof module === "object") module.exports = EN; else window.EN = EN;

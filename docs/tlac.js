@@ -67,10 +67,10 @@ function tlacObsah() {
   const pz = tlCast(T("Poznámky")), r = el("div", "tl-riadky"); for (let i = 0; i < 7; i++) r.append(el("i")); pz.className = "tl-pozn"; pz.append(r); O.push(pz, el("p", "tl-pata", T`Lovec úletov · vytvorené ${cely(dnesD(), true)} · časy letov si overte v rezervácii`)); return O;
 }
 function tlacPriprav() {
-  let w = $("tlacp"); const ano = D && S.typ === "plan" && P?.tl; if (!ano) return w?.remove(); if (!w) { w = el("article"); w.id = "tlacp"; document.body.append(w); } w.replaceChildren(...tlacObsah());
+  let w = $("tlacp"); const okr = D && S.typ === "trip" && P?.okr && P.PL, ano = okr || (D && S.typ === "plan" && P?.tl); if (!ano) return w?.remove(); if (!w) { w = el("article"); w.id = "tlacp"; document.body.append(w); } w.replaceChildren(...(okr ? okpTlac() : tlacObsah()));
 }
 /* Názov stránky je zároveň názov súboru PDF. */
 let tlNazov = "";
 function tlacPlan() { $("panel").close(); setTimeout(() => window.print(), 60); }
-addEventListener("beforeprint", () => { tlacPriprav(); if ($("tlacp") && !tlNazov) { tlNazov = document.title; document.title = `${nazovV(P.x)} ${P.x.t.o.slice(0, 10)}`; } });
+addEventListener("beforeprint", () => { tlacPriprav(); if ($("tlacp") && !tlNazov) { tlNazov = document.title; document.title = `${P.okr ? P.casti.map(c => J.mn(c.m)).join(" - ") : nazovV(P.x)} ${P.x.t.o.slice(0, 10)}`; } });
 addEventListener("afterprint", () => { if (tlNazov) document.title = tlNazov; tlNazov = ""; });

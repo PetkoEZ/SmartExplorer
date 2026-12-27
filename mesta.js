@@ -3,7 +3,7 @@
    node mesta.js [najviac_miest] [diel/spolu] – obnoví mestá staršie ako týždeň. */
 const fs = require("fs"), path = require("path"), { json, km } = require("./zber.js");
 const MESTA = JSON.parse(fs.readFileSync(path.join(__dirname, "mesta.json"), "utf8")), DIR = path.join(__dirname, "docs/mesta"), NAZVY = JSON.parse(fs.readFileSync(path.join(__dirname, "nazvy.json"), "utf8")), velke = s => s && s[0].toUpperCase() + s.slice(1);
-const ANGL = {"Londýn": "London", "Miláno": "Milan", "Rím": "Rome", "Benátky": "Venice", "Paríž": "Paris", "Brusel": "Brussels", "Varšava": "Warsaw", "Atény": "Athens", "Neapol": "Naples", "Turín": "Turin", "Solún": "Thessaloniki", "Pafos": "Paphos", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Kolín nad Rýnom": "Cologne", "Krakov": "Kraków", "Bukurešť": "Bucharest", "Štokholm": "Stockholm", "Berlín": "Berlin", "Katánia": "Catania", "Malaga": "Málaga", "Palma de Mallorca": "Palma de Mallorca", "Bazilej": "Basel", "Priština": "Pristina", "Jerevan": "Yerevan", "Malta": "Valletta", "Kišiňov": "Chișinău", "Praha": "Prague", "Viedeň": "Vienna", "Budapešť": "Budapest", "Kodaň": "Copenhagen", "Gdansk": "Gdańsk", "Göteborg": "Gothenburg", "Sevilla": "Seville", "Terst": "Trieste", "Poznaň": "Poznań", "Belehrad": "Belgrade", "Vroclav": "Wrocław", "Marakéš": "Marrakech", "Ženeva": "Geneva", "Florencia": "Florence", "Ammán": "Amman", "Abú Zabí": "Abu Dhabi", "Frankfurt": "Frankfurt"};
+const ANGL = {"Dubrovník": "Dubrovnik", "Dubaj": "Dubai", "Šardžá": "Sharjah", "Norimberg": "Nuremberg", "Londýn": "London", "Miláno": "Milan", "Rím": "Rome", "Benátky": "Venice", "Paríž": "Paris", "Brusel": "Brussels", "Varšava": "Warsaw", "Atény": "Athens", "Neapol": "Naples", "Turín": "Turin", "Solún": "Thessaloniki", "Pafos": "Paphos", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Kolín nad Rýnom": "Cologne", "Krakov": "Kraków", "Bukurešť": "Bucharest", "Štokholm": "Stockholm", "Berlín": "Berlin", "Katánia": "Catania", "Malaga": "Málaga", "Palma de Mallorca": "Palma de Mallorca", "Bazilej": "Basel", "Priština": "Pristina", "Jerevan": "Yerevan", "Malta": "Valletta", "Kišiňov": "Chișinău", "Praha": "Prague", "Viedeň": "Vienna", "Budapešť": "Budapest", "Kodaň": "Copenhagen", "Gdansk": "Gdańsk", "Göteborg": "Gothenburg", "Sevilla": "Seville", "Terst": "Trieste", "Poznaň": "Poznań", "Belehrad": "Belgrade", "Vroclav": "Wrocław", "Marakéš": "Marrakech", "Ženeva": "Geneva", "Florencia": "Florence", "Ammán": "Amman", "Abú Zabí": "Abu Dhabi", "Frankfurt": "Frankfurt"};
 const UA = { "User-Agent": "letenky-mobil/1.0" }, spi = ms => new Promise(r => setTimeout(r, ms));
 const { slug } = require("./docs/jadro.js");
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(hotel|hotels|the|by|ihg|b&b|bb|resort|spa|and)\b/g, "").replace(/[^a-z0-9]+/g, "");
@@ -33,7 +33,7 @@ async function hotely(gid, C, ostrov, osm) {
 const poradie = (m, n = 400) => { const j = new Map([...m].map(([q, e]) => [q, Object.keys(e.tags).filter(k => /^name:/.test(k)).length + (e.tags.wikipedia ? 0.5 : 0)])); return [...m.keys()].sort((a, b) => j.get(b) - j.get(a)).slice(0, n); };
 /* Človek, druh zvieraťa alebo rastliny, lietadlo: značka na mape je zle prepojená, navštíviť sa to nedá. */
 const nemiesto = w => !!w.claims?.P171 || (w.claims?.P31 || []).some(s => ["Q5", "Q16521", "Q15056993"].includes(s.mainsnak?.datavalue?.value?.id));
-async function pamiatky(C, osm) {
+async function pamiatky(C, osm, naj = 6) {
   const m = new Map();
   for (const e of osm) { const q = e.tags.wikidata; if (/^Q\d+$/.test(q) && !["hotel", "hostel", "guest_house", "apartment"].includes(e.tags.tourism)) { const s = m.get(q); if (!s || (!s.tags.charge && e.tags.charge) || (!s.tags.fee && e.tags.fee)) m.set(q, e); } }
   const ids = poradie(m), von = [];
@@ -41,7 +41,7 @@ async function pamiatky(C, osm) {
     const r = await json("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", ids: ids.slice(i, i + 50).join("|"), props: "labels|descriptions|claims|sitelinks", languages: "sk|cs|en", format: "json" }), { headers: UA });
     for (const w of Object.values(r.entities || {})) {
       const e = m.get(w.id), z = Object.keys(w.sitelinks || {}).length, L = x => (w[x]?.sk || w[x]?.cs || w[x]?.en)?.value;
-      const y = e?.lat ?? e?.center?.lat, x = e?.lon ?? e?.center?.lon; if (!e || z < 6 || NAZVY.vynechat.includes(w.id) || nemiesto(w) || y == null || !(L("labels") || e.tags.name)) continue;
+      const y = e?.lat ?? e?.center?.lat, x = e?.lon ?? e?.center?.lon; if (!e || z < naj || NAZVY.vynechat.includes(w.id) || nemiesto(w) || y == null || !(L("labels") || e.tags.name)) continue;
       const c = p => (w.claims?.[p] || []).filter(s => s.rank !== "deprecated" && !s.qualifiers?.P582).map(s => s.mainsnak?.datavalue?.value).filter(Boolean);
       // Vstupné: najprv OpenStreetMap, potom Wikidata; bez údaja nič nevymýšľame.
       const wd = c("P2555").map(v => [+v.amount, MENA[(v.unit || "").split("/").pop()]]).filter(v => v[1]).sort((a, b) => b[0] - a[0])[0];
@@ -88,6 +88,31 @@ function sablony(txt) {
   }
   return von;
 }
+/* Mestá, kde je v mapách málo pamiatok (Hurghada, Agadir, ostrovy): miesta „See“ z Wikivoyage, ktoré majú polohu. */
+function videt(txt, C, naj = 25) {
+  const von = [];
+  for (const m of txt.matchAll(/\{\{\s*(see|do|listing\s*\|\s*type\s*=\s*see)\s*\|/gi)) {
+    let i = m.index + 2, h = 1; while (i < txt.length && h) { if (txt.startsWith("{{", i)) { h++; i += 2; } else if (txt.startsWith("}}", i)) { h--; i += 2; } else i++; }
+    const t = txt.slice(m.index, i), pole = n => t.match(new RegExp(`\\|\\s*${n}\\s*=([^|\\n]*)`, "i"))?.[1].replace(/\{\{[^}]*(\}\}|$)|<[^>]*>|\[\[|\]\]|'{2,}|\}\}$/g, "").trim() || "", y = +pole("lat"), x = +pole("long"), n = pole("name").replace(/\s*\(.*\)$/, ""), w = pole("url"), q = pole("wikidata"), f = pole("image");
+    if (!n || n.length > 60 || !y || !x || (/^do$/i.test(m[1]) && !/beach|aquarium|museum|mosque|marina|old town|botanic|\bzoo\b/i.test(n)) || km(C, { lat: y, lon: x }) > naj || NAZVY.vynechat.includes(q) || NAZVY.vynechat.includes(n) || von.some(p => p.n === n)) continue;
+    von.push({ q: /^Q\d+$/.test(q) ? q : undefined, n: NAZVY.sk[q] || NAZVY.sk[n] || n, e: n, y: +y.toFixed(5), x: +x.toFixed(5), z: 3, f: f || undefined, v: /^free\b[^0-9]*$/i.test(pole("price")) ? "zdarma" : undefined, w: /^https?:\/\//.test(w) ? w : undefined });
+  }
+  return von;
+}
+/* Spojí zoznamy bez opakovania: to isté ID, názov alebo miesto do 80 metrov. */
+const pridajP = (P, N) => { for (const p of N) if (!P.some(q => (p.q && q.q === p.q) || q.n === p.n || q.e === p.e && p.e || km({ lat: q.y, lon: q.x }, { lat: p.y, lon: p.x }) < 0.08)) P.push(p); return P; };
+/* Známe miesta v okolí 20 km priamo z Wikidata: atrakcie, múzeá, chrámy, pláže, parky, pevnosti, zoo, akváriá, staré mestá, majáky a podobne. */
+const DRUHY = "Q570116 Q33506 Q207694 Q17431399 Q2087181 Q32815 Q16970 Q2977 Q44613 Q34627 Q16560 Q23413 Q57831 Q1785071 Q40080 Q2281788 Q22698 Q167346 Q839954 Q132510 Q43501 Q194195 Q740326 Q283202 Q174782 Q676050 Q82117 Q39715 Q6017969 Q8072 Q46169 Q54831 Q19757 Q1329623", MALO = 12;
+async function okolie(C, r = 20) {
+  const q = `SELECT DISTINCT ?i ?c ?s WHERE { SERVICE wikibase:around { ?i wdt:P625 ?c. bd:serviceParam wikibase:center "Point(${C.lon} ${C.lat})"^^geo:wktLiteral; wikibase:radius "${r}". } ?i wikibase:sitelinks ?s; wdt:P31 ?t. FILTER(?s>=2) VALUES ?t { ${DRUHY.split(" ").map(d => "wd:" + d).join(" ")} } FILTER NOT EXISTS { ?i wdt:P576 ?z } } ORDER BY DESC(?s) LIMIT 50`;
+  const v = await json("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(q), { headers: { ...UA, Accept: "application/sparql-results+json" }, cas: 30000 });
+  return v.results.bindings.map(b => { const m = b.c.value.match(/Point\(([-\d.]+) ([-\d.]+)\)/i); return m && { lat: +m[2], lon: +m[1], tags: { wikidata: b.i.value.split("/").pop() } }; }).filter(Boolean);
+}
+/* Mestá s málom pamiatok doplní z Wikidata a Wikivoyage; zoznam ostane zoradený podľa známosti. */
+async function dopln(nazov, p, C, txt) {
+  try { pridajP(p, await pamiatky(C, await okolie(C), 2)); } catch (e) { console.error(`${nazov}: okolie – ${e.message}`); }
+  if (txt) pridajP(p, await bezMrtvych(videt(txt, C))); p.sort((a, b) => b.z - a.z).splice(24); return p;
+}
 /* Podniky z Wikivoyage (lacné a stredné), ktoré ako fungujúce pozná aj OpenStreetMap. t: 1 = lacné, 2 = stredné, 0 = neuvedené. */
 function podniky(txt) {
   const von = [], N = [...txt.matchAll(/^={2,6}\s*([^=\n]+?)\s*={2,6}\s*$/gm)].map(m => [m.index, m[1].toLowerCase()]);
@@ -124,6 +149,7 @@ async function mesto(nazov, rychlo) {
   const osm = rychlo ? [] : (await json("https://overpass-api.de/api/interpreter", { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), cas: 60000 })).elements.filter(e => e.tags);
   const [h, p] = await Promise.all([hotely(gid, C, ostrov, osm.filter(e => e.tags.tourism && e.tags.name)), pamiatky(C, osm)]);
   const txt = await voyage(ANGL[nazov] || nazov).catch(e => (console.error(`${nazov}: Wikivoyage – ${e.message}`), "")), wv = sablony(txt), je = txt ? await jedla(txt, C).catch(e => (console.error(`${nazov}: jedlo – ${e.message}`), stare(nazov))) : stare(nazov);
+  if (!rychlo && p.length < MALO) await dopln(nazov, p, C, txt);
   for (const x of p) { const w = wv[x.q]; if (!w) continue; const zd = /^free\b[^0-9]*$/i.test(w.v) ? "zdarma" : w.v; if (!x.v || x.v === "platené" || x.v.startsWith("asi")) { x.v = zd; x.r = w.rok || undefined; } }
   if (!h.length && !p.length) throw new Error("žiadne údaje");
   const f = path.join(DIR, slug(nazov) + ".js");
@@ -136,5 +162,5 @@ async function obnov(max = 6, diel = 0, spolu = 1, rychlo = false) {
   const z = Object.keys(MESTA).filter((m, i) => i % spolu === diel && (rychlo ? !vek(m) : Date.now() - vek(m) > 6.5 * 864e5)).sort((a, b) => vek(a) - vek(b)).slice(0, max); let zle = 0;
   for (const m of z) { try { console.log(await mesto(m, rychlo)); } catch (e) { console.error(`${m}: ${e.message}`); if (++zle >= 4) break; } await spi(1500); }
 }
-module.exports = { mrtvy, verejna, stavWebu, voyage, jedla, podniky, poradie, nemiesto, ANGL, sablony, obnov, slug, MESTA };
+module.exports = { hotely, mesto, videt, pridajP, dopln, MALO, mrtvy, verejna, stavWebu, voyage, jedla, podniky, poradie, nemiesto, ANGL, sablony, obnov, slug, MESTA };
 if (require.main === module) { const [d, s] = (process.argv[3] || "0/1").split("/").map(Number); obnov(+process.argv[2] || 6, d, s, process.argv[4] === "rychlo"); }
