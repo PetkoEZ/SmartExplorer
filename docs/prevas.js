@@ -17,9 +17,16 @@ function tipyPas(l) {
 }
 /* Trasy, ktoré aerolínia pridala za posledných 30 dní (docs/nove.js zo servera). */
 const noveTrasy = () => (window.NOVE || []).filter(n => D.domov.includes(n.z) && n.d >= J.plus(dnesD(), -30));
+const ukazNove = (h = "") => { Object.assign(S, { hladaj: h, typ: "viac", druh: "viac", pohlad: "zoznam", nalada: "", sucho: false, mapa: false, od: "", do: "", vecer: false }); for (const i of ["hladaj", "od", "do"]) $(i).value = S[i]; ukaz = 30; kresli(); scrollTo(0, 0); };
+/* Ťuknutie na novú trasu (v appke aj v upozornení). Letenky na novú trasu sa často začnú predávať až na neskoršie mesiace, preto namiesto prázdneho zoznamu povieme, čo ďalej. */
+function novaTrasa(z, k) {
+  const n = (window.NOVE || []).find(y => y.z === z && y.k === k), m = D.letiska[k]?.m || n?.m, je = (a, b) => D.lety.some(l => l.z === a && l.k === b); if (!m) return ukazNove(); if (je(z, k) && je(k, z)) return ukazNove(J.mn(m)); ukazNove();
+  panel(T`Nová trasa: ${z} → ${J.mn(m)}`, () => [el("p", "", S.dlho || window.OBCHOD ? T("Lacné letenky na túto trasu zatiaľ nemáme. Ceny hľadáme každý deň.") : T("V najbližších 3 mesiacoch na túto trasu lacné letenky nemáme. Nové trasy často začínajú až neskôr.")),
+    ...(S.dlho || window.OBCHOD ? [] : [tlac(T("Ukázať aj ďalšie 3 mesiace"), () => { S.dlho = true; $("panel").close(); nacitajDalej(); D = pripravD(); ukazNove(J.mn(m)); }, "hl", "kal")])]);
+}
 function novePas() {
   const n = noveTrasy(); if (!n.length) return []; const k = el("section", "karta nove"), h = el("h2", "", T("Nové trasy z vašich letísk")); k.append(h);
-  for (const y of n.slice(0, 5)) { const c = Math.min(...D.lety.filter(l => l.z === y.z && l.k === y.k).map(l => l.c)), b = tlac("", () => { S.hladaj = $("hladaj").value = J.mn(y.m); S.typ = S.druh = "viac"; S.nalada = ""; ukaz = 30; kresli(); scrollTo(0, 0); }, "okno"), t = el("span"), r = el("span"); t.append(el("b", "", J.mn(y.m)), el("small", "", `${y.z} → ${y.k} · ${AERO[y.a] || y.a}`)); r.append(el("b", "", c < Infinity ? T`od ${Math.round(c)} €` : T("čoskoro"))); b.append(t, r); k.append(b); } return [k];
+  for (const y of n.slice(0, 5)) { const c = Math.min(...D.lety.filter(l => l.z === y.z && l.k === y.k).map(l => l.c)), b = tlac("", () => novaTrasa(y.z, y.k), "okno"), t = el("span"), r = el("span"); t.append(el("b", "", J.mn(y.m)), el("small", "", `${y.z} → ${y.k} · ${AERO[y.a] || y.a}`)); r.append(el("b", "", c < Infinity ? T`od ${Math.round(c)} €` : T("čoskoro"))); b.append(t, r); k.append(b); } return [k];
 }
 /* Nad zoznamom výletov, len keď človek nič konkrétne nehľadá. */
 function preVas(l) { $("prevas").replaceChildren(...(S.hladaj.trim() || S.nalada || S.sucho || S.mapa || !["den", "viac"].includes(S.typ) ? [] : [...novePas(), ...tipyPas(l)])); }

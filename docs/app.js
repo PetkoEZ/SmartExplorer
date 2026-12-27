@@ -370,13 +370,14 @@ const spatZPlanu = () => { if (history.state?.plan) history.back(); else zavriPl
 addEventListener("popstate", () => {
   if ($("panel").open) { $("panel").close(); if (S.typ === "plan") { try { history.pushState({ plan: 1 }, "", location.href.replace(/#.*/, "") + "#v="); } catch {} kresli(); return; } }
   if (S.typ === "byt" && (vylet || navratV)) { const x = vylet || navratV, h = vylet ? vybrany : undefined, y = spatY; navratV = null; S.typ = spat === "byt" ? "viac" : spat; kPlanu(x, h); spatY = y; P.sek = "hotel"; kresli(); return; }
-  if (S.typ === "plan" && !location.hash.startsWith("#v=")) zavriPlan(); });
+  if (S.typ === "plan" && !/^#[vucnpt]=/.test(location.hash)) zavriPlan(); }); // odkaz z upozornenia spracuje zOdkazu
 function zOdkazu() {
   if (!D) return; odkazZly = ""; const adr = cistyHash(), dlhy = location.hash.length > 3, cs = adr.match(/^#c=([\w-]+)$/); if (cs) { const ok = prijmiCestu(cs[1]); hash(""); if (S.typ === "plan") S.typ = "viac"; kresli(); if (!ok) zlyOdkaz(T("Odkaz na cestu je poškodený.")); return; }
   const pz = adr.match(/^#p=([\w.-]+)$/); if (pz && D) { const ok = pozvanka(pz[1]); hash(""); S.typ = "ulo"; kresli(); if (!ok) { zlyOdkaz(T("Pozvánka je poškodená.")); } return; }
   const u = adr.match(/^#u=([\w.-]+)$/); if (u && D) { const ok = prijmi(u[1]); hash(""); S.typ = "ulo"; kresli(); if (!ok) { zlyOdkaz(T("Odkaz s výletmi je poškodený.")); } return; }
   const nn = adr.match(/^#n=([\w-]+)$/); if (nn && D) { PRIJATE = J.nastZOdkazu(nn[1]); hash(""); S.typ = "ulo"; kresli(); if (!PRIJATE) { zlyOdkaz(T("Odkaz s nastavením je poškodený.")); } return; }
-  const m = adr.match(/^#v=([\w-]+)(\.h)?$/); if (!m) { if (/^#[vucnp]=/.test(adr) && (prvy || dlhy)) { hash(""); if (S.typ === "plan") S.typ = "viac"; kresli(); if (dlhy) zlyOdkaz(T("Odkaz je poškodený.")); } return; }
+  const nt = adr.match(/^#t=(?:([A-Z]{3})\.([A-Z]{3})|nove)$/); if (nt) { hash(""); P = null; if ($("panel").open) $("panel").close(); nt[1] ? novaTrasa(nt[1], nt[2]) : ukazNove(); return; }
+  const m = adr.match(/^#v=([\w-]+)(\.h)?$/); if (!m) { if (/^#[vucnpt]=/.test(adr) && (prvy || dlhy)) { hash(""); if (S.typ === "plan") S.typ = "viac"; kresli(); if (dlhy) zlyOdkaz(T("Odkaz je poškodený.")); } return; }
   const o = J.rozbal(m[1]); if (!o) { zlyOdkaz(T("Odkaz na výlet je poškodený.")); hash(""); if (S.typ === "plan") { S.typ = "viac"; kresli(); } return; }
   const n = J.najdi(D, o.x); P = { x: n ? { ...o.x, t: n.t, s: n.s, cena: n.cena } : o.x, hotel: o.hotel, vyn: o.vyn, chyba: !n, sek: m[2] ? "hotel" : "lety", osobO: o.osob }; spat = o.x.m2 ? "dve" : o.x.noci ? "viac" : "den"; S.typ = "plan"; kresli();
 }
@@ -735,7 +736,7 @@ let prvy = true;
 function nacitaj() {
   $("stav").textContent = T("Načítavam…");
   const s = document.createElement("script"); s.src = "data.js?t=" + Date.now();
-  s.onload = () => { const d = window.DATA; VSETKO = { ...d, lety: d.lety.map(([a, z, k, o, p, c, e, pred, n]) => ({ a, z, k, o, p, c, e, pred, n })) }; hranica = VSETKO.lety.reduce((a, l) => (l.o > a ? l.o : a), "").slice(0, 10); dalejStav = ""; D = pripravD(); BEZNE = J.bezne(D); { const o = J.rozbal(location.hash.match(/^#v=([\w-]+)$/)?.[1] || ""); if (S.dlho || ULO.some(u => u.t.o.slice(0, 10) > hranica) || o?.x.t.o.slice(0, 10) > hranica) nacitajDalej(); } sleduj(); stav(); formular(); navForm(); kresli(); s.remove(); if (S.typ === "byt" && !vylet) $("bform").open = true; zOdkazu(); if (prvy && !location.hash && S.typ !== "plan") { const u = ULO.find(aktivny); if (u) kPlanu({ ...u, cena: u.t.c + u.s.c, ...(J.najdi(D, u) || {}) }, u.hotel); } if (prvy) { ucStart(); upSync(); vyStart(); } prvy = false; document.body.classList.add("hotovo"); };
+  s.onload = () => { const d = window.DATA; VSETKO = { ...d, lety: d.lety.map(([a, z, k, o, p, c, e, pred, n]) => ({ a, z, k, o, p, c, e, pred, n })) }; hranica = VSETKO.lety.reduce((a, l) => (l.o > a ? l.o : a), "").slice(0, 10); dalejStav = ""; D = pripravD(); BEZNE = J.bezne(D); { const o = J.rozbal(location.hash.match(/^#v=([\w-]+)$/)?.[1] || ""); if (S.dlho || ULO.some(u => u.t.o.slice(0, 10) > hranica) || o?.x.t.o.slice(0, 10) > hranica) nacitajDalej(); } sleduj(); stav(); formular(); navForm(); kresli(); s.remove(); if (S.typ === "byt" && !vylet) $("bform").open = true; const sAdr = location.hash; zOdkazu(); if (prvy && !sAdr && S.typ !== "plan") { const u = ULO.find(aktivny); if (u) kPlanu({ ...u, cena: u.t.c + u.s.c, ...(J.najdi(D, u) || {}) }, u.hotel); } if (prvy) { ucStart(); upSync(); vyStart(); } prvy = false; document.body.classList.add("hotovo"); };
   s.onerror = () => { s.remove(); if (D) stav(); else $("stav").textContent = T("Ceny sa nepodarilo načítať. Ťuknite a skúste znova."); };
   document.head.append(s);
   skript("historia.js", () => { HIST = window.HISTORIA || {}; });
