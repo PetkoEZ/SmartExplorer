@@ -1478,6 +1478,6 @@ const EN = {
  "príchod: ${0}, asi ${1}": "arrival: ${0}, about ${1}",
  "okolo 12:00 odchod ďalej: ${0}, asi ${1}": "leave around 12:00: ${0}, about ${1}",
  "Upresniť": "More options",
- "${0} – ${1} nocí": "${0}–${1} nights",
+ "{0} – {1} nocí": "{0}–{1} nights",
  "do ${0} €": "up to €${0}"
 }; if (typeof module === "object") module.exports = EN; else window.EN = EN;
