@@ -47,7 +47,7 @@ function najdiTrip(z) {
 }
 const bookMesto = (m, a, b) => "https://www.booking.com/searchresults" + (JAZ === "en" ? "" : ".sk") + ".html?" + new URLSearchParams({ ss: J.anglicky(m), checkin: a, checkout: b, group_adults: S.osob, no_rooms: Math.ceil(S.osob / 2), group_children: 0, selected_currency: "EUR" });
 function tripDetail(x) {
-  const k = el("section", "karta"), let0 = l => { const w = el("div", "kup"); w.append(ext(T`Kúpiť ${AERO[l.a] || l.a}`, odkaz(l.a, l.z, l.k, l.o.slice(0, 10)), "hl")); k.append(listok(l), w); };
+  const k = el("section", "karta"), let0 = l => { const w = el("div", "kup"); w.append(odchod(ext(T`Kúpiť ${AERO[l.a] || l.a}`, odkaz(l.a, l.z, l.k, l.o.slice(0, 10)), "hl"), [l])); k.append(listok(l), w); };
   k.append(el("h2", "", T("Celá cesta"))); let0(x.t);
   x.Z.forEach((c, i) => {
     const p = el("div", "jr"), t = el("div"), noc = hotelT(c.m, c.a, c.b, x.Z[i].noci0); t.append(el("b", "", c.m), el("small", "", `${den(c.a)} – ${den(c.b)}${noc ? ` · ${T`hotel asi ${Math.round(noc)} €`}` : ""}`)); p.append(t); if (c.a !== c.b) p.append(ext(T("Hotely"), bookMesto(c.m, c.a, c.b))); k.append(p);
