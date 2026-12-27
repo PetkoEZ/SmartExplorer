@@ -86,7 +86,8 @@ function cenaHotela(V, v, k, osob) {
 }
 const menoHotela = (m, k) => { try { return Object.values(nacitaj(`mesta/${J.slug(m)}.js`).MESTO)[0].hotely.find(h => h.k === k)?.n || ""; } catch { return ""; } };
 /* Všetky správy pre jedného človeka. st = čo sme mu už poslali, posli = kam; stav sa uloží až po prijatí správy, inak sa skúsi znova nabudúce. */
-async function spravy(D, V, dnes, n, st, posli, uloz, hotel = cenaHotela) {
+const citajNove = () => { const w = {}; try { new Function("window", fs.readFileSync(path.join(__dirname, "docs/nove.js"), "utf8"))(w); } catch {} return w.NOVE || []; };
+async function spravy(D, V, dnes, n, st, posli, uloz, hotel = cenaHotela, noveT = citajNove()) {
   const u = n ? { ...CFG.upozornit_spolu, osob: n.osob, den_do_eur: n.den, viac_do_eur: n.viac, hodnotenie_od: n.hod, bat: n.bat, batks: n.batks, letiska: n.letiska, casOd: n.casOd, casDo: n.casDo, spanie: n.spanie } : CFG.upozornit_spolu, von = { zmien: 0, strazene: 0, tipov: 0, suhrn: 0, hotely: 0 }; J.jazyk(n?.jazyk === "en" ? EN : null);
   const MES = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), en = n?.jazyk === "en", d = s => (en ? `${+s.slice(8, 10)} ${MES[+s.slice(5, 7) - 1]}` : `${+s.slice(8, 10)}. ${+s.slice(5, 7)}.`), kedy = x => d(x.t.o) + (x.noci ? " – " + d(x.s.o) : ""), dalsie = k => (k > 0 ? "\n" + T`Ďalšie v appke: ${k}` : ""), e = c => (en ? c.toFixed(2) : c.toFixed(2).replace(".", ",")) + " €", doma = J.mojeLetiska(u.letiska)[0], odk = x => (x.t.z !== doma && J.DOMACE[x.t.z] ? " " + (en ? `from ${J.mn(J.DOMACE[x.t.z].n)}` : `z ${J.DOMACE[x.t.z].g}`) : "");
   // Text sa skladá naraz pred odoslaním, lebo jazyk je spoločné nastavenie.
@@ -99,6 +100,8 @@ async function spravy(D, V, dnes, n, st, posli, uloz, hotel = cenaHotela) {
     const h = { ...st.hotely }, w = await SUK.strazHotely(D, n, h, (v, k, o) => hotel(V, v, k, o), cfg.dane_a_poplatky, dnes); von.hotely = w.length;
     for (const y of w) if (!await posli(T`Hotel pri výlete ${y.x.m} zlacnel: asi ${y.je} €`, `${menoHotela(y.x.m, y.hotel) || J.mn(y.x.m)}, ${kedy(y.x)}: ${y.bolo} € → ${y.je} €\n` + (u.osob > 1 ? T("Odhad za izbu pre dvoch na celý pobyt aj s daňami.") : T("Odhad za celý pobyt aj s daňami.")), "#v=" + J.zabal(y.x, u.osob, y.hotel) + ".h")) h[y.k] = y.bolo;
     if (JSON.stringify(h) !== JSON.stringify(st.hotely || {})) { st.hotely = h; uloz(); } }
+  if (n && n.trasy !== false) { const moje = J.mojeLetiska(u.letiska), bolo = new Set(st.trasy || []), kl = y => [y.a, y.z, y.k].join("|"), w = noveT.filter(y => moje.includes(y.z) && y.d >= J.plus(dnes, -4) && !bolo.has(kl(y))); von.trasy = w.length;
+    if (w.length && await posli(w.length === 1 ? T`Nová trasa: ${w[0].z} → ${J.mn(w[0].m)}` : T`Nové trasy z vašich letísk: ${w.length}`, w.slice(0, 5).map(y => `${y.z} → ${J.mn(y.m)} (${{ FR: "Ryanair", W6: "Wizz Air" }[y.a] || y.a})`).join("\n"), "")) { st.trasy = [...bolo, ...w.map(kl)].slice(-60); uloz(); } }
   const tipy = { ...st.tipy }, prve = y => y.typ + y.x.m, v = await over(vyhodne(D, V, tipy, u, undefined, n?.navstivene), u, tipy, pamat), m = new Set(), t = v.filter(y => !m.has(prve(y)) && m.add(prve(y))).slice(0, 5); von.tipov = v.length;
   const sumy = y => { const a = Math.round(y.suma), l = Math.round(y.x.cena * u.osob); return y.h ? T`asi ${a} € spolu, letenky ${l} € (hotel ${y.h[1]}, ${y.h[3]}/5)` : y.x.noci ? T`asi ${a} € spolu, letenky ${l} € (bez ubytovania)` : T`asi ${a} € spolu, letenky ${l} € (jeden deň)`; };
   if (!t.length || await posli(T`Výhodné výlety pre ${u.osob}: ${t[0].x.m} asi ${Math.round(t[0].suma)} €`, t.map(y => `${J.mn(y.x.m)}${odk(y.x)}, ${kedy(y.x)}: ${sumy(y)}`).join("\n") + dalsie(v.length - t.length), "#v=" + J.zabal(t[0].x, u.osob, t[0].h?.[0]))) { st.tipy = tipy; uloz(); }
