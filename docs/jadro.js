@@ -280,10 +280,9 @@
   }
   /* Najlacnejší výlet pre každý deň odletu. */
   function poDnoch(g, cenaF) { const m = new Map(); for (const y of g) { const d = y[0].t.o.slice(0, 10), c = cenaF(y[0]); if (c != null && (!m.has(d) || m.get(d).c > c)) m.set(d, { c, n: 0 }); } for (const y of g) { const z = m.get(y[0].t.o.slice(0, 10)); if (z) z.n++; } return m; }
-  /* Vlastné hodnotenie z Bookingu (1 až 10) má prednosť pred Tripadvisorom (do 5). */
-  const cisloB = t => { const n = parseFloat(String(t).replace(",", ".")); return n >= 1 && n <= 10 ? Math.round(n * 10) / 10 : null; };
-  const vyhovuje = (r, b, od) => (b ? b * 10 >= od : r >= ({ 70: 3.7, 80: 4, 90: 4.5 }[od] || 4));
-  const kvalita = (r, c, b) => (b ? b / 2 : (r * c + 160) / (c + 40));
+  /* Hodnotenie z Tripadvisoru (do 5) oproti stupnici Bookingu vo filtri. */
+  const vyhovuje = (r, od) => r >= ({ 70: 3.7, 80: 4, 90: 4.5 }[od] || 4);
+  const kvalita = (r, c) => (r * c + 160) / (c + 40);
   /* Prekvap nás: z výletov v rozpočte vyberie náhodné mesto; výhodnejšie a dlhšie pobyty majú väčšiu šancu.
      kand = [{x, suma, pct}], nahoda = 0..1, vynechat = mestá, ktoré neponúkať */
   function prekvap(kand, rozpocet, nahoda, vynechat = []) {
@@ -334,5 +333,12 @@
       p("odchod", v - 1.5 * H, v + 0.25 * H, `Na letisko vyrazte o ${od.slice(11)}`, `${let_}. Rátame ${i ? "hodinu" : NALETISKO[l.z] === 30 ? "pol hodiny" : NALETISKO[l.z] === 180 ? "3 hodiny" : "hodinu a štvrť"} na cestu a 2 hodiny na letisku.`);
     }); return V;
   }
+<<<<<<< HEAD
   return { ms, zatvorene, trend, porad, pripomienky, DALEKO, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, cisloB, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+=======
+  /* Booking pri slovenskom názve mesta hotel často nenájde, preto mu dávame anglický. */
+  const ANGL = { "Atény": "Athens", "Bazilej": "Basel", "Benátky": "Venice", "Berlín": "Berlin", "Brusel": "Brussels", "Budapešť": "Budapest", "Bukurešť": "Bucharest", "Jerevan": "Yerevan", "Katánia": "Catania", "Kišiňov": "Chisinau", "Kolín nad Rýnom": "Cologne", "Košice": "Kosice", "Krakov": "Krakow", "Larnaka": "Larnaca", "Lisabon": "Lisbon", "Londýn": "London", "Miláno": "Milan", "Neapol": "Naples", "Pafos": "Paphos", "Paríž": "Paris", "Priština": "Pristina", "Rím": "Rome", "Solún": "Thessaloniki", "Turín": "Turin", "Varšava": "Warsaw", "Viedeň": "Vienna", "Štokholm": "Stockholm" };
+  const anglicky = m => ANGL[m.trim()] || m.trim();
+  return { anglicky, zatvorene, trend, porad, pripomienky, DALEKO, BATOZINA, batLet, batVylet, SPOJE, spoj, stred, dveMesta, zmenaLetu, poriadok, poriadokUrl, dennik, kupene, suma, MIN_DEN, okna, predpoved, kroky, zmeny, zluc, jeSviatok, cenaVstupu, vyrovnaj, nastUpoz, nastDoOdkazu, nastZOdkazu, prekvap, navstivene, vyhovuje, kvalita, doUTC, ics, poDnoch, bezne, hodnot, zoznamDoOdkazu, zoznamZOdkazu, minuty, cas, otvorene, trvanie, plan, zabal, rozbal, prichod, hotelNoci, DOCENTRA, OVERENE, doprava, najdi, kombinuj, zoskup, kluc, sviatky, dniVolna, jeVikend, plus, dow, velkaNoc, slug, km, pobyt };
+>>>>>>> origin/main
 });

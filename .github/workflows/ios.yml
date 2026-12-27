@@ -20,7 +20,8 @@ jobs:
       - name: Vzhľad widgetu
         run: |
           swiftc -parse-as-library -o snimka-widgetu ios/App/WidgetLetenky/Udaje.swift ios/App/WidgetLetenky/Pohlad.swift snimka-widgetu.swift && ./snimka-widgetu widget.png
-          echo "::notice title=widget.png::$(base64 -i widget.png | tr -d '\n')"
+          sips -s format jpeg -s formatOptions 55 widget.png --out widget.jpg >/dev/null
+          base64 -i widget.jpg | tr -d '\n' | fold -w 4000 | head -9 | awk '{print "::notice title=widget-" NR "::" $0}'
       - name: Zostavenie
         run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO AD_HOC_CODE_SIGNING_ALLOWED=YES build > zostavenie.txt || { grep -E "error:|error " zostavenie.txt | sort -u | head -9 | sed "s/^/::error::/"; tail -60 zostavenie.txt; exit 1; }
       - name: Spustenie v simulátore
