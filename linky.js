@@ -7,7 +7,7 @@ const nacitaj = f => { const w = {}; new Function("window", fs.readFileSync(path
 function vzorky(D, rady) {
   const l = a => D.lety.filter(y => y[0] === a && y[3].slice(0, 10) > J.plus(new Date().toISOString(), 7)), V = [];
   for (const [a, n] of [["FR", "Ryanair"], ["W6", "Wizz Air"], ["U2", "Aviasales"]]) { const y = l(a)[0]; if (y) V.push([`Kúpa: ${n}`, J.odkazLet(a, y[1], y[2], y[3].slice(0, 10), "", 1)]); }
-  V.push(["Booking", "https://www.booking.com/searchresults.sk.html?ss=Rome&group_adults=1&no_rooms=1"], ["Google Mapy", "https://www.google.com/maps/search/?api=1&query=Rome"], ["Google Flights", "https://www.google.com/travel/flights?hl=sk"]);
+  V.push(["Booking", "https://www.booking.com/searchresults.sk.html?ss=Rome&group_adults=1&no_rooms=1"], ["Google Mapy", "https://www.google.com/maps/search/?api=1&query=Rome"], ["Google Flights", J.odkazGoogle([{ z: "VIE", k: "BCN", o: J.plus(new Date().toISOString(), 30) }], 1, "sk")]);
   for (const [k, r] of Object.entries(rady)) if (r[2]) V.push([`Lístok z letiska ${k}`, r[2]]); return V;
 }
 const naraz = async (l, n, f) => { const q = [...l]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await f(q.shift()); })); };
