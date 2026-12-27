@@ -157,3 +157,4 @@ body[data-okno=plan] main{padding-bottom:calc(var(--kb,112px) + 20px)}
 /* Na ceste: navigácia, Naživo a príprava bez internetu (naceste.js). */
 .teraz .potom{margin:12px 0 0;font-size:15px}.teraz .hl{margin-right:8px}.nav2{flex:none;display:flex;gap:14px}.nav2 a,.por .jr>a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--a);text-decoration:none}.por .odkazb{padding:6px 0 0}
 .offr{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 14px;padding:8px 16px;border-radius:16px;background:var(--p);color:var(--t);font-size:15px;font-weight:600;text-align:left}.offr span:nth-child(2){flex:1;min-width:0}.offr.ma{background:var(--okb);color:var(--ok)}#offp{margin-bottom:14px}#offp .hl{margin-top:14px;width:100%}
+.krok a{display:inline-flex;align-items:center;min-height:44px;padding:0}.dvao a{min-height:40px}

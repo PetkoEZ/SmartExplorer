@@ -10,12 +10,13 @@ const letCiel = k => (LETPOZ[k] ? { y: LETPOZ[k][0], x: LETPOZ[k][1] } : { q: `$
 /* ciel = pamiatka, hotel, podnik alebo zastávka {y, x} či {lat, lon}, {q: názov}, alebo kód letiska. sposob = "walking", "transit" alebo "driving". od = odkiaľ, bez neho sa ide z miesta, kde človek je. */
 const navUrl = (ciel, sposob = "walking", od = null) => J.navOdkaz(navApp(), typeof ciel === "string" ? letCiel(ciel) : ciel, sposob, od, jablko ? "apple" : "google");
 /* Hotový odkaz „Navigovať“. Popis pre čítačku obsahuje aj názov cieľa. */
-function navigovat(ciel, sposob = "walking", text = T("Navigovať"), trieda = "") { const a = ext(text, navUrl(ciel, sposob), trieda), n = typeof ciel === "string" ? letisko(ciel) : ciel.n || ciel.q; if (n) a.setAttribute("aria-label", `${text}: ${n}`); return a; }
+function navigovat(ciel, sposob = "walking", text = T("Navigovať"), trieda = "") { const a = ext(text, navUrl(ciel, sposob), trieda), n = typeof ciel === "string" ? letisko(ciel) : pn(ciel) || ciel.q; if (n) a.setAttribute("aria-label", `${text}: ${n}`); return a; }
 const navPanel = () => panel(T("Navigácia"), () => { const w = el("div", "kup stlpec"); for (const [k, n] of NAVAPP) { const b = tlac(n, () => { S.nav = k; $("panel").close(); kresli(); }, "", k === navApp() ? "ok" : undefined); b.setAttribute("aria-pressed", k === navApp()); w.append(b); } return [w, el("p", "meta", T("Waze vie len cestu autom. Pešie trasy otvoríme v bežných mapách."))]; });
 
 /* ---------- Naživo ---------- */
 const zaKolko = m => (m < 1 ? T("teraz") : m < 60 ? T`o ${m} min` : m < 1440 ? T`o ${Math.floor(m / 60)} h ${m % 60} min` : T`o ${sklon(Math.round(m / 1440), T("deň"), T("dni"), T("dní"))}`);
 const T112 = [...EU, "GB", "TR"], casV = (u, tz) => new Date(u).toLocaleTimeString("sv", { hour: "2-digit", minute: "2-digit", ...(tz && { timeZone: tz }) });
+const casD = (u, tz) => new Date(u).toLocaleDateString("sv", tz && { timeZone: tz });
 function cesta(x, PL, h0) {
   /* Bez vybraného hotela je v pláne len odhad najlacnejšieho, k tomu sa navigovať nesmie. */
   const h = h0 && P.hotel === h0.k ? h0 : null, m2 = druhe(x), t = teraz(), K = J.kroky(sDruhym(x), PL, pasma(), D.daleko[x.t.z]?.min), { i, ide } = J.naZivo(K, t), O = [], nasp = k => k.l === x.s;
@@ -32,7 +33,7 @@ function cesta(x, PL, h0) {
     const kedy = !ide ? T`Ďalej ${zaKolko(min(q.u))} · ${q.o.slice(11)}` : odl ? T`Teraz · odlet ${zaKolko(min(K.find(y => y.l === odl).u))}` : q.k === "let" ? T`Teraz · prílet ${zaKolko(min(q.k1))}` : ["miesto", "obed"].includes(q.k) ? T`Teraz · do ${J.cas(q.b.do)}` : T("Teraz");
     k.append(el("small", "", kedy), el("h2", "", n), el("p", "", p || "")); if (u) { const a = odk(u, T("Navigovať"), "hl"); a.prepend(ik("bod")); k.append(a); }
     if (["centrum", "odchod"].includes(q.k)) { const [n2, t2, u2] = listky(q.z); k.append(el("p", "lisn", `${n2}. ${t2}`)); if (u2) { const a = ext(T("Kúpiť lístok"), u2, "hl"); a.prepend(ik("listok")); k.append(a); } }
-    if (pot && pot !== q) k.append(el("p", "potom", T`Potom ${pot.o.slice(11)} ${popis(pot)[1]}`));
+    if (pot && pot !== q) k.append(el("p", "potom", T`Potom ${(pot.o.slice(0, 10) === casD(t, q.tz) ? "" : den(pot.o) + " ") + pot.o.slice(11)} ${popis(pot)[1]}`));
     /* Telefón po pristátí nemusí hneď prepnúť čas, preto ho povieme, keď sa líši. */
     const tu = casV(t, q.tz); if (q.tz && tu !== casV(t)) k.append(el("p", "potom", T`Časy sú miestne, teraz je tam ${tu}.`));
   }
