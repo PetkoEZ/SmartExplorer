@@ -26,12 +26,12 @@ function detiPozor(x, PL) {
   }
   if (!x.noci && d < 6) V.push([3, T("Jednodňový výlet znamená dva lety a celý deň na nohách. Pre malé dieťa radšej vyberte aspoň jednu noc.")]);
   if (o < "07:30") V.push([d < 10 ? 2 : 1, T`Odlet je už o ${o}, dieťa budete budiť v noci.`]); if (noc || p >= "22:30" || p < "05:00") V.push([d < 10 ? 2 : 1, T`Domov priletíte až o ${p}.`]);
-  const b = (PL || []).flatMap(q => q.body).filter(q => q.p), s = b.filter(q => J.smerDetmi(q.p) === "schody").length; if (s && d < 8) V.push([1, T`V programe je ${sklon(s, T("zastávka"), T("zastávky"), T("zastávok"))} so schodmi, máme ich označené.`]);
+  const b = (PL || []).flatMap(q => q.body).filter(q => q.p), s = b.filter(q => J.smerDetmi(q.p) === "schody").length; if (s && d < 8) V.push([1, T`V programe je ${sklon(s, T("zastávka"), T("zastávky"), T("zastávok"))} zrejme so schodmi, máme ich označené.`]);
   return V.sort((a, c) => c[0] - a[0]);
 }
 const narocne = x => detiPozor(x).some(v => v[0] === 3);
 function detiKarta(x, PL) {
-  if (!deti().length) return null; const k = el("section", "karta detik"), V = detiPozor(x, PL), t = V.some(v => v[0] === 3), u = el("ul"), h = el("h2", "", t ? T("S dieťaťom náročné") : V.length ? T("S dieťaťom to pôjde") : T("S dieťaťom v pohode")), b = babatka();
+  if (!deti().length) return null; const k = el("section", "karta detik"), V = detiPozor(x, PL), t = V.some(v => v[0] === 3), u = el("ul"), h = el("h2", "", t ? T("S dieťaťom náročné") : V.length ? T("S dieťaťom to pôjde") : [x.m, x.m2].every(m => !m || VYSKY[m] != null) ? T("S dieťaťom v pohode") : T("S dieťaťom: časy letov vyhovujú")), b = babatka();
   h.append(info(T("Cesta s dieťaťom"), T("Dieťa od 2 rokov platí v nízkonákladových aerolíniách zvyčajne rovnakú letenku ako dospelý. Do 2 rokov letí na kolenách za poplatok, ktorý je v cene ako odhad."), T("Skladací kočík väčšina aerolínií berie zadarmo, overte si to pri kúpe."), T("Dieťa potrebuje vlastný pas alebo občiansky preukaz. Ak cestuje len s jedným rodičom alebo s niekým iným, vezmite si súhlas rodičov."), T("Náročnosť mesta sme vypočítali z výšok pamiatok nad morom, povrch chodníkov nepoznáme.")));
   for (const [z, q] of V) u.append(el("li", z === 3 ? "tazke" : "", q)); if (b) u.append(el("li", "", T`Bábätko na kolenách je v cene ako odhad ${Math.round(babaLet(x.t) + babaLet(x.s))} € za oba lety.`)); if (!V.length) u.append(el("li", "", [x.m, x.m2].every(m => !m || VYSKY[m] != null) ? T("Časy letov aj mesto sú s dieťaťom v poriadku.") : T("Časy letov sú s dieťaťom v poriadku. Či je mesto kopcovité, zatiaľ nevieme."))); k.append(h, u); return k;
 }

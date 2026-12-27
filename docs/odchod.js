@@ -14,8 +14,9 @@ async function overLet(l, m = "") {
   const osob = +S.osob, bolo = l.c, z = { kedy: Date.now(), osob, bolo };
   try {
     let n = osob, w = await cenaFR(l, n, m); if (!w && n > 1) { n = 1; w = await cenaFR(l, 1, m); z.malo = !!w; }
+    /* Prázdna odpoveď môže byť chvíľková, let vyradíme až po druhej. */ if (!w) { await new Promise(r => setTimeout(r, 1200)); w = await cenaFR(l, 1, m); z.malo = !!w && osob > 1; if (w) n = 1; }
     const e = !w || w.m === "EUR" ? w : await cenaFR(l, n, "EUR"); if (w && e?.m !== "EUR") throw new Error("mena");
-    z.c = e ? e.c : null; if (!e) vyradLet(l); if (w && w.m !== "EUR") z.web = w; m = w?.m || m;
+    z.c = e ? e.c : null; if (!e) vyradLet(l); else if (citajMrtve()[klucL(l)]) zapisMrtve(q => { delete q[klucL(l)]; }); if (w && w.m !== "EUR") z.web = w; m = w?.m || m;
     if (e) { l.c = e.c; const o = D.lety.find(y => klucL(y) === klucL(l)); if (o) o.c = e.c; }
   } catch { z.chyba = true; }
   ZIVE.set(klucL(l), z); return m;

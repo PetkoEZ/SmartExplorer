@@ -2,9 +2,10 @@
 /* Výcuc o hoteli: čo hovorí pre a čo proti. Skladá sa len z údajov, ktoré naozaj máme (hodnotenie a počet recenzií, cena, poloha, raňajky, jedlo v okolí).
    Texty recenzií z Bookingu nečítame, sú len pre jeho zmluvných partnerov, preto vedľa dávame odkaz priamo na recenzie. */
 const median = l => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
-/* h = hotel {r, c, km, suma, b, d, y, x}, V = hotely mesta s cenami, M = mesto. Vráti {za: [[váha, text]], proti: […]} */
+/* Cenu lôžka v hosteli neporovnávame s izbou a cenu, ktorú má len menej známy predajca (nez), nechválime ani neodporúčame.
+   h = hotel {r, c, km, suma, nez, b, d, y, x}, V = hotely mesta s cenami, M = mesto. Vráti {za: [[váha, text]], proti: […]} */
 function vycuc(h, V, M) {
-  const za = [], pr = [], podobne = V.filter(q => q !== h && q.k !== h.k && q.suma && Math.abs(q.r - h.r) <= 0.3), m = podobne.length >= 4 ? median(podobne.map(q => q.suma)) : 0, pct = m && h.suma ? Math.round((1 - h.suma / m) * 100) : 0, lepsich = V.length > 9 ? V.filter(q => J.kvalita(q.r, q.c) > J.kvalita(h.r, h.c)).length / V.length : 1;
+  const za = [], pr = [], podobne = V.filter(q => q !== h && q.k !== h.k && q.suma && !q.nez && (q.d === "o") === (h.d === "o") && Math.abs(q.r - h.r) <= 0.3), m = podobne.length >= 4 ? median(podobne.map(q => q.suma)) : 0, pct = m && h.suma && !h.nez ? Math.round((1 - h.suma / m) * 100) : 0, lepsich = V.length > 9 ? V.filter(q => J.kvalita(q.r, q.c) > J.kvalita(h.r, h.c)).length / V.length : 1;
   if (h.r >= 4.5 && h.c >= 100) za.push([9, lepsich <= 0.1 ? T("Patrí k najlepšie hodnoteným v meste") : T("Hostia ho hodnotia výborne")]); else if (h.r >= 4.2 && h.c >= 100) za.push([6, T("Hostia sú väčšinou spokojní")]); else if (h.r < 4) pr.push([8, T("Časť hostí spokojná nebola")]);
   if (h.c < 50) pr.push([7, T`Má len ${sklon(h.c, T("recenziu"), T("recenzie"), T("recenzií"))}, hodnotenie je neisté`]); else if (h.c >= 1500) za.push([4, T("Hodnotenie je z veľkého počtu recenzií")]);
   if (pct >= 15) za.push([5 + pct / 10, T`O ${pct} % lacnejší ako podobne hodnotené`]); else if (pct <= -100) pr.push([10, T("Viac ako dvojnásobná cena oproti podobne hodnoteným")]); else if (pct <= -25) pr.push([5 - pct / 20, T`O ${-pct} % drahší ako podobne hodnotené`]);
@@ -22,8 +23,8 @@ function vycucKarta(h, V, M) {
 }
 /* Tri odporúčané hotely, každý z iného dôvodu. v = zoznam, ktorý prešiel filtrami. Vráti Map(hotel → štítok) v poradí. */
 function vyberHotelov(v, M) {
-  const o = new Map(), kv = h => J.kvalita(h.r, h.c), strop = 1.5 * median(v.filter(h => h.suma).map(h => h.suma)), dobre = v.filter(h => h.r >= 4 && h.c >= 50 && !(strop && h.suma > strop)), sc = dobre.filter(h => h.suma), daj = (h, t) => { if (h && !o.has(h)) o.set(h, t); }, naj = (l, f) => [...l].sort((a, b) => f(a) - f(b))[0]; if (dobre.length < 4) return o;
-  daj(naj(sc, h => h.suma / (kv(h) - 2.5)), T("Najlepší pomer ceny a kvality")); daj(naj(dobre, h => -kv(h)), T("Najlepšie hodnotený")); daj(naj(sc, h => h.suma), T("Najlacnejší dobre hodnotený")); if (!M.ostrov) daj(naj(dobre.filter(h => h.r >= 4.3), h => h.km), T("Najbližšie k centru"));
+  const o = new Map(), kv = h => J.kvalita(h.r, h.c), strop = 1.5 * median(v.filter(h => h.suma).map(h => h.suma)), dobre = v.filter(h => h.r >= 4 && h.c >= 50 && !(strop && h.suma > strop)), sc = dobre.filter(h => h.suma && !h.nez), hv = Math.max(...v.map(kv)), hk = Math.min(...v.map(h => h.km)), daj = (h, t) => { if (h && !o.has(h)) o.set(h, t); }, naj = (l, f) => [...l].sort((a, b) => f(a) - f(b))[0]; if (dobre.length < 4) return o;
+  daj(naj(sc, h => h.suma / (kv(h) - 2.5)), T("Najlepší pomer ceny a kvality")); { const h = naj(dobre, q => -kv(q)); daj(h, kv(h) >= hv - 1e-9 ? T("Najlepšie hodnotený") : T("Výborne hodnotený za rozumnú cenu")); } daj(naj(sc, h => h.suma), T("Najlacnejší dobre hodnotený")); if (!M.ostrov) { const h = naj(dobre.filter(q => q.r >= 4.3), q => q.km); if (h) daj(h, h.km <= hk + 0.05 ? T("Najbližšie k centru") : T("Dobre hodnotený blízko centra")); }
   return new Map([...o].slice(0, 3));
 }
 const recenzieLink = h => ext(T`Čítať recenzie (${h.c.toLocaleString(LOC)})`, `https://www.tripadvisor.com/Hotel_Review-${h.k}#REVIEWS`, "slabe");
