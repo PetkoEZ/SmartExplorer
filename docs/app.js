@@ -559,12 +559,7 @@ function hotely(ch, poz = "") {
   }
   const uz = [hl, pn, zo]; if (!v.length) uz.push(el("p", "nic", "Nič nevyhovuje. Uvoľnite hodnotenie, vzdialenosť alebo hviezdičky."));
   if (v.length > ukazH) { const b = el("button", "dalej", "Zobraziť viac ubytovaní"); b.type = "button"; b.onclick = () => { ukazH += 12; kresli(); }; uz.push(b); }
-<<<<<<< HEAD
-  for (const h of M.hotely.filter(y => BH[y.k] && !J.vyhovuje(y.r, BH[y.k], +S.bhod))) { const b = el("button", "dalej", `${h.n} je skrytý (Booking ${bod(BH[h.k])}). Zrušiť moje hodnotenie`); b.type = "button"; b.onclick = () => { ulozBH(h.k, null); kresli(); }; uz.push(b); }
   if (!OB) H.replaceChildren(...uz);
-=======
-  H.replaceChildren(...uz);
->>>>>>> origin/main
   // pamiatky
   const zd = V || M.c, pk = el("div", "pamy"), nd = el("div", "vrch"); nd.append(el("h2", "odd", "Čo pozrieť"));
   for (const p of M.pamiatky) { const r = el("div", "pam"), t = el("div"), o = el("p", "odk"), f = el("span"); if (p.f) f.append(foto(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.f)}?width=330`));
