@@ -361,11 +361,11 @@ const APPKA = "https://petkoez.github.io/SmartExplorer/"; let P = null, spat = "
 const hash = h => { try { history.replaceState(history.state, "", location.pathname + location.search + h); } catch {} };
 function nacitajMesto(m) {
   if (MESTO[m] !== undefined) return; MESTO[m] = null;
-  if (!Object.values(D.letiska).some(l => l.m === m)) { MESTO[m] = false; return; }
+  if (!J.slug(m)) { MESTO[m] = false; return; } // aj mesto, kam teraz nič nelieta, môže byť v uloženom alebo poslanom pláne
   const h = () => kresli(); skript(`mesta/${J.slug(m)}.js`, () => { MESTO[m] = window.MESTO?.[m] || false; h(); }, () => { MESTO[m] = false; h(); });
 }
 let spatY = 0;
-function kPlanu(x, hotel, chyba) { pamHladanie(); if (S.typ !== "plan") { spat = S.typ; spatY = scrollY; try { history.pushState({ plan: 1 }, "", location.href.replace(/#.*/, "") + "#v="); } catch {} } P = { x, hotel: hotel || hotelUlo(x), vyn: [], chyba, sek: aktivny(x) ? "cesta" : spat === "byt" ? "hotel" : "lety" }; S.typ = "plan"; kresli(); scrollTo(0, 0); }
+function kPlanu(x, hotel, chyba) { pamHladanie(); if (S.typ !== "plan") { spat = S.typ; spatY = scrollY; try { history.pushState({ plan: 1 }, "", location.href.replace(/#.*/, "") + "#v="); } catch {} } P = { x, hotel: hotel || hotelUlo(x), vyn: [...(ULO.find(u => u.id === idV(x))?.vyn || [])], chyba, sek: aktivny(x) ? "cesta" : spat === "byt" ? "hotel" : "lety" }; S.typ = "plan"; kresli(); scrollTo(0, 0); }
 const zavriPlan = () => { hash(""); S.typ = spat === "plan" ? "viac" : spat; kresli(); scrollTo(0, spatY); };
 const spatZPlanu = () => { if (history.state?.plan) history.back(); else zavriPlan(); };
 addEventListener("popstate", () => {
@@ -378,9 +378,9 @@ function zOdkazu() {
   const u = adr.match(/^#u=([\w.-]+)$/); if (u && D) { const ok = prijmi(u[1]); hash(""); S.typ = "ulo"; kresli(); if (!ok) { zlyOdkaz(T("Odkaz s výletmi je poškodený.")); } return; }
   const nn = adr.match(/^#n=([\w-]+)$/); if (nn && D) { PRIJATE = J.nastZOdkazu(nn[1]); hash(""); S.typ = "ulo"; kresli(); if (!PRIJATE) { zlyOdkaz(T("Odkaz s nastavením je poškodený.")); } return; }
   const nt = adr.match(/^#t=(?:([A-Z]{3})\.([A-Z]{3})|nove)$/); if (nt) { hash(""); P = null; if ($("panel").open) $("panel").close(); nt[1] ? novaTrasa(nt[1], nt[2]) : ukazNove(); return; }
-  const m = adr.match(/^#v=([\w-]+)(\.h)?$/); if (!m) { if (/^#[vucnpt]=/.test(adr) && (prvy || dlhy)) { hash(""); if (S.typ === "plan") S.typ = "viac"; kresli(); if (dlhy) zlyOdkaz(T("Odkaz je poškodený.")); } return; }
+  const m = adr.match(/^#v=([\w-]+)(\.[hp])?$/); if (!m) { if (/^#[vucnpt]=/.test(adr) && (prvy || dlhy)) { hash(""); if (S.typ === "plan") S.typ = "viac"; kresli(); if (dlhy) zlyOdkaz(T("Odkaz je poškodený.")); } return; }
   const o = J.rozbal(m[1]); if (!o) { zlyOdkaz(T("Odkaz na výlet je poškodený.")); hash(""); if (S.typ === "plan") { S.typ = "viac"; kresli(); } return; }
-  const n = J.najdi(D, o.x); P = { x: n ? { ...o.x, t: n.t, s: n.s, cena: n.cena } : o.x, hotel: o.hotel, vyn: o.vyn, chyba: !n, sek: m[2] ? "hotel" : "lety", osobO: o.osob, detiO: o.deti }; if (prvy || !history.state?.plan) spat = druhe(o.x) ? "dve" : o.x.noci ? "viac" : "den"; S.typ = "plan"; kresli();
+  const n = J.najdi(D, o.x); P = { x: n ? { ...o.x, t: n.t, s: n.s, cena: n.cena } : o.x, hotel: o.hotel, vyn: o.vyn, chyba: !n, sek: { ".h": "hotel", ".p": "plan" }[m[2]] || "lety", zdiel: m[2] === ".p", osobO: o.osob, detiO: o.deti }; if (prvy || !history.state?.plan) spat = druhe(o.x) ? "dve" : o.x.noci ? "viac" : "den"; S.typ = "plan"; kresli();
 }
 async function posli(h, t, b) {
   const u = odkazApp(h);
@@ -424,10 +424,10 @@ function ine(x) {
 function planuj() {
   if (!P) { if (prvy && /^#v=/.test(location.hash)) return; S.typ = "viac"; hash(""); return kresli(); } // výlet z adresy otvorí zOdkazu
   const ku = kupa(P.x), x = ku ? { ...P.x, cena: ku.c / S.osob } : P.x, O = []; nacitajMesto(x.m); const M = MESTO[x.m], s = x.noci ? spolu(x) : null, m2 = druhe(x), sp = m2 && J.spoj(x.m, m2); if (m2) nacitajMesto(m2); const M2 = m2 ? MESTO[m2] : null;
-  hash("#v=" + J.zabal(x, S.osob, P.hotel, P.vyn, detiOdkaz())); pamVylet(P.x, P.hotel);
+  hash(hashPlanu()); pamVylet(P.x, P.hotel);
   const h = M && M.hotely.find(y => y.k === (P.hotel || s?.h?.k)) || null, cr = h && CENY?.v[[x.m, J.prichod(x), x.s.o.slice(0, 10)].join("|")]?.find(c => c[0] === h.k);
   const sh = h && cr ? { h: { n: h.n, r: h.r, k: h.k }, hotel: J.pobyt(izbaCena(cr), J.hotelNoci(x), 1, CENY.dane) } : P.hotel ? null : s, c = skutocna(x, sh?.hotel || 0), dop = c.d.ciel + c.d.domov + c.d.medzi, bat0 = ku ? 0 : batO(x) * S.osob, kup0 = Math.round(x.cena * S.osob);
-  { const u = ULO.find(u => u.id === idV(x)); if (u && P.hotel && u.hotel !== P.hotel) { u.hotel = P.hotel; uloz(); } }
+  { const u = ULO.find(u => u.id === idV(x)); if (u && !P.zdiel && P.hotel && u.hotel !== P.hotel) { u.hotel = P.hotel; uloz(); } }
   if (M) pocasie(x, M.c); const po = POC.get([x.m, x.t.p.slice(0, 10), x.s.o.slice(0, 10)].join()), pt = po?.text || (po?.dni ? Object.values(po.dni)[0] : ""), tep = pt.match(/(-?\d+) až (-?\d+) °C/);
   // fotka a nadpis
   const H = el("section", "hero"), hh = el("div", "hh"), hn = el("div", "hn"), f = fotka(x.m), zd = kruh("zdiel", T("Zdieľať výlet"), zdielVylet); if (f) { f.loading = "eager"; H.append(f); }
@@ -437,12 +437,12 @@ function planuj() {
   // cena
   const C = el("section", "karta"), su = el("div", "sum"), pa = el("div", "pasik"), lg = el("div", "leg"), hor = el("span", "meta", T`spolu ${pre()}${x.noci && (!sh || sh.bez) ? T(", bez ubytovania") : ""}`); hor.append(info(T("Čo je v cene"), T("Letenky, doprava z letiska do centra a späť") + (x.noci ? T(" a ubytovanie") : "") + (m2 ? T(", aj cesta medzi mestami") : "") + (c.d.domov ? T(". Aj cesta na vzdialenejšie letisko a späť.") : T(". Cesta na blízke letisko v cene nie je.")), T("Ceny ubytovania sú odhad a môžu sa líšiť asi o 20 %. Konečnú cenu uvidíte pri kúpe."))); const fc = el("span", "fc", T`asi ${c.suma} € `); fc.append(el("small", "zat", T`(letenky ${kup0} €)`)); su.append(fc, hor);
   for (const [t, v, b, fn] of [[T("Letenky"), x.cena * S.osob, "--c1", () => sekcia("lety")], ...(x.noci ? [[T("Hotel"), sh?.hotel, "--c2", () => sekcia("hotel")]] : []), ...(bat0 ? [[babatka() ? T("Navyše") : T("Batožina"), bat0, "--c4", () => panel(T("Batožina"), () => batPanel(P.x))]] : []), [T("Doprava"), dop, "--c3", () => panel(T("Doprava"), () => { const d = skutocna(P.x).d; return riadkyDopravy(P.x, d); })]]) { const l = tlac("", fn), n = el("small", "", t); l.style.setProperty("--f", `var(${b})`); l.append(n, el([T("Doprava"), T("Batožina"), T("Navyše")].includes(t) ? "u" : "b", "fcm", v ? `${Math.round(v)} €` : "?")); if ([T("Doprava"), T("Batožina"), T("Navyše")].includes(t)) l.lastChild.style.font = "700 17px var(--fn)"; lg.append(l); if (v) { const i = el("i"); i.style.flex = v; i.style.background = `var(${b})`; pa.append(i); } }
-  C.append(su, pa, lg, ...(ku ? [] : zmenyCeny(x))); { const o = osobyOdkazu(P.osobO, P.detiO); if (o) C.append(o); } B.append(C); const detiMiesto = el("div"); B.append(detiMiesto);
+  C.append(su, pa, lg, ...(ku ? [] : zmenyCeny(x))); { const o = osobyOdkazu(P.osobO, P.detiO); if (o) C.append(o); } if (P.zdiel) B.append(prijatyPlan(x)); else B.append(C); const detiMiesto = el("div"); B.append(detiMiesto);
   // sekcie
   const ziv = aktivny(x), sek = [...(ziv ? [["cesta", T("Naživo")]] : []), ["lety", T("Lety")], ...(x.noci ? [["hotel", T("Hotel")]] : []), ["plan", T("Program")], ["roz", T("Výdavky")]], sg = el("div", "seg"), sekcia = k => { P.sek = k; kresli(); const y = document.querySelector("#plan .obs>.seg").getBoundingClientRect().top; if (y > innerHeight * 0.3) scrollBy({ top: y - 70, behavior: "smooth" }); }; if (!sek.some(y => y[0] === P.sek)) P.sek = "lety";
   for (const [k, t] of sek) { const b = tlac(t, () => sekcia(k)); b.setAttribute("aria-selected", P.sek === k); sg.append(b); } sg.setAttribute("role", "tablist"); for (const b of sg.children) b.setAttribute("role", "tab"); B.append(sg);
   const st0 = m2 ? J.stred(x) : "", h2 = s?.casti && M2 ? M2.hotely.find(y => y.k === s.casti[1].h.k) : null;
-  const PL = !M || (m2 && !M2) ? null : !m2 ? J.plan(x, x.noci && h ? h : M.c, M.pamiatky, P.vyn, najmladsie()) : [...J.plan({ t: x.t, s: { o: st0 + "T15:00" } }, h || M.c, M.pamiatky, P.vyn, najmladsie()).map(d => ({ ...d, m: x.m })), ...J.plan({ t: { p: st0 + "T14:30" }, s: x.s }, h2 || M2.c, M2.pamiatky, P.vyn, najmladsie()).map(d => ({ ...d, m: m2 }))];
+  const PL = !M || (m2 && !M2) ? null : !m2 ? J.plan(x, x.noci && h ? h : M.c, M.pamiatky, P.vyn, vekPlanu()) : [...J.plan({ t: x.t, s: { o: st0 + "T15:00" } }, h || M.c, M.pamiatky, P.vyn, vekPlanu()).map(d => ({ ...d, m: x.m })), ...J.plan({ t: { p: st0 + "T14:30" }, s: x.s }, h2 || M2.c, M2.pamiatky, P.vyn, vekPlanu()).map(d => ({ ...d, m: m2 }))]; P.tl = { x, PL, h, h2, M, M2, m2, st0, sp };
   { const q = detiKarta(x, PL); if (q) detiMiesto.replaceWith(q); else detiMiesto.remove(); }
   if (P.sek === "cesta") B.append(...cesta(x, PL, h));
   else if (P.sek === "lety") {
@@ -472,8 +472,9 @@ function planuj() {
       if (P.vyn.length) B.append(tlac(T`Vrátiť vynechané (${P.vyn.length})`, () => { P.vyn = []; kresli(); }, "dalej"));
     }
   }
+  if (P.zdiel) B.append(C); // príjemca vidí najprv program, cenu až pod ním
   const kb = el("div", "kupbar"), ki = el("div"), kc = el("div"); kc.append(el("b", "fc", `${Math.round(x.cena * S.osob + bat0)} €`), el("small", "", T`letenky ${pre()}`)); if (!ku) kc.append(el("small", nepriamo(x) ? "cez" : "", mrtve(x).length ? T("posledná známa cena") : uKupy(x))); if (ku) { const e = el("span", "zakup"); e.append(ik("ok"), x.s.o.slice(0, 10) < dnesD() ? T("Boli ste tu") : T`Kúpené · ${x.t.o.slice(0, 10) < dnesD() ? T("ste na ceste") : zaDni(x.t.o)}`); ki.append(kc, e); } else ki.append(kc, x.t.o.slice(0, 10) < new Date().toLocaleDateString("sv") ? el("span", "meta", T("Výlet už prebehol")) : mrtve(x).length ? tlac(T("Iné termíny"), () => sekcia("lety"), "hl", "kal") : kupit(x)); kb.append(ki);  if (!ku && x.t.o.slice(0, 10) >= dnesD()) { if (!mrtve(x).length) kb.append(naWebe(x)); overPlan(x); }
-  kb.hidden = ziv || x.s.o.slice(0, 10) < dnesD(); $("plan").classList.toggle("ziv", ziv); $("plan").replaceChildren(H, B, kb);
+  kb.hidden = ziv || x.s.o.slice(0, 10) < dnesD() || !!(P.zdiel && P.chyba); $("plan").classList.toggle("prijaty", !!P.zdiel); $("plan").classList.toggle("ziv", ziv); $("plan").replaceChildren(H, B, kb);
 }
 const kratkyVstup = p => { const c = J.cenaVstupu(p.v); return c === 0 ? T("zdarma") : c ? T`asi ${Math.round(c)} €` : p.v === "platené" ? T("platený vstup") : T("vstup overte"); };
 /* ---------- skutočná cena ---------- */
@@ -770,7 +771,7 @@ $("ine").onchange = () => { S.ine = $("ine").checked; kresli(); };
 $("reset").onclick = () => { S = { ...S, ...Object.fromEntries(["odkial", "aerolinie", "hladaj", "max", "volno", "bat", "batks", "ine", "priamo", "casOd", "casDo", "kedy", "dlzka", "odlet", "nalada", "sucho", "od", "do", "vecer"].map(k => [k, ZAKLAD[k]])) }; formular(); kresli(); };
 $("viac").onclick = () => { ukaz += 30; kresli(); };
 /* Návrat z panela alebo z hotela adresu detailu len obnoví; otvorený výlet sa vtedy nesmie načítať odznova. */
-addEventListener("hashchange", () => { if (D && P && S.typ === "plan" && location.hash === "#v=" + J.zabal(P.x, S.osob, P.hotel, P.vyn)) return; zOdkazu(); });
+addEventListener("hashchange", () => { if (D && P && S.typ === "plan" && location.hash === hashPlanu()) return; zOdkazu(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && D && Date.now() - new Date(D.kedy) > 12 * 36e5) nacitaj(); });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   /* Až po načítaní, aby neuberal rýchlosť prvému otvoreniu. Pri pomalej sieti pošle správu, keď dorazia novšie ceny; obnovíme ich najviac raz. */
