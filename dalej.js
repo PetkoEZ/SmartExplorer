@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Lety Ryanairu na 4. až 6. mesiac dopredu -> docs/data2.js. Appka ich načíta len na želanie.
-   Každý deň sa obnoví tretina trás od najstaršej, preto má cena najviac asi 3 dni. Zlyhanie nič nepokazí, ostane predošlý súbor. */
-const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), { MESTA, MIESTA_FR: FR, spi, cfg, json, vsetky } = require("./zber.js");
+   Každý deň sa obnoví tretina trás od najstaršej, preto má cena zvyčajne najviac 3 dni, pri výpadkoch najviac 8. Siedmy údaj letu je deň, z ktorého je cena. Zlyhanie nič nepokazí, ostane predošlý súbor. */
+const fs = require("fs"), path = require("path"), J = require("./docs/jadro.js"), { MESTA, MIESTA_FR: FR, spi, cfg, json, vsetky, denSK } = require("./zber.js");
 const CIEL = path.join(__dirname, "docs/data2.js"), STAV = path.join(__dirname, "stav-dalej.json"), PLATI = 8 * 864e5;
 const mesiace = (od, doo) => { const v = []; for (let m = od.slice(0, 7); m <= doo.slice(0, 7); m = J.plus(m + "-28", 5).slice(0, 7)) v.push(m); return v; };
 /* Ktoré trasy dnes: najprv nikdy nestiahnuté, potom najstaršie; pri prvom behu všetky. */
@@ -9,7 +9,7 @@ const naDnes = (u, casy) => { const nove = u.filter(q => !casy[q.id]), st = u.fi
 /* Spojí čerstvé lety s predošlými: trasa obnovená dnes nahradí starú, trasy staršie ako 8 dní vypadnú. */
 function spoj(stare, casy, hotove, nove, teraz, od, doo) {
   const plati = l => { const id = [l[1], l[2], l[3].slice(0, 7)].join("|"); return !hotove.has(id) && casy[id] && teraz - Date.parse(casy[id]) < PLATI; };
-  return [...stare.filter(plati), ...nove].filter(l => l[3].slice(0, 10) >= od && l[3].slice(0, 10) <= doo).sort((a, b) => (a[3] < b[3] ? -1 : 1));
+  return [...stare.filter(plati).map(l => (l[6] ? l : [...l.slice(0, 6), denSK(casy[[l[1], l[2], l[3].slice(0, 7)].join("|")])])), ...nove].filter(l => l[3].slice(0, 10) >= od && l[3].slice(0, 10) <= doo).sort((a, b) => (a[3] < b[3] ? -1 : 1));
 }
 async function main() {
   const dnes = new Date().toLocaleDateString("sv", { timeZone: "Europe/Bratislava" }), od = J.plus(dnes, cfg.dni_dopredu + 1), doo = J.plus(dnes, cfg.dni_dalej || 180), max = cfg.dalej_max_eur || 80;
@@ -22,7 +22,7 @@ async function main() {
   const r = await vsetky(dnesne, 3, async q => {
     if (Date.now() > konec) return []; await spi(cfg.ryanair_pauza_ms ?? 400);
     const d = await json(`${FR}/farfnd/v4/oneWayFares/${q.z}/${q.k}/cheapestPerDay?outboundMonthOfDate=${q.m}-01&currency=EUR`); hotove.add(q.id); casy[q.id] = new Date().toISOString();
-    return d.outbound.fares.filter(f => f.price && f.price.currencyCode === "EUR" && !f.soldOut && !f.unavailable && f.price.value <= max).map(f => ["FR", q.z, q.k, f.departureDate.slice(0, 16), f.arrivalDate.slice(0, 16), f.price.value]);
+    return d.outbound.fares.filter(f => f.price && f.price.currencyCode === "EUR" && !f.soldOut && !f.unavailable && f.price.value <= max).map(f => ["FR", q.z, q.k, f.departureDate.slice(0, 16), f.arrivalDate.slice(0, 16), f.price.value, denSK(Date.now())]);
   }, 5000, 0.5);
   const lety = spoj(s.lety, s.casy, hotove, r.vysl, Date.now(), od, doo), pouzite = new Set(lety.flatMap(l => [l[1], l[2]])); if (!lety.length) throw new Error("žiadne lety");
   fs.writeFileSync(CIEL + ".tmp", "window.DATA2=" + JSON.stringify({ kedy: new Date().toISOString(), od, do: doo, letiska: Object.fromEntries([...pouzite].filter(k => A[k]).map(k => [k, A[k]])), lety }) + ";\n"); fs.writeFileSync(STAV, JSON.stringify(casy)); fs.renameSync(CIEL + ".tmp", CIEL);
