@@ -201,3 +201,4 @@ body[data-okno=plan] main{padding-bottom:calc(var(--kb,112px) + 20px)}
 @media(max-width:699px){.kupbar .siroke,.kupbar .naweb{display:none}.kupbar{padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}}@media(min-width:700px){.uzke2{display:none}}
 .bod .pevny{color:var(--ok);font-weight:600}
 #panelt .kup+.pole{margin-top:14px}
+.okrm{margin-top:14px}.okrv{margin-top:12px;border-top:1px solid var(--l)}.okrv summary{display:flex;flex-direction:column;justify-content:center;min-height:52px;cursor:pointer;list-style:none;position:relative;padding-right:28px}.okrv summary::-webkit-details-marker{display:none}.okrv summary::after{content:"";position:absolute;right:6px;top:50%;width:8px;height:8px;border:solid var(--m);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}.okrv[open] summary::after{transform:translateY(-30%) rotate(-135deg)}.okrv summary small{color:var(--m);font-size:14px}.okrv .okrg{margin-top:4px}
