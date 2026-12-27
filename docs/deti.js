@@ -42,7 +42,7 @@ function detiKarta(x, PL) {
 }
 const detiZnak = p => { const s = deti().length ? J.smerDetmi(p) : ""; return s === "schody" ? el("span", "dz sch", T("asi veľa schodov")) : s === "super" ? el("span", "dz sup", T("deti to bude baviť")) : null; };
 function detiZmena(nove, dosp = dospeli()) {
-  S.deti = nove; S.osob = Math.min(9, dosp + detiSed().length); S.bosob = S.osob; S.bizby = izieb(); for (const i of ["osob", "bosob", "bizby"]) $(i).value = S[i]; TIP = null; TIPY = []; vybM = null; ukaz = 30; upZmena(); kresli();
+  S.deti = nove; S.osob = Math.min(9, dosp + detiSed().length); S.bosob = S.osob; S.bizby = izieb(); for (const i of ["osob", "bosob", "bizby"]) $(i).value = S[i]; TIPY = []; vybM = null; ukaz = 30; upZmena(); kresli();
 }
 /* Kto letí: tri počty s jasným vysvetlením, kto platí sedadlo a kto letí na kolenách. */
 const ktoText = () => { const d = deti(), b = babatka(), s = d.length - b; return !d.length ? sklon(dospeli(), T("dospelý"), T("dospelí"), T("dospelých")) : [sklon(dospeli(), T("dospelý"), T("dospelí"), T("dospelých")), s && sklon(s, T("dieťa"), T("deti"), T("detí")), b && sklon(b, T("bábätko"), T("bábätká"), T("bábätiek"))].filter(Boolean).join(", "); };

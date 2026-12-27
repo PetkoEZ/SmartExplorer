@@ -231,4 +231,4 @@ body[data-okno=plan] main{padding-bottom:calc(var(--kb,112px) + 20px)}
 .kupbar .kruh.kbs{flex:0 0 44px;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0}#plan .hkg{grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr))}#plan .karta>p:first-child{margin-top:0}@media(max-width:345px){.kroky button{font-size:11px}}
 .kupbar>div>.kbc{flex:1}
 
-.rzk{margin:0 0 14px}#panelt .rzn{margin:18px 0 8px}.rzr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px}.rzr button{flex:none}#panelt .rzn+.vylet{margin:0}#rzsuma{font:750 22px var(--fn);height:52px}
+#prek .rzn{margin:18px auto 8px;font-weight:700}#prek>.rzr{margin-top:14px}#prek>.vylet{margin-top:0}@media(min-width:700px){#prek>.rzn,#prek>.rzr{max-width:620px;margin-inline:auto}#prek>.rzr{flex-wrap:wrap;padding-inline:0}}.rzr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}.rzr button{flex:none}#panelt .rzn+.vylet{margin:0}#rzsuma{font:750 22px var(--fn);height:52px}

@@ -170,7 +170,7 @@ function pridajDalej() {
   const d = window.DATA2; if (!d || !VSETKO) return; const je = new Set(VSETKO.lety.map(l => [l.a, l.z, l.k, l.o].join()));
   for (const [k, l] of Object.entries(d.letiska)) VSETKO.letiska[k] ??= l; for (const [a, z, k, o, p, c, n] of d.lety) if (o.slice(0, 10) > dnesD() && !je.has([a, z, k, o].join())) VSETKO.lety.push({ a, z, k, o, p, c, n });
 }
-function zmenLetiska(l, ucet = true) { S.letiska = J.mojeLetiska(l); S.odkial = []; if (ucet) S.lKedy = Date.now(); if (VSETKO) { D = pripravD(); TIP = null; TIPY = []; vybM = null; formular(); navForm(); } if (ucet) { ucZmena(); S.uKedy = Date.now(); upZmena(); } }
+function zmenLetiska(l, ucet = true) { S.letiska = J.mojeLetiska(l); S.odkial = []; if (ucet) S.lKedy = Date.now(); if (VSETKO) { D = pripravD(); TIPY = []; vybM = null; formular(); navForm(); } if (ucet) { ucZmena(); S.uKedy = Date.now(); upZmena(); } }
 /* Koľko letov do zahraničia máme z každého letiska. Pri malom počte to povieme rovno, aby človek nečakal výlety, ktoré neexistujú. */
 const odletov = () => { const n = {}; for (const l of VSETKO?.lety || []) if (VSETKO.letiska[l.k]?.kraj !== J.DOMACE[l.z]?.kraj) n[l.z] = (n[l.z] || 0) + 1; return n; }, letovText = (n, k) => (!n[k] ? T(" · zatiaľ bez letov") : n[k] < 10 ? T(" · málo letov") : "");
 function letiskaPanel(novy) {
@@ -219,10 +219,9 @@ function navForm() {
 }
 const navTlac = m => tlac(NAV.includes(m) ? T("Boli sme tu") : T("Už sme tu boli"), () => navst(m, !NAV.includes(m)), "", NAV.includes(m) ? "ok" : undefined);
 /* ---------- prekvap nás ---------- */
-let TIP = null, TIPY = [], tocim = false;
+let TIPY = [], tocim = false;
 /* Losovanie: mestá sa pretočia ako na odletovej tabuli, spomalia a lietadlo pristane vo vylosovanom. Kto má v telefóne vypnuté animácie, uvidí výsledok hneď. */
 const bezPohybu = () => matchMedia("(prefers-reduced-motion:reduce)").matches, brnk = v => { try { navigator.vibrate?.(v); } catch {} };
-function losuj() { if (tocim) return; vylosuj(); if (!TIP?.x || bezPohybu() || !Element.prototype.animate) return kresli(); toc(TIP.x).finally(() => { tocim = false; kresli(); const v = document.querySelector("#prek>.vylet"); if (!v) return; v.classList.add("odhal"); konfety(v); brnk([12, 40, 24]); v.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
 async function toc(x) {
   tocim = true; const M = [...new Set(vysledky().map(y => y[0].m))].filter(m => window.FOTKY?.[m] && m !== x.m).sort(() => Math.random() - 0.5).slice(0, 11), w = el("section", "karta tocka"), pas = el("div", "tpas"), let0 = el("span", "tlet"), dych = t => new Promise(r => setTimeout(r, t)); M.push(x.m);
   const P = M.map(m => { const d = el("div", "tk"), f = fotka(m); if (f) { f.loading = "eager"; d.append(f); } d.append(el("b", "", m)); return d; }); pas.append(...P); let0.append(ik("let")); w.append(pas, let0); w.setAttribute("aria-hidden", "true"); $("prek").replaceChildren($("prek").firstElementChild, w); $("prek").querySelector(".kocka .hl").disabled = true; w.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -233,21 +232,6 @@ async function toc(x) {
 }
 /* Krátky ohňostroj papierikov z karty, zmizne sám. */
 function konfety(v) { const w = el("div", "konf"), F = ["#ff7a59", "#ffd166", "#74dfab", "#7aa2ff", "#fff"]; w.setAttribute("aria-hidden", "true"); v.append(w); for (let i = 0; i < 26; i++) { const s = el("i"), u = Math.random() * Math.PI * 2, r = 70 + Math.random() * 130; s.style.background = F[i % F.length]; w.append(s); s.animate([{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: `translate(${Math.cos(u) * r}px,${Math.sin(u) * r - 40}px) rotate(${200 + Math.random() * 400}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${Math.cos(u) * r * 1.1}px,${Math.sin(u) * r + 90}px) rotate(700deg)`, opacity: 0 }], { duration: 1100 + Math.random() * 500, easing: "cubic-bezier(.15,.7,.4,1)", fill: "forwards" }); } setTimeout(() => w.remove(), 1700); }
-function vylosuj() {
-  const g = vysledky().filter(y => !J.domace(D, y[0])), kand = g.flatMap(y => y.slice(0, 3)).map(x => { const s = x.noci ? spolu(x) : null; return { x, suma: x.noci ? s?.suma : skutocna(x).suma, pct: J.hodnot(x, BEZNE)?.pct }; });
-  let t = J.prekvap(kand, +S.rozpocet || 0, Math.random(), [...NAV, ...TIPY]); if (!t && TIPY.length) { TIPY = []; t = J.prekvap(kand, +S.rozpocet || 0, Math.random(), NAV); }
-  TIP = t ? { ...t, typ: S.typ } : { nic: true, typ: S.typ, min: Math.min(...kand.filter(k => k.suma != null && !NAV.includes(k.x.m)).map(k => k.suma)) }; if (t) TIPY.push(t.x.m); TIP.osob = S.osob; TIP.roz = S.rozpocet;
-}
-function prekvapenie() {
-  if (tocim) return;
-  if (TIP && TIP.osob !== S.osob) { TIP = null; TIPY = []; }
-  const k = el("section", "karta kocka"), i = el("input"), c = el("div", "cis", `${S.rozpocet} €`), O = [k], mam = TIP && TIP.typ === S.typ;
-  i.type = "range"; i.min = 60; i.max = 800; i.step = 10; i.value = S.rozpocet; i.setAttribute("aria-label", T("Rozpočet v eurách")); i.oninput = () => { S.rozpocet = +i.value; TIPY = []; c.textContent = `${S.rozpocet} €`; };
-  k.append(el("h2", "", T("Koľko chcete minúť?")), c, el("p", "", T`spolu ${pre()}, ${S.typ === "den" || S.spanie === "bez" ? T("s dopravou do centra") : T("aj s hotelom")}`), i, tlac(mam && TIP.x ? T("Skúsiť iný") : T("Prekvap nás"), losuj, "hl", "kocka"));
-  if (mam && TIP.nic) O.push(el("p", "nic", Number.isFinite(TIP.min) ? T`Do tejto sumy nič nie je. Najlacnejší výlet stojí asi ${Math.round(TIP.min)} €.` : T("S týmito filtrami nič nemáme.")));
-  else if (mam) { const x = TIP.x, d = el("div", "dovod"); for (const t of [T`do ${TIP.roz} €`, TIP.pct >= 10 ? T`letenky −${TIP.pct} %` : "", x.volno ? "" : T("netreba voľno"), T`1 z ${TIP.moznosti} ${TIP.moznosti === 1 ? T("mesta") : T("miest")}`].filter(Boolean)) d.append(el("span", "", t)); O.push(d, karta(x)); }
-  $("prek").replaceChildren(...O);
-}
 /* ---------- porovnanie ---------- */
 let CMP = [], cmpVymena = false;
 function porovnaj() {
@@ -708,7 +692,7 @@ $("prepni").onclick = () => { S.mapa = !S.mapa; vybM = null; kresli(); scrollTo(
 $("detib").onclick = () => ktoPanel(); $("filtreb").onclick = () => { pamFiltre(); $("filtre").showModal(); }; $("stav").onclick = () => (D ? stavPanel() : nacitaj());
 let cakaj; for (const id of ["max", "volno", "batks", "bat", "zorad", "spanie"]) $(id).addEventListener("input", () => {
   S[id] = id === "bat" ? +$(id).value : $(id).value;
-  if (id === "batks") S.batks = Math.min(9, Math.max(1, Math.floor(+$(id).value) || 1)); if (id.startsWith("bat") || id === "spanie") upZmena(); if (id === "spanie") { TIP = null; TIPY = []; }
+  if (id === "batks") S.batks = Math.min(9, Math.max(1, Math.floor(+$(id).value) || 1)); if (id.startsWith("bat") || id === "spanie") upZmena(); if (id === "spanie") { TIPY = []; }
   ukaz = 30; clearTimeout(cakaj); cakaj = setTimeout(kresli, 150);
 });
 for (const id of ["batks", "bizby"]) $(id).addEventListener("change", () => { $(id).value = S[id] = Math.min(9, Math.max(1, Math.floor(+S[id]) || 1)); kresli(); });
