@@ -733,13 +733,14 @@ function nacitaj() {
   const s = document.createElement("script"); let mame = false, zacate = false; s.src = "data.js"; dalejStav = window.OBCHOD ? "ok" : "caka";
   const zacni = () => { if (zacate) return; zacate = true; const d = window.DATA; VSETKO = { ...d, lety: d.lety.map(([a, z, k, o, p, c, e, pred, n]) => ({ a, z, k, o, p, c, e, pred, n })) }; offLetiska(); bezMrtvych(); BEZNE = J.bezne(pripravD(), HIST); if (dalejStav === "ok") { pridajDalej(); bezMrtvych(); } D = pripravD(); sleduj(); stav(); formular(); navForm(); kresli(); s.remove(); if (S.typ === "byt" && !vylet) $("bform").open = true; const sAdr = location.hash; zOdkazu(); if (prvy && !sAdr && S.typ !== "plan") { const u = ULO.find(aktivny); if (u) kPlanu({ ...u, cena: u.t.c + u.s.c, ...(J.najdi(D, u) || {}) }, u.hotel); } if (prvy) { ucStart(); upSync(); vyStart(); } prvy = false; document.body.classList.add("hotovo"); };
   s.onload = () => { mame = true; if (dalejStav === "caka") setTimeout(zacni, 1500); else zacni(); };
+  /* Ceny hotelov idú pred ďalšími mesiacmi: predvolený zoznam Viac dní ich potrebuje na zoradenie. */
+  if (!CENY) { cenyCaka = true; setTimeout(cenyHotovo, 2500); }
+  skript("ceny.js", () => { const c = cenyCaka; CENY = window.CENY; cenyCaka = false; if (D) stav(); c ? kresli() : tichoKresli(); }, cenyHotovo);
   if (!window.OBCHOD) skript("data2.js", () => { dalejStav = "ok"; if (!mame) return; if (!zacate) return zacni(); pridajDalej(); bezMrtvych(); D = pripravD(); if (P?.chyba && /^#v=/.test(location.hash)) zOdkazu(); else { formular(); navForm(); tichoKresli(); } }, () => { dalejStav = "chyba"; if (mame) zacni(); });
   s.onerror = () => { s.remove(); if (D) stav(); else $("stav").textContent = T("Ceny sa nepodarilo načítať. Ťuknite a skúste znova."); };
   document.head.append(s);
   skript("historia.js", () => { HIST = window.HISTORIA || {}; if (D) { BEZNE = J.bezne(pripravD(), HIST); tichoKresli(); } });
   skript("bookhotel.js", tichoKresli); skript("more.js", tichoKresli); skript("nove.js", () => { if (window.NOVE?.length) tichoKresli(); }); skript("trend.js", () => { TREND = window.TREND || {}; tichoKresli(); }); skript("sviatky.js", () => { SVI = window.SVIATKY || null; tichoKresli(); });
-  if (!CENY) { cenyCaka = true; setTimeout(cenyHotovo, 2500); }
-  skript("ceny.js", () => { const c = cenyCaka; CENY = window.CENY; cenyCaka = false; if (D) stav(); c ? kresli() : tichoKresli(); }, cenyHotovo);
 }
 $("nav").append(...[["vyl", "let", T("Výlety")], ["kal", "kal", T("Kedy")], ["prek", "kocka", T("Prekvap")], ["byt", "hotel", T("Hotely")], ["ulo", "srdce", T("Uložené")]].map(([n, i, t]) => { const b = tlac(t, () => ist(n), "", i); b.dataset.nav = n; return b; }));
 document.querySelectorAll("[data-typ]").forEach(b => b.onclick = () => { S.typ = b.dataset.typ; ukaz = 30; kresli(); });
