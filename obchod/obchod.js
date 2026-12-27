@@ -32,7 +32,7 @@ window.OBCHOD = (() => {
     },
     hotely(H) { H.replaceChildren(el("p", "nic", T("Vyberte mesto a dátumy. Voľné ubytovanie aj s cenou otvoríme na Bookingu."))); $("byt").querySelector(".riadkova").open = true; if (!S.bmesto || !S.bod || !S.bdo) $("bform").open = true; },
     async obnov() {
-      if (O.skusal) return; O.skusal = true;
+      if (Date.now() - (O.skusal || 0) < 6e4) return; O.skusal = Date.now();
       try { const r = await fetch(NAST.data, { cache: "no-store", signal: AbortSignal.timeout(20000) }); if (!r.ok) return; const d = await r.json(); if (Array.isArray(d.lety) && d.lety.length > 200 && d.letiska) { O.data = d; nacitaj(); } } catch {}
     },
     oAppke() {
