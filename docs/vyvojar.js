@@ -31,7 +31,7 @@ const podPrecitane = () => { podNove = false; try { localStorage.setItem("letenk
 const podInfo = () => [verziaText(), JAZ, (S.letiska || J.PREDVOLENE).join("+"), window.OBCHOD ? "App Store" : navigator.standalone ? T("web na ploche") : "web", navigator.userAgent.slice(0, 160)].join(" | ");
 function podporaPanel() {
   POD = null; const f = () => {
-    if (!UC) return [el("p", "", T("Na podporu si najprv vytvorte účet, aby sme vám vedeli odpovedať."))];
+    if (!UC) { const m = window.OBCHOD?.NAST.kontakt, a = el("a", "", m || ""); a.href = "mailto:" + m; a.target = "_blank"; return [el("p", "", T("Na podporu si najprv vytvorte účet, aby sme vám vedeli odpovedať.")), ...(m ? [a] : [])]; }
     if (!POD) return [el("p", "nic", T("Načítavam…"))];
     if (POD.chyba) return [el("p", "chyba", POD.chyba)];
     const O = POD.v.map(y => sprava(y, !y.v)), g = el("form", "ucf"), t = el("textarea"), b = el("button", "hl", T("Odoslať")); b.type = "submit"; t.required = true; t.maxLength = 2000; t.placeholder = T("Čo nefunguje alebo čo vám chýba?"); t.setAttribute("aria-label", t.placeholder); t.value = podText; t.oninput = () => { podText = t.value; }; g.append(t, b);
