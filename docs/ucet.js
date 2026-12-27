@@ -59,6 +59,7 @@ async function ucPriatel() {
   if (!y) return mo || null; const id = y.document.name.split("/").pop(); return { id, uid: id, email: y.document.fields.aEmail.stringValue, stav: "ano" };
 }
 async function ucPrijmi() {
+  await ucLenOvereny();
   const p = ucPoz; if (p.id === UC.uid) { ucNastPoz(null); throw new Error(T("Toto je vaša vlastná pozvánka, pošlite ju priateľovi.")); }
   try { await ucDb(`/spojenia/${p.id}?updateMask.fieldPaths=b&updateMask.fieldPaths=bEmail&updateMask.fieldPaths=dokaz&updateMask.fieldPaths=stav&currentDocument.exists=true`, { method: "PATCH", body: ucPolia({ b: UC.uid, bEmail: UC.email, dokaz: p.kod, stav: "ano" }) }); } catch (e) { if (e.siet) throw e; ucNastPoz(null); throw new Error(T("Pozvánka už neplatí, vypýtajte si novú.")); }
   ucNastPoz(null); if (UC.pr?.moje && UC.pr.stav === "caka") await ucDb("/spojenia/" + UC.uid, { method: "DELETE" }).catch(() => {}); await ucSync();
@@ -81,7 +82,17 @@ function ucPrec() { UC = null; ucTok = null; clearTimeout(ucCas); ucUloz(); kres
 async function ucAkcia(b, f) { b.disabled = true; ucChyba = ""; try { await f(); } catch (e) { ucChyba = e.message; } b.disabled = false; kresli(); }
 async function ucVstup() {
   const e = ucForm.email.trim().toLowerCase(), novy = ucForm.rezim === "novy", d = await ucAuth(novy ? "signUp" : "signInWithPassword", { email: e, password: ucForm.heslo, returnSecureToken: true });
-  UC = { uid: d.localId, email: (d.email || e).toLowerCase(), rt: d.refreshToken, m: {}, pr: null, nove: 1 }; ucTok = { t: d.idToken, do: Date.now() + d.expiresIn * 1000 }; ucForm.heslo = ""; ucUloz(); await ucSync(); vyStart(); if (novy) letiskaPanel(true);
+  UC = { uid: d.localId, email: (d.email || e).toLowerCase(), rt: d.refreshToken, m: {}, pr: null, nove: 1 }; ucTok = { t: d.idToken, do: Date.now() + d.expiresIn * 1000 }; ucForm.heslo = ""; ucUloz(); if (novy) ucOverMail().catch(() => {}); await ucSync(); vyStart(); if (novy) letiskaPanel(true); else ucOvereny().then(o => { if (!o) kresli(); }, () => {});
+}
+/* Overenie e-mailu: bez neho by priateľ mohol v pozvánke vidieť cudziu adresu. Ostatné funguje aj bez overenia. */
+let ucOvPosl = 0; const ucOverMail = async () => { await ucAuth("sendOobCode", { requestType: "VERIFY_EMAIL", idToken: await ucToken() }); ucOvPosl = Date.now(); };
+async function ucOvereny() { if (UC.ov) return true; const uc = UC, u = (await ucAuth("lookup", { idToken: await ucToken() })).users?.[0]; if (UC === uc && u) { uc.ov = u.emailVerified ? 1 : 0; if (uc.ov) await ucToken(true).catch(() => {}); ucUloz(); } return !!uc.ov; }
+async function ucLenOvereny() { if (await ucOvereny()) return; if (Date.now() - ucOvPosl > 6e4) await ucOverMail().catch(e => { if (e.k !== "TOO_MANY_ATTEMPTS_TRY_LATER") throw e; }); throw new Error(T("Najprv potvrďte svoj e-mail. Odkaz sme vám poslali, pozrite aj spam.")); }
+/* Po návrate z e-mailu sa stav obnoví sám. */
+document.addEventListener("visibilitychange", () => { if (document.hidden || !UC || UC.ov !== 0) return; ucOvereny().then(o => { if (o) kresli(); }, () => {}); });
+function ucOvKarta() {
+  const w = el("div", "ucov"), a = el("div", "kup"), b = tlac(T("Poslať znova"), () => ucAkcia(b, async () => { if (Date.now() - ucOvPosl < 6e4) throw new Error(T("E-mail sme práve poslali. Skúste to znova o minútu.")); await ucOverMail(); ucChyba = T("Poslané. Pozrite aj spam."); })), c = tlac(T("Hotovo, potvrdené"), () => ucAkcia(c, async () => { if (!await ucOvereny()) throw new Error(T("Zatiaľ nepotvrdené. Ťuknite na odkaz v e-maile.")); }), "hl");
+  a.append(c, b); w.append(el("b", "", T("Potvrďte svoj e-mail")), el("p", "", T`Ťuknite na odkaz v e-maile pre ${UC.email}. Ak neprišiel, pošlite ho znova. Bez potvrdenia nemôžete pozvať priateľa.`), a); return w;
 }
 /* Každý krok sa dá zopakovať: ak niečo zlyhá, účet ostane a ďalšie ťuknutie pokračuje. Dvojica a správca sa druhýkrát nemažú, 403 pri podpore znamená, že tam nič nie je. */
 async function ucZmaz() {
@@ -93,20 +104,20 @@ function ucPole(k, typ, t, ac) { const i = el("input", "odkaz"); i.type = typ; i
 function ucGenius() { const l = el("label", "pole"), q = el("select"); for (const [h, t] of [["0", T("Nemám alebo neviem")], ["1", T("1. úroveň")], ["2", T("2. úroveň")], ["3", T("3. úroveň")]]) { const o = el("option", "", t); o.value = h; q.append(o); } q.value = String(S.bgenius || 0); q.onchange = () => { S.bgenius = q.value; }; l.append(el("span", "n", T("Máte na Bookingu program Genius?")), q); return l; }
 let ucOtv = null;
 function ucetKarta() {
-  if (!UK.kluc) return null; const k = riadkova("dvaja", UC ? T("Účet a priateľ") : T("Účet")), w = el("div", "kup"); k.open = ucOtv ?? !!ucPoz; k.ontoggle = () => { if (k.isConnected) ucOtv = k.open; }; const chy = () => { if (ucChyba) { const p = el("p", "chyba", ucChyba); p.setAttribute("role", "alert"); k.append(p); } };
+  if (!UK.kluc) return null; const k = riadkova("dvaja", UC ? T("Účet a priateľ") : T("Účet")), w = el("div", "kup"); k.open = ucOtv ?? !!ucPoz; k.ontoggle = () => { if (!k.isConnected) return; ucOtv = k.open; if (k.open && UC && UC.ov === undefined) ucOvereny().then(o => { if (!o) kresli(); }, () => {}); }; const chy = () => { if (ucChyba) { const p = el("p", "chyba", ucChyba); p.setAttribute("role", "alert"); k.append(p); } };
   if (!UC) {
     const novy = ucForm.rezim === "novy", f = el("form", "ucf"), sg = el("div", "seg"), b = el("button", "hl", novy ? T("Vytvoriť účet") : T("Prihlásiť sa")); b.type = "submit"; for (const [r, t] of [["novy", T("Nový účet")], ["mam", T("Mám účet")]]) { const x = tlac(t, () => { ucForm.rezim = r; ucChyba = ""; kresli(); }); x.setAttribute("aria-pressed", ucForm.rezim === r); sg.append(x); }
     f.append(ucPole("email", "email", "E-mail", "email"), ucPole("heslo", "password", novy ? T("Heslo (aspoň 6 znakov)") : T("Heslo"), novy ? "new-password" : "current-password"), ...(novy && !window.OBCHOD ? [ucGenius()] : []), b); f.onsubmit = e => { e.preventDefault(); ucAkcia(b, ucVstup); }; k.append(el("p", ucPoz ? "spolu" : "meta", ucPoz ? T("Máte pozvánku. Vytvorte si účet a prijmite ju.") : T("Výlety vo všetkých zariadeniach, aj spolu s priateľom.")), sg, f); chy();
     if (!novy) { const z = tlac(T("Zabudnuté heslo"), () => ucAkcia(z, async () => { if (!ucForm.email.trim()) throw new Error(T("Najprv napíšte e-mail.")); await ucAuth("sendOobCode", { requestType: "PASSWORD_RESET", email: ucForm.email.trim() }).catch(e => { if (e.k !== "EMAIL_NOT_FOUND") throw e; }); ucChyba = T("Ak účet existuje, poslali sme vám odkaz na nové heslo."); })); k.append(z); } k.append(sukromie()); return k;
   }
-  const s = el("p", "meta", ucSpr || T("Ukladám…")), p = UC.pr; s.id = "ucstav"; k.append(el("p", "ucm", UC.email), s);
+  const s = el("p", "meta", ucSpr || T("Ukladám…")), p = UC.pr; s.id = "ucstav"; k.append(el("p", "ucm", UC.email), s); if (UC.ov === 0) k.append(ucOvKarta());
   const zrus = (t, id) => { const b = tlac(t, () => { if (t === T("Odobrať") && !b.dataset.i) { b.dataset.i = 1; b.textContent = T("Naozaj odobrať?"); return; } ucAkcia(b, async () => { await ucDb("/spojenia/" + id, { method: "DELETE" }); UC.pr = null; await ucSync(); }); }); return b; };
   const posliPoz = b => posli(`#p=${UC.uid}.${UC.pr.kod}`, T("Pozvánka: spoločné výlety"), b);
   if (p?.stav === "ano") { w.append(zrus(T("Odobrať"), p.id)); k.append(el("p", "spolu", T`Spolu s ${p.email}`), w); if (ucPoz) ucNastPoz(null); }
   else if (ucPoz) { const b = tlac(T("Prijať"), () => ucAkcia(b, ucPrijmi), "hl"); w.append(b, tlac(T("Odmietnuť"), () => { ucNastPoz(null); kresli(); })); k.append(el("p", "", T("Máte pozvánku na spoločné výlety.")), w); }
   else {
     if (p) { const b = tlac(T("Poslať pozvánku"), () => posliPoz(b), "hl", "zdiel"); w.append(b, zrus(T("Zrušiť"), p.id)); k.append(el("p", "", T("Pošlite pozvánku priateľovi. Platí pre jedného človeka.")), w); }
-    else { const b = tlac(T("Pozvať priateľa"), () => ucAkcia(b, async () => { const kod = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); await ucDb("/spojenia/" + UC.uid, { method: "PATCH", body: ucPolia({ aEmail: UC.email, kod, b: "", stav: "caka" }) }); await ucSync(); }), "hl", "zdiel"); w.append(b); k.append(w); }
+    else { const b = tlac(T("Pozvať priateľa"), () => ucAkcia(b, async () => { await ucLenOvereny(); const kod = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); await ucDb("/spojenia/" + UC.uid, { method: "PATCH", body: ucPolia({ aEmail: UC.email, kod, b: "", stav: "caka" }) }); await ucSync(); }), "hl", "zdiel"); w.append(b); k.append(w); }
     if (ucVloz) { const i = el("input", "odkaz"); i.placeholder = T("Sem vložte pozvánku"); i.setAttribute("aria-label", T("Pozvánka")); i.oninput = () => { if (pozvanka(i.value)) { ucVloz = false; i.blur(); kresli(); } }; k.append(i); } else w.append(tlac(T("Mám pozvánku"), () => { ucVloz = true; kresli(); }));
     k.append(el("p", "meta", T("Na iPhone odkaz z pozvánky skopírujte a vložte sem.")));
   }

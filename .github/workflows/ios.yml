@@ -1,8 +1,7 @@
 name: iOS zostavenie
-# Skúšobné zostavenie pre simulátor, bez podpisu a bez účtu Apple.
+# Skúšobné zostavenie pre simulátor, bez podpisu a bez účtu Apple. App Store je zatiaľ zrušený, preto len ručne.
 on:
   workflow_dispatch:
-  push: { branches: [app-store] }
 permissions: { contents: read }
 concurrency: { group: ios, cancel-in-progress: true }
 jobs:

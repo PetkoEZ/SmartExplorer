@@ -47,6 +47,8 @@ const uvodHotovo = () => { if (!UVOD) return; UVOD = false; try { localStorage.s
 function uvodna() {
   const O = [], o = okno(); if (o === "vyl") {
     const n = najblizsia(); if (n && n.t.o.slice(0, 10) <= J.plus(dnesD(), 14)) { const b = tlac("", () => kPlanu(zivyVylet(n)), "karta dnk najr"), s = el("span"); s.append(el("b", "", nazovV(n)), el("small", "", `${T("Vaša cesta")} · ${kedyIde(n)}`)); b.append(ik("let"), s, ik("dalej")); O.push(b); }
+    /* Kto návod už videl skôr, dostane tip na pridanie na plochu raz ako kartu, dá sa zavrieť. */
+    if (!UVOD && plIos | plAndroid && plTreba() && plNevidel()) { const w = el("div", "karta dnk plk"), b = tlac("", plocha, "plb"), s = el("span"); s.append(el("b", "", T("Pridajte si appku na plochu")), el("small", "", T("Otvoríte ju jedným ťuknutím ako každú inú."))); b.append(ik("plus"), s); w.append(b, kruh("x", T("Zavrieť tip"), () => { plVidel(); uvodna(); })); O.push(w); }
   } $("uvod").replaceChildren(...O);
   /* V detaile svieti záložka, z ktorej sa prišlo, aby bolo jasné, kde človek je. */
   if (o === "plan" && P) { tabByt = false; const ku = kupa(P.x), z = ku ? "ulo" : ["ulo", "byt"].includes(spat) ? spat : S.pohlad === "zoznam" ? "vyl" : S.pohlad; $("nadpis").textContent = ku ? T("Moja cesta") : T("Vybraný výlet"); $("nav").querySelector(`[data-nav=${z}]`)?.setAttribute("aria-current", "true"); }

@@ -29,22 +29,23 @@ jobs:
         run: node -e 'const e=process.env,a=x=>x?"áno":"nie";require("./ucty.js").nacitaj().then(l=>"v poriadku, zapnuté upozornenia "+l.length,x=>"chyba "+x.message).then(t=>console.log("::notice::letový kľúč "+a(e.TRAVELPAYOUTS_TOKEN)+", ntfy "+a(e.NTFY_TEMA)+", účty "+t))'
       - name: Letenky
         run: node zber.js $ZNOVA
-      # Letenky zverejníme hneď, ceny hotelov trvajú dlhšie.
+      # Letenky zverejníme hneď, ceny hotelov trvajú dlhšie. Ryanair, Wizz Air a ostatné sa sťahujú naraz.
       - name: Zverejnenie letov
         run: .github/zverejni.sh "Lety $(date +%F)" docs/data.js docs/historia.js docs/trend.js docs/nove.js stav.json stav-wizz.json stav-trasy.json
-      - name: Lety na ďalšie mesiace
-        run: node dalej.js || true
-      - run: .github/zverejni.sh "Ďalšie mesiace $(date +%F)" docs/data2.js stav-dalej.json || true
       - run: node sviatky.js || true
       - name: Ubytovanie a pamiatky v mestách
         run: node mesta.js 30 || true
-      - name: Ceny ubytovania
+      # Lety na ďalšie mesiace sú z iného servera než ceny hotelov, preto bežia popri nich. Skončia skôr a upozornenia ich už použijú.
+      - name: Ceny ubytovania a lety na ďalšie mesiace
         id: ceny
         continue-on-error: true
-        run: node ceny.js $ZNOVA
+        run: |
+          node dalej.js > dalej.log 2>&1 & D=$!
+          K=0; node ceny.js $ZNOVA || K=$?
+          wait $D || true; cat dalej.log; exit $K
       - run: node zamok.js zamkni
       - name: Zverejnenie
-        run: .github/zverejni.sh "Ceny $(date +%F)" docs/data.js docs/historia.js docs/trend.js docs/sviatky.js docs/ceny.js docs/mesta stav.json stav-wizz.json stav-sukromny.enc
+        run: .github/zverejni.sh "Ceny $(date +%F)" docs/data2.js stav-dalej.json docs/sviatky.js docs/ceny.js docs/mesta stav-sukromny.enc
       - name: Kontrola po zbere
         if: always()
         run: node kontrola.js; .github/zverejni.sh "Kontrola po zbere" stav-kontrola.json || true

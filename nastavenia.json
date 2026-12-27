@@ -32,7 +32,7 @@
   "ubytovanie": {
     "miest": 120,
     "hotelov": 20,
-    "naraz": 6,
+    "naraz": 10,
     "dane_a_poplatky": 1.17,
     "skupiny": [
       {

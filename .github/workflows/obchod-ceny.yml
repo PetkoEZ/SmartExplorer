@@ -1,10 +1,7 @@
 name: Ceny pre App Store
-# Raz denne stiahne lety len z Travelpayouts a zverejní docs/obchod.json, ktorý si berie appka na iPhone.
-# Vypnutie: "obchod_ceny": false v nastavenia.json. Druhý a tretí čas sú poistka, ak už ceny dnes sú, zber hneď skončí.
+# App Store je zatiaľ zrušený, preto sa spúšťa len ručne a nič neťahá navyše. Stiahne lety len z Travelpayouts do docs/obchod.json.
 on:
-  schedule: [{ cron: "47 3 * * *" }, { cron: "47 9 * * *" }, { cron: "47 13 * * *" }]
   workflow_dispatch:
-  push: { branches: [main], paths: [".github/workflows/obchod-ceny.yml", "obchodceny.js"] }
 permissions: { contents: write }
 concurrency: obchod-ceny
 jobs:

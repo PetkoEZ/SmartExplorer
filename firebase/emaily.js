@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+/* Vzhľad e-mailov účtu (Firebase). Pripravené, zatiaľ nepoužité: Google pri tomto projekte zmenu textu odmieta (EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED), platí len meno odosielateľa. Bez parametra vypíše JSON pre Identity Toolkit (projects.updateConfig), "ukazka priecinok" uloží náhľady.
+   Šablóna je jedna pre všetky jazyky, preto je text slovensky aj anglicky. Tabuľky a štýly priamo v prvkoch, lebo pošta iné často nezobrazí. */
+const WEB = "https://petkoez.github.io/SmartExplorer/";
+const list = (n, t, tl, en, pozn) => `<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head><body style="margin:0;padding:0;background:#f5f6f8">
+<div style="display:none;max-height:0;overflow:hidden">${t}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f8"><tr><td align="center" style="padding:28px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:24px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#101828">
+<tr><td align="center" style="padding:32px 28px 0"><a href="${WEB}" style="text-decoration:none"><img src="${WEB}ikona-192.png" width="84" height="84" alt="Čistý úlet" style="display:block;border:0;border-radius:20px"></a><div style="font-size:18px;font-weight:700;color:#101828;padding-top:10px">Čistý úlet</div></td></tr>
+<tr><td align="center" style="padding:18px 28px 0"><h1 style="margin:0;font-size:25px;line-height:1.25">${n}</h1><p style="margin:10px 0 0;font-size:16px;line-height:1.55;color:#475467">${t}</p></td></tr>
+<tr><td align="center" style="padding:24px 28px 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#c62f17" style="border-radius:14px"><a href="%LINK%" style="display:inline-block;padding:15px 30px;font-size:17px;font-weight:700;color:#ffffff;text-decoration:none">${tl}</a></td></tr></table></td></tr>
+<tr><td align="center" style="padding:18px 28px 0"><p style="margin:0;font-size:14px;line-height:1.5;color:#667085">${en}</p></td></tr>
+<tr><td style="padding:24px 28px 30px"><div style="border-top:1px solid #e4e7ec;padding-top:16px;font-size:13px;line-height:1.5;color:#667085">${pozn}<br><br>Nefunguje tlačidlo? Skopírujte odkaz do prehliadača:<br><a href="%LINK%" style="color:#c62f17;word-break:break-all">%LINK%</a></div></td></tr>
+</table><p style="margin:16px 0 0;font:12px/1.5 Arial,sans-serif;color:#667085">Čistý úlet · super lacné výlety letecky</p></td></tr></table></body></html>`;
+const sab = (subject, body) => ({ senderLocalPart: "noreply", senderDisplayName: "Čistý úlet", subject, body, bodyFormat: "HTML", replyTo: "noreply" });
+const S = {
+  verifyEmailTemplate: sab("Potvrďte svoj e-mail · Čistý úlet", list("Vitajte na palube!", "Potvrďte, že adresa %EMAIL% je vaša. Potom môžete pozvať priateľa a plánovať výlety spolu.", "Potvrdiť e-mail", "Welcome aboard! Tap the button to confirm that %EMAIL% is your address.", "Účet ste nevytvorili vy? Správu pokojne ignorujte. / Not you? Just ignore this message.")),
+  resetPasswordTemplate: sab("Nové heslo · Čistý úlet", list("Zabudli ste heslo?", "Nič sa nedeje. Pre účet %EMAIL% si nastavíte nové jedným ťuknutím.", "Nastaviť nové heslo", "Forgot your password? Tap the button to set a new one for %EMAIL%.", "Nežiadali ste o to? Správu ignorujte, heslo ostáva rovnaké. / Did not ask for this? Ignore it, your password stays the same.")),
+  changeEmailTemplate: sab("Zmena e-mailu · Čistý úlet", list("Váš e-mail sa zmenil", "Do účtu sa teraz prihlasujete adresou %NEW_EMAIL%. Ak ste to neboli vy, vráťte pôvodnú.", "Vrátiť pôvodný e-mail", "Your sign-in e-mail was changed to %NEW_EMAIL%. If this was not you, tap the button to undo it.", "Zmenu ste robili vy? Netreba nič. / Was it you? Nothing to do."))
+};
+if (process.argv[2] === "ukazka") for (const [k, s] of Object.entries(S)) require("fs").writeFileSync(`${process.argv[3]}/${k}.html`, s.body.replaceAll("%EMAIL%", "jana@example.com").replaceAll("%NEW_EMAIL%", "nova@example.com").replaceAll("%LINK%", WEB + "overenie.html?mode=verifyEmail&oobCode=ukazka").replaceAll(WEB + "ikona-192.png", "file://" + require("path").join(__dirname, "../docs/ikona-192.png")));
+else console.log(JSON.stringify({ notification: { sendEmail: { ...S, callbackUri: WEB + "overenie.html" } } }));

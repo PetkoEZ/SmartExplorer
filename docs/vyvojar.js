@@ -43,7 +43,7 @@ function podporaPanel() {
 }
 function podporaKarty() {
   const O = [], r = (i, t, f) => { const b = tlac("", f, "karta dnk"), s = el("span"); s.append(el("b", "", t)); b.append(ik(i), s, ik("dalej")); return b; };
-  if (UK.projekt) O.push(r("dvaja", T("Podpora"), podporaPanel)); if (window.OBCHOD) {} else if (UC?.spr) O.push(r("filt", T("Režim vývojára"), vyvojarPanel)); else if (UC?.email === VYVMAIL) O.push(vyvKarta()); O.push(r("info", T("Ako to funguje"), navod), r("zoz", T("Odkiaľ sú údaje"), zdrojePanel));
+  if (UK.projekt) O.push(r("dvaja", T("Podpora"), podporaPanel)); if (window.OBCHOD) {} else if (UC?.spr) O.push(r("filt", T("Režim vývojára"), vyvojarPanel)); else if (UC?.email === VYVMAIL) O.push(vyvKarta()); if (typeof plTreba === "function" && plTreba()) O.push(r("plus", T("Pridať na plochu"), plocha)); O.push(r("info", T("Ako to funguje"), navod), r("zoz", T("Odkiaľ sú údaje"), zdrojePanel));
   const v = tlac(verziaText(), () => { if (++tukov >= 7) { tukov = 0; if (UC && !UC.spr && !window.OBCHOD) return spravcaPanel(); } clearTimeout(tukCas); tukCas = setTimeout(() => { if (tukov && tukov < 3) verziaPanel(); tukov = 0; }, 600); }, "odkazb"); v.style.cssText = "display:block;margin:8px auto 0;color:var(--m)"; O.push(v); { const s = sukromie(); s.style.textAlign = "center"; O.push(s); } return O;
 }
 let tukCas = 0;
