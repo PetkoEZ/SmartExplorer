@@ -34,7 +34,7 @@ async function json(url, opt = {}, typ = "json") {
     try {
       const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(opt.cas || 20000) });
       if (!r.ok) { const e = new Http(`HTTP ${r.status} (${new URL(url).host})`); e.stav = r.status; e.cakaj = Math.min(60, +r.headers?.get("retry-after") || 0); throw e; }
-      return await r[typ]();
+      const v = await r[typ](); brzda[new URL(url).host] = 0; return v; // ráta sa len brzdenie za sebou
     } catch (e) {
       // Odmietnutie (401/403) neopakujeme ani neobchádzame.
       if (e.stav === 429 || e.stav === 503) { const h = new URL(url).host; if ((brzda[h] = (brzda[h] || 0) + 1) >= 6) throw e; }
@@ -109,7 +109,7 @@ async function ryanair(letiska) {
     }
     const r = await json(`${FR}/farfnd/v4/oneWayFares/${q.z}/${q.k}/cheapestPerDay?outboundMonthOfDate=${q.m}-01&currency=EUR`);
     return r.outbound.fares.filter(f => f.price && f.price.currencyCode === "EUR" && !f.soldOut && !f.unavailable).map(f => jeden(f, q.z, q.k));
-  });
+  }, 30000, 0.5);
 }
 
 /* Wizz Air po istom počte dotazov brzdí. Pri každej trase si preto pamätáme, kedy sa naposledy podarila:
@@ -243,7 +243,7 @@ async function main() {
       const s = stare?.zdroje.find(z => z.id === id), cerstve = s?.kedy && Date.parse(teraz) - Date.parse(s.kedy) < 3 * 864e5;
       const zal = cerstve ? doplnky(rozbal(stare).filter(l => vRozsahu(l) && zdrojLetu(l) === id), s.kedy, teraz) : [];
       if (zal.length) for (const [k, v] of Object.entries(stare.letiska)) letiska[k] ??= v;
-      lety.push(...zal); zdroje.push({ id, nazov, stav: "chyba", kedy: s?.kedy || null, letov: zal.length });
+      lety.push(...zal); zdroje.push({ id, nazov, stav: "chyba", kedy: s?.kedy || null, letov: zal.length, preco: String(e.message).slice(0, 160) });
       console.error(`${nazov}: zlyhalo – ${e.message}; použitých ${zal.length} starších letov`);
     }
   };
@@ -258,6 +258,10 @@ async function main() {
   const tpStare = stare?.zdroje.find(z => z.id === "TP");
   if (process.env.TRAVELPAYOUTS_TOKEN) await pridaj("TP", "Ďalšie aerolínie", null, () => travelpayouts(letiska));
   else if (tpStare?.kedy && Date.parse(teraz) - Date.parse(tpStare.kedy) < 3 * 864e5) await pridaj("TP", "Ďalšie aerolínie", null, () => { throw new Error("tu nie je kľúč"); }); // bez kľúča ostanú najviac 3 dni staré ceny
+  // Ryanair je najväčší zdroj: keď zlyhal, po ostatných zdrojoch to skúsime ešte raz.
+  const frZle = zdroje.findIndex(z => z.id === "FR" && z.stav === "chyba");
+  if (frZle >= 0) { const zal = lety.filter(l => zdrojLetu(l) === "FR"), z0 = zdroje.splice(frZle, 1)[0]; lety = lety.filter(l => zdrojLetu(l) !== "FR"); for (const h in brzda) brzda[h] = 0; await spi(cfg.ryanair_znova_ms ?? 60000);
+    await pridaj("FR", "Ryanair", ["FR"], () => ryanair(letiska)); const i = zdroje.findIndex(z => z.id === "FR"), z = zdroje.splice(i, 1)[0]; zdroje.unshift(z); if (z.stav === "chyba" && z.letov < z0.letov) { lety = [...lety.filter(l => zdrojLetu(l) !== "FR"), ...zal]; zdroje[0] = z0; } }
   if (!lety.length) { await upozorni("Kontrola leteniek zlyhala", "Zostáva posledný prehľad."); process.exit(1); }
 
   const uniq = new Map();
