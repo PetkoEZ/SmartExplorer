@@ -199,4 +199,13 @@ t("Ryanair: malé letiská a mesačné ceny idú prvé", () => { const { poradie
 t("tlač berie program z obrazovky a je dostupná offline, odkaz pozná značku poslaného plánu", () => {
   const fs = require("fs"), s = fs.readFileSync(__dirname + "/docs/tlac.js", "utf8"), pl = fs.readFileSync(__dirname + "/docs/app.js", "utf8"), sw = fs.readFileSync(__dirname + "/docs/sw.js", "utf8"), html = fs.readFileSync(__dirname + "/docs/index.html", "utf8");
   a.ok(!/\bJ\.plan\(/.test(s)); a.ok(sw.includes('"tlac.js"') && html.includes("tlac.js?v=")); a.ok(pl.includes("P.tl = {")); a.match("#v=abc-_1.p", /^#v=([\w-]+)(\.[hp])?$/); a.ok(pl.includes("(\\.[hp])?$/"));
+t("Naživo: práve trvajúci krok, čas na cestu a pásma", () => {
+  const l = (z, k, o, p) => ({ a: "FR", z, k, o, p }), tz = { BTS: "Europe/Bratislava", STN: "Europe/London" }, u = (h, m = 0) => Date.UTC(2027, 1, 1, h, m), x = { t: l("BTS", "STN", "2027-02-01T07:00", "2027-02-01T08:20"), s: l("STN", "BTS", "2027-02-01T18:00", "2027-02-01T21:10") };
+  const K = J.kroky(x, [{ d: "2027-02-01", body: [{ od: 600, do: 660, p: { n: "X" }, cesta: 10 }, { od: 700, do: 760, p: { n: "Y" }, cesta: 20 }] }], tz), kde = (...h) => { const z = J.naZivo(K, u(...h)); return z.i < 0 ? "koniec" : K[z.i].k + (K[z.i].b?.p.n || "") + (z.ide ? "+" : ""); };
+  a.equal(kde(1), "letisko"); a.equal(kde(4, 10), "letisko+"); a.equal(kde(5, 30), "let"); a.equal(kde(7), "let+"); a.equal(kde(8, 25), "centrum+"); a.equal(kde(10, 5), "miestoX+"); a.equal(kde(11, 20), "miestoY"); a.equal(kde(15, 30), "odchod+"); a.equal(kde(17, 30), "let"); a.equal(kde(20, 0), "let+"); a.equal(kde(21), "doma+"); a.equal(kde(23, 30), "koniec");
+  a.deepEqual(J.kroky(x, [], tz, 120).slice(0, 2).map(k => [k.k, k.o.slice(11)]), [["zdomu", "02:30"], ["letisko", "05:00"]]);
+});
+t("odkazy do máp", () => {
+  const p = { y: 41.89, x: 12.49 }; a.equal(J.navOdkaz("google", p, "walking"), "https://www.google.com/maps/dir/?api=1&destination=41.89%2C12.49&travelmode=walking"); a.equal(J.navOdkaz("apple", { lat: 1, lon: 2 }, "transit"), "https://maps.apple.com/?daddr=1%2C2&dirflg=r");
+  a.match(J.navOdkaz("waze", p, "transit"), /^https:\/\/waze\.com\/ul\?ll=41\.89%2C12\.49&navigate=yes$/); a.match(J.navOdkaz("waze", p, "walking", null, "apple"), /maps\.apple\.com.*dirflg=w/); a.match(J.navOdkaz("google", { q: "Skopje Airport (SKP)" }, "transit", p), /origin=41.*destination=Skopje/);
 });
