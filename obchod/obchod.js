@@ -53,7 +53,7 @@ window.OBCHOD = (() => {
     },
     async widget() { const W = Cap().Widget; if (W && D) await W.uloz({ json: JSON.stringify(O.widgetData()) }); },
     async prepni(z) {
-      O.chyba = ""; if (z) { const p = await LN().requestPermissions(); if (p.display !== "granted") { O.chyba = T("Upozornenia povoľte v Nastaveniach iPhonu pre túto appku."); return kresli(); } }
+      O.chyba = ""; if (z) { const p = await LN().requestPermissions().catch(() => ({})); if (p.display !== "granted") { O.chyba = T("Upozornenia povoľte v Nastaveniach iPhonu pre túto appku."); return kresli(); } }
       O.zapnute = z; localStorage.setItem("letenky-pripomienky", z ? "1" : "0"); await O.naplanuj(); kresli();
     },
     upozornenia() {
