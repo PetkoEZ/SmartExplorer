@@ -22,7 +22,7 @@ async function main() {
   if (pamZle > Math.max(20, pam * 0.2)) zle.push(`Weby pamiatok: naraz zlyhalo ${pamZle} z ${pam}, nič som neodstránil`);
   else for (const x of M.filter(y => y.zmena)) { const f = path.join(__dirname, "docs/mesta", x.f), s = fs.readFileSync(f, "utf8"), i = s.indexOf("]=") + 2; fs.writeFileSync(f, s.slice(0, i) + JSON.stringify(x.m) + ";\n"); }
   const t = `Odkazy: ${over} v poriadku, ${neover} sa zo servera overiť nedá, ${zle.length} nefunguje. Weby pamiatok: ${pam}, mŕtvych ${pamZle}.`; console.log("::notice::" + t); for (const z of zle) console.log("::warning::" + z);
-  if (zle.length) await upozorni("Letenky: nefunkčné odkazy", zle.slice(0, 12).join("\n"));
+  if (zle.length) await upozorni("Lovec úletov: nefunkčné odkazy", zle.slice(0, 12).join("\n"));
 }
 module.exports = { vzorky };
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });

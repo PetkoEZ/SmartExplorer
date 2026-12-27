@@ -185,7 +185,7 @@ async function upozorni(nadpis, text, odkaz, akcie = []) {
   let ok = false;
   if (process.env.NTFY_TEMA) await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: process.env.NTFY_TEMA, title: nadpis, message: text, tags: ["airplane"], ...(process.env.APP_URL && { click: process.env.APP_URL + (odkaz || ""), ...(akcie.length && { actions: akcie.slice(0, 3).map(([label, h]) => ({ action: "view", label, url: process.env.APP_URL + h })) }) }) }), signal: AbortSignal.timeout(15000) })
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); ok = true; }).catch(e => console.error("ntfy:", e.message));
-  if (process.env.DISPLAY) try { execFileSync("notify-send", ["-a", "Letenky", "-i", "airplane-mode", nadpis, text], { timeout: 10000 }); } catch {}
+  if (process.env.DISPLAY) try { execFileSync("notify-send", ["-a", "Lovec úletov", "-i", "airplane-mode", nadpis, text], { timeout: 10000 }); } catch {}
   return ok;
 }
 
@@ -260,9 +260,9 @@ async function main() {
   uloz(STAV, JSON.stringify(stav, null, 0));
   console.log(`Spolu ${lety.length} letov, ${nove.length} nových tipov.`);
   const zle = zdroje.filter(z => z.stav === "chyba" && !(z.kedy && Date.now() - Date.parse(z.kedy) < 2 * 864e5)); // krátky výpadok nehlásime
-  if (zle.length) await upozorni("Letenky: výpadok zdroja", zle.map(z => z.nazov).join(", ") + " – ceny nemusia byť aktuálne.");
-  if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Letenky: ${nove.length} nových tipov`, nove.slice(0, 5)
+  if (zle.length) await upozorni("Lovec úletov: výpadok zdroja", zle.map(z => z.nazov).join(", ") + " – ceny nemusia byť aktuálne.");
+  if (nove.length && !prvy && !cfg.upozornit_spolu) await upozorni(`Lovec úletov: ${nove.length} nových tipov`, nove.slice(0, 5)
     .map(x => `${x.m} z ${x.t.z}, ${x.t.o.slice(8, 10)}.${x.t.o.slice(5, 7)}.${x.noci ? ` – ${x.s.o.slice(8, 10)}.${x.s.o.slice(5, 7)}.` : ""}: ${x.cena.toFixed(2).replace(".", ",")} €`).join("\n"));
 }
-module.exports = { travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
+module.exports = { MESTA, MIESTA_FR: FR, spi, cfg, travelpayouts, doplnLetiska, dnesHotovo, denSK, doplnTrasy, poradie, upozorni, tipy, prilet, km, json, vsetky };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

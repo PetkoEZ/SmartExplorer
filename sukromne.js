@@ -14,9 +14,20 @@ function preber() {
 /* Zmeny cien uložených výletov oproti cene, ktorú sme oznámili naposledy (alebo pri uložení). */
 function straz(D, n, stav, dnes = new Date().toLocaleDateString("sv")) {
   const von = [], ids = new Set();
-  for (const t of n.ulozene) { const x = J.rozbal(t)?.x; if (!x || x.t.o.slice(0, 10) <= dnes) continue; const k = J.kluc(x) + "|" + x.t.o + "|" + x.s.o, y = J.najdi(D, x); ids.add(k); stav[k] ??= x.cena; if (!y) continue;
-    const r = y.cena - stav[k]; if (Math.abs(r) >= Math.max(3, stav[k] * n.pokles / 100)) { von.push({ x: { ...x, t: y.t, s: y.s, cena: y.cena }, bolo: stav[k] }); stav[k] = y.cena; } }
+  for (const t of n.ulozene) { const o = J.rozbal(t), x = o?.x; if (!x || x.t.o.slice(0, 10) <= dnes) continue; const k = J.kluc(x) + "|" + x.t.o + "|" + x.s.o, y = J.najdi(D, x); ids.add(k); stav[k] ??= x.cena; if (!y) continue;
+    const r = y.cena - stav[k]; if (Math.abs(r) >= Math.max(3, stav[k] * n.pokles / 100)) { von.push({ x: { ...x, t: y.t, s: y.s, cena: y.cena }, bolo: stav[k], k, hotel: o.hotel }); stav[k] = y.cena; } }
   for (const k of Object.keys(stav)) if (!ids.has(k)) delete stav[k];
   return von.sort((a, b) => a.x.cena / a.bolo - b.x.cena / b.bolo);
 }
-module.exports = { preber, straz, stav: () => ({ tipy: {}, ulozene: {}, ...citaj(path.join(DIR(), "stav.json")) }), ulozStav: s => zapis("stav.json", s) };
+/* Pokles ceny hotela, ktorý si človek k uloženému výletu vybral. Porovnáva sa s cenou, ktorú sme videli prvý raz alebo ohlásili naposledy; zdraženie neohlasuje.
+   cena({m, a, b}, kľúč hotela, osôb) -> [€ na noc bez daní, odkiaľ] alebo null, keď ju dnes nevieme. */
+async function strazHotely(D, n, stav, cena, dane, dnes = new Date().toLocaleDateString("sv")) {
+  const von = [], ids = [], mesto = k => D.letiska[k]?.m;
+  for (const t of n.ulozene) { const o = J.rozbal(t), x = o?.x; if (!x || !o.hotel || !x.noci || x.t.o.slice(0, 10) <= dnes || mesto(x.t.k) !== mesto(x.s.z)) continue;
+    const id = [J.prichod(x), x.s.o.slice(0, 10), o.hotel, Math.min(2, n.osob)].join("|"); if (ids.includes(id)) continue; ids.push(id); const c = await cena({ m: x.m, a: J.prichod(x), b: x.s.o.slice(0, 10) }, o.hotel, n.osob); if (!c) continue;
+    const k = id + "|" + c[1], je = J.pobyt(c[0], J.hotelNoci(x), 1, dane); stav[k] ??= je; if (stav[k] - je < Math.max(5, stav[k] * n.pokles / 100)) continue;
+    const y = J.najdi(D, x); von.push({ x: y ? { ...x, t: y.t, s: y.s, cena: y.cena } : x, hotel: o.hotel, bolo: stav[k], je, k }); stav[k] = je; }
+  for (const k of Object.keys(stav)) if (!ids.some(i => k.startsWith(i + "|"))) delete stav[k];
+  return von;
+}
+module.exports = { preber, straz, strazHotely, stav: () => ({ tipy: {}, ulozene: {}, ...citaj(path.join(DIR(), "stav.json")) }), ulozStav: s => zapis("stav.json", s) };

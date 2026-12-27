@@ -1,6 +1,8 @@
 {
   "letiska": ["BTS", "VIE", "BUD", "KSC", "TAT", "PRG", "BRQ", "OSR", "PED"],
   "dni_dopredu": 90,
+  "dni_dalej": 180,
+  "dalej_max_eur": 80,
   "dalsie_aerolinie": ["U2", "EC", "DS", "VY", "HV", "TO", "EW", "PC", "DY", "D8", "V7", "BT", "XQ", "QS", "VF", "I2", "LS", "DE", "4Y", "X3", "GQ", "U5", "FZ", "G9", "3O", "E5", "J9", "OV", "5F", "H7", "H4", "A2", "PQ", "IZ", "6H", "BZ", "XC", "XR", "FH", "OR", "TB", "BY", "N0"],
   "dalsie_ciele": {
     "BTS": ["IST", "AYT", "PAR", "LON", "DXB", "TLV", "AMM"],
