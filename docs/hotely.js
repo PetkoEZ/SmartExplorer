@@ -5,9 +5,9 @@ const HM = { on: false, mesto: "", z: 1, pos: null, h: null, p: null };
 const cenaPortalu = (c, noci, dane, izieb) => J.pobyt(c, noci, izieb, dane);
 /* [[portál, € za pobyt], …] od najlacnejšieho. Poznáme len ceny pre jedného v izbe, inak je zoznam prázdny. */
 const portalyHotela = (c, noci, dane, osob, izieb) => { const l = c?.[10], von = []; if (!l || !CENY?.p || izieb < osob) return von; for (let i = 0; i < l.length; i += 2) if (CENY.p[l[i]]) von.push([CENY.p[l[i]], cenaPortalu(l[i + 1], noci, dane, osob)]); return von; };
-const hotelVylet = (h, x) => "https://www.booking.com/searchresults" + (JAZ === "en" ? "" : ".sk") + ".html?" + new URLSearchParams({ ss: `${h.n}, ${J.anglicky(x.m)}`, checkin: J.prichod(x), checkout: x.s.o.slice(0, 10), group_adults: S.osob, no_rooms: Math.ceil(S.osob / 2), group_children: 0, selected_currency: "EUR" });
+const hotelVylet = (h, x) => "https://www.booking.com/searchresults" + (JAZ === "en" ? "" : ".sk") + ".html?" + new URLSearchParams({ ss: `${h.n}, ${J.anglicky(x.m)}`, checkin: J.prichod(x), checkout: x.s.o.slice(0, 10), selected_currency: "EUR" }) + bookOsoby();
 function portalyTlac(h, c, noci, dane, x) {
-  const L = portalyHotela(c, noci, dane, x ? S.osob : +S.bosob || 1, x ? Math.ceil(S.osob / 2) : +S.bizby || 1); if (L.length < 2) return null; const naj = L[0], w = el("div", "kup");
+  const L = portalyHotela(c, noci, dane, x ? S.osob : +S.bosob || 1, x ? izieb() : +S.bizby || 1); if (L.length < 2) return null; const naj = L[0], w = el("div", "kup");
   w.append(tlac(T`Porovnať ${L.length} portálov, od ${naj[1]} €`, () => panel(h.n, () => {
     const O = [el("p", "meta", `${sklon(noci, T("noc"), T("noci"), T("nocí"))}, ${T("odhad aj s daňami")}, ${new Date(CENY.kedy).toLocaleDateString(LOC)}`)], k = el("div", "kup stlpec");
     for (const [n, e] of L) { const s = el("span", "", n); if (e === naj[1]) s.append(" ", el("small", "zn", T("najlacnejšie"))); O.push(riadok(s, `${e} €`)); }

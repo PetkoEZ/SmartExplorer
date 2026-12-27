@@ -25,12 +25,12 @@ function dniTrasy(z, k, mes) {
 const nocCeny = new Map();
 /* Stredná cena izby za noc v meste zo všetkých známych termínov. */
 function nocMesta(m) {
-  if (S.spanie === "bez") return 0; const id = [m, S.osob, S.bhod, S.spanie, CENY?.kedy].join(); if (nocCeny.has(id)) return nocCeny.get(id); if (!CENY) return 0;
+  if (S.spanie === "bez") return 0; const id = [m, S.osob, S.deti, S.bhod, S.spanie, CENY?.kedy].join(); if (nocCeny.has(id)) return nocCeny.get(id); if (!CENY) return 0;
   const l = Object.keys(CENY.v).filter(k => k.startsWith(m + "|")).map(k => castHotela(...k.split("|"))).filter(c => c.h && c.noci > 0).map(c => c.hotel / c.noci).sort((a, b) => a - b), v = l.length ? l[Math.floor(l.length / 2)] : 0; nocCeny.set(id, v); return v;
 }
 /* Hotel na presný termín, ak jeho cenu poznáme, inak stredná cena v meste. */
 const nocT = new Map();
-function hotelT(m, a, b, n) { if (S.spanie === "bez") return 0; const id = [m, a, b, S.osob, S.bhod, S.spanie, CENY?.kedy].join(); if (!nocT.has(id)) { if (nocT.size > 4000) nocT.clear(); nocT.set(id, CENY && castHotela(m, a, b).hotel || 0); } return nocT.get(id) || nocMesta(m) * n; }
+function hotelT(m, a, b, n) { if (S.spanie === "bez") return 0; const id = [m, a, b, S.osob, S.deti, S.bhod, S.spanie, CENY?.kedy].join(); if (!nocT.has(id)) { if (nocT.size > 4000) nocT.clear(); nocT.set(id, CENY && castHotela(m, a, b).hotel || 0); } return nocT.get(id) || nocMesta(m) * n; }
 const susedia = m => { const q = kamLetiet(m); return new Set([...J.SPOJE.flatMap(s => (s[0] === m ? [s[1]] : s[1] === m ? [s[0]] : [])), ...(q && !q.chyba ? Object.keys(q) : [])]); };
 const doMiest = () => { const m = new Map(), dom = new Set(D.domov); for (const l of D.lety) if (dom.has(l.z) && !dom.has(l.k)) { const n = D.letiska[l.k]?.m; if (n && !(m.get(n) <= l.c)) m.set(n, l.c); } return m; };
 /* Čím sa dá ísť z a do b. Bez voľby človeka vyhrá pozemná doprava. */
@@ -49,10 +49,10 @@ function najdiTrip(z) {
   let caka = false; const lety = new Map();
   M.forEach((m, i) => { if (m.cim !== "let") return; const posun = z.slice(0, i + 1).reduce((a, y) => a + y.n, 0), mes = new Set(tam.flatMap(t => [0, 1].map(q => J.plus(t.o.slice(0, 10), posun + q).slice(0, 7)))); for (const [a, b] of m.let0.trasy) for (const q of mes) { const d = dniTrasy(a, b, q); if (!d) { caka = true; continue; } for (const [den0, l] of Object.entries(d)) { const id = i + den0, y = lety.get(id); if (!y || l.c < y.c) lety.set(id, l); } } });
   if (caka) return null;
-  const bat = a => (+S.bat ? J.batLet(a, +S.bat, S.batv) * (+S.batks || 1) : 0), noc = x => x.Z.reduce((a, c, i) => a + hotelT(c.m, c.a, c.b, z[i].n), 0), cena = x => { const L = [x.t, x.s, ...x.H.filter(h => h.o)], centra = L.reduce((a, l) => a + [l.z, l.k].filter(k => !dom.has(k)).reduce((q, k) => q + (S.vlastne?.[k] ?? J.DOCENTRA[k] ?? 8), 0), 0), domov = [x.t.z, x.s.k].reduce((a, k) => a + (dal[k]?.cena || 0), 0); return Math.round((L.reduce((a, l) => a + l.c, 0) + x.H.filter(h => !h.o).reduce((a, h) => a + h.c, 0) + centra + domov) * S.osob + L.reduce((a, l) => a + bat(l.a), 0) + noc(x)); };
+  const bat = a => (+S.bat ? J.batLet(a, +S.bat, S.batv) * (+S.batks || 1) : 0), noc = x => x.Z.reduce((a, c, i) => a + hotelT(c.m, c.a, c.b, z[i].n), 0), cena = x => { const L = [x.t, x.s, ...x.H.filter(h => h.o)], centra = L.reduce((a, l) => a + [l.z, l.k].filter(k => !dom.has(k)).reduce((q, k) => q + (S.vlastne?.[k] ?? J.DOCENTRA[k] ?? 8), 0), 0), domov = [x.t.z, x.s.k].reduce((a, k) => a + (dal[k]?.cena || 0), 0); return Math.round((L.reduce((a, l) => a + l.c, 0) + x.H.filter(h => !h.o).reduce((a, h) => a + h.c, 0) + centra + domov) * S.osob + L.reduce((a, l) => a + bat(l.a) + babaLet(l), 0) + noc(x)); };
   const hop = (i, d) => (M[i].cim === "zem" ? { c: M[i].zem.cena, zem: M[i].zem } : lety.get(i + d)); let v = J.trip(z, tam, spat, hop, cena, S.ine); if (!v.length && !S.ine) v = J.trip(z, tam, spat, hop, cena, true); return v;
 }
-const bookMesto = (m, a, b) => "https://www.booking.com/searchresults" + (JAZ === "en" ? "" : ".sk") + ".html?" + new URLSearchParams({ ss: J.anglicky(m), checkin: a, checkout: b, group_adults: S.osob, no_rooms: Math.ceil(S.osob / 2), group_children: 0, selected_currency: "EUR" });
+const bookMesto = (m, a, b) => "https://www.booking.com/searchresults" + (JAZ === "en" ? "" : ".sk") + ".html?" + new URLSearchParams({ ss: J.anglicky(m), checkin: a, checkout: b, selected_currency: "EUR" }) + bookOsoby();
 function tripDetail(x) {
   const k = el("section", "karta"), let0 = l => { const w = el("div", "kup"); w.append(odchod(ext(T`Kúpiť ${AERO[l.a] || l.a}`, odkaz(l.a, l.z, l.k, l.o.slice(0, 10)), "hl"), [l])); k.append(listok(l), w); };
   k.append(el("h2", "", T("Celá cesta"))); let0(x.t);

@@ -76,7 +76,7 @@ function prijmiCestu(t) {
 }
 /* Odkaz počítaný pre viac ľudí: prijímateľ má ďalej jednu osobu, ale vie o tom a prepne jedným ťuknutím. */
 function osobyOdkazu(n) {
-  if (!(n > 1) || n === S.osob) return null; const k = el("p", "vystraha zosob"); k.append(el("span", "", T`Cena v odkaze bola počítaná pre viac osôb (${n}).`), tlac(T`Zobraziť pre ${n}`, () => { S.osob = S.bosob = n; S.bizby = Math.ceil(n / 2); formular(); kresli(); })); return k;
+  if (!(n > 1) || n === S.osob) return null; const k = el("p", "vystraha zosob"); k.append(el("span", "", T`Cena v odkaze bola počítaná pre viac osôb (${n}).`), tlac(T`Zobraziť pre ${n}`, () => { S.osob = S.bosob = n; S.bizby = izieb(); formular(); kresli(); })); return k;
 }
 /* ---------- zdieľanie ---------- */
 /* o = {nadpis, riadky, hash, mesto, obr}; obr() nakreslí obrázok. V správe je len to, čo človek vidí na obrazovke, nič o ňom. */

@@ -9,11 +9,11 @@ const okrZmen = o => { S.okr = { ...okrN(), ...o }; OKR.vsetko = false; kresli()
 const krajMesta = () => { const m = new Map(); for (const l of Object.values(VSETKO.letiska)) if (l.m) m.set(l.m, l.kraj); return m; };
 /* Navrhnuté okruhy s presnou cenou ako v detaile, od najlacnejšieho. Vráti [{z, x}]. */
 function okruhyNavrh() {
-  const o = okrN(), id = JSON.stringify([o.kraj, o.mesto, o.noci, o.mes, S.osob, S.bhod, S.spanie, S.bat, S.batv, S.batks, S.ine, S.letiska, S.vlastne, D.lety.length, D.kedy, CENY?.kedy, dnesD()]); if (OKR.pamat.has(id)) return OKR.pamat.get(id);
-  const kraje = krajMesta(), kr = KRAJE.find(k => k[0] === o.kraj)[2].split(" "), [, min, max] = OKR_NOCI.find(n => n[0] === o.noci), dom = new Set(D.domov), osob = +S.osob, bat = a => (+S.bat ? J.batLet(a, +S.bat, S.batv) * (+S.batks || 1) : 0) / osob;
-  const mesto = k => D.letiska[k]?.m, prenos = k => S.vlastne?.[k] ?? J.DOCENTRA[k] ?? 8, zDomu = k => (D.daleko || {})[k]?.cena || 0, L = [...new Set(J.SPOJE.flatMap(s => s.slice(0, 2)))].filter(m => !o.kraj || kr.includes(kraje.get(m)));
-  const tam = [], spat = []; for (const m of L) { const q = letyDomov(m); for (const l of q.tam) if (!o.mes || l.o.startsWith(o.mes)) tam.push({ m, d: J.prichod({ t: l }), h: l.z, c: l.c + prenos(l.k) + zDomu(l.z) + bat(l.a) }); for (const l of q.spat) spat.push({ m, d: l.o.slice(0, 10), h: l.k, c: l.c + prenos(l.z) + zDomu(l.k) + bat(l.a) }); }
-  const N = J.okruhy({ tam, spat, noc: m => nocMesta(m) / osob, min, max, musi: o.mesto, mesta: new Set(L), ine: S.ine }), R = [];
+  const o = okrN(), id = JSON.stringify([o.kraj, o.mesto, o.noci, o.mes, S.osob, S.deti, S.bhod, S.spanie, S.bat, S.batv, S.batks, S.ine, S.letiska, S.vlastne, D.lety.length, D.kedy, CENY?.kedy, dnesD()]); if (OKR.pamat.has(id)) return OKR.pamat.get(id);
+  const kraje = krajMesta(), kr = KRAJE.find(k => k[0] === o.kraj)[2].split(" "), [, min, max] = OKR_NOCI.find(n => n[0] === o.noci), dom = new Set(D.domov), osob = +S.osob, bat = a => (+S.bat ? J.batLet(a, +S.bat, S.batv) * (+S.batks || 1) : 0) / osob, baba = l => babaLet(l) / osob;
+  const mesto = k => D.letiska[k]?.m, prenos = k => S.vlastne?.[k] ?? J.DOCENTRA[k] ?? 8, zDomu = k => (D.daleko || {})[k]?.cena || 0, L = [...new Set(J.SPOJE.flatMap(s => s.slice(0, 2)))].filter(m => (!o.kraj || kr.includes(kraje.get(m))) && !(S.detiVh && malicke() && (kopec(m) === 2 || m === "Benátky")));
+  const tam = [], spat = []; for (const m of L) { const q = letyDomov(m); for (const l of q.tam) if (!o.mes || l.o.startsWith(o.mes)) tam.push({ m, d: J.prichod({ t: l }), h: l.z, c: l.c + prenos(l.k) + zDomu(l.z) + bat(l.a) + baba(l) }); for (const l of q.spat) spat.push({ m, d: l.o.slice(0, 10), h: l.k, c: l.c + prenos(l.z) + zDomu(l.k) + bat(l.a) + baba(l) }); }
+  const N = J.okruhy({ tam, spat, noc: m => nocMesta(m) / osob, min, max, musi: o.mesto, mesta: new Set(L), ine: S.ine, noci: malicke() ? 2.5 : 1.5 }), R = [];
   for (const z of N.slice(0, 24)) { const v = najdiTrip(z)?.filter(x => !o.mes || x.t.o.startsWith(o.mes)); if (v?.length) R.push({ z, x: v[0] }); }
   R.sort((a, b) => a.x.suma - b.x.suma); if (OKR.pamat.size > 20) OKR.pamat.clear(); OKR.pamat.set(id, R); return R;
 }
@@ -35,11 +35,12 @@ function okrRady(o) {
 function okruhKresli() {
   const o = okrN(), k = el("section", "karta"), O = [k], c = el("div", "cipy"), kraje = krajMesta(), kr = KRAJE.find(y => y[0] === o.kraj)[2].split(" ");
   k.append(el("h2", "", T("Kam vás to ťahá?")), el("p", "meta", T("Zložíme vám cestu cez viac miest tak, aby sa zmestila do rozpočtu.")));
+  { const w = el("div", "kup"), b = tlac(deti().length ? T`+ ${detiText()}` : T("S deťmi?"), detiPanel); w.append(b); if (malicke()) k.append(el("p", "meta", T("S malým dieťaťom rátame v každom meste aspoň dve noci."))); OKR.deti = w; }
   for (const [h, t] of KRAJE) { const b = tlac(t, () => okrZmen({ kraj: h, mesto: "" })); b.setAttribute("aria-pressed", o.kraj === h); c.append(b); } k.append(c);
   const M = [...new Set(J.SPOJE.flatMap(s => s.slice(0, 2)))].filter(m => !o.kraj || kr.includes(kraje.get(m))).sort((a, b) => J.mn(a).localeCompare(J.mn(b), LOC)), dnes = dnesD(), mes = [...new Set(D.lety.map(l => l.o.slice(0, 7)))].filter(m => m >= dnes.slice(0, 7)).sort(), g = el("div", "okrg");
   g.append(okrVyber(T("Musí tam byť"), [["", T("je mi to jedno")], ...M.map(m => [m, J.mn(m)])], o.mesto, h => okrZmen({ mesto: h })), okrVyber(T("Počet nocí"), OKR_NOCI.map(n => [n[0], `${n[1]} – ${n[2]}`]), o.noci, h => okrZmen({ noci: h })),
     okrVyber(T("Spanie"), [["hotel", T("S hotelom")], ["hostel", T("Aj hostely")], ["bez", T("Bez ubytovania")]], S.spanie, okrSpanie), okrVyber(T("Najviac na osobu"), [200, 300, 400, 500, 700, 1000].map(e => [String(e), `${e} €`]), String(o.strop), h => okrZmen({ strop: +h })), okrVyber(T("Kedy"), [["", T("kedykoľvek")], ...mes.map(m => [m, new Date(m + "-15").toLocaleDateString(LOC, { month: "long", year: "numeric" })])], o.mes, h => okrZmen({ mes: h })));
-  k.append(g);
+  k.append(g, OKR.deti);
   if (!majuLety()) k.append(...bezLetov());
   else if (cenyCaka && S.spanie !== "bez") O.push(el("p", "nic", T("Načítavam hotely…")));
   else {

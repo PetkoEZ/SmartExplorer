@@ -36,6 +36,7 @@
     <div class="seg" id="druh"><button type="button" data-typ="den">1 deň</button><button type="button" data-typ="viac">Viac dní</button><button type="button" data-typ="dve">2 mestá</button><button type="button" data-typ="trip">Okruh</button></div>
     <div class="pas" id="rychle">
       <button type="button" id="filtreb"></button>
+      <button type="button" id="detib"></button>
       <select id="bat" aria-label="Batožina"><option value="0">Malá taška</option><option value="1">+ kufrík 10 kg</option><option value="2">+ kufor 20 kg</option></select>
       <select id="spanie" aria-label="Ubytovanie"><option value="hotel">S hotelom</option><option value="hostel">Aj hostely</option><option value="bez">Bez ubytovania</option></select>
       <select id="zorad" aria-label="Zoradiť"><option value="spolu">Najlacnejšie spolu</option><option value="cena">Najlacnejšie letenky</option><option value="datum">Najskôr</option><option value="hodin">Najviac času</option></select>
@@ -92,7 +93,7 @@
     <label class="pole"><span class="n">Kam</span><input id="hladaj" type="search" placeholder="Hocikam" autocomplete="off"></label>
     <div class="pole"><span class="n">Odkiaľ</span><div class="cipy" id="odkial"></div><button type="button" id="ulet" class="odkazb">Zmeniť letiská</button></div>
     <div class="dva">
-      <label class="pole"><span class="n">Osoby</span><input id="osob" type="number" inputmode="numeric" min="1" max="9"></label>
+      <label class="pole"><span class="n">Osoby (aj deti od 2 rokov)</span><input id="osob" type="number" inputmode="numeric" min="1" max="9"></label>
       <label class="pole"><span class="n">Letenka najviac (€/os.)</span><input id="max" type="number" inputmode="numeric" min="0" placeholder="bez limitu"></label>
     </div>
     <div class="pole vik"><span class="n">Deň odletu</span><div class="cipy uzke" id="odlet"></div></div>
@@ -135,6 +136,7 @@
 <script src="provizia.js?v=37"></script>
 <script src="trip.js?v=37"></script>
 <script src="okruh.js?v=37"></script>
+<script src="deti.js?v=37"></script>
 <script src="hotely.js?v=37"></script>
 <script src="predajca.js?v=37"></script>
 <script src="vycuc.js?v=37"></script>
