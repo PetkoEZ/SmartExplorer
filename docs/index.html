@@ -27,7 +27,7 @@
 </head>
 <body>
 <header>
-  <div class="hlava"><img class="znak" src="logo.svg" alt="" width="40" height="40"><h1 id="nadpis">Kam vyrazíme?</h1><span id="beta" class="beta">beta</span><button id="stav" type="button" role="status">Načítavam…</button><button id="nastb" type="button" class="kruh" aria-label="Nastavenia a účet"></button></div>
+  <div class="hlava"><img class="znak" src="logo.svg" alt="" width="40" height="40"><h1 id="nadpis">Kam vyrazíme?</h1><span id="beta" class="beta">beta</span><button id="stav" type="button" aria-live="polite">Načítavam…</button><button id="nastb" type="button" class="kruh" aria-label="Nastavenia a účet"></button></div>
   <nav id="nav" aria-label="Hlavné menu"></nav>
 </header>
 <main>
@@ -51,7 +51,7 @@
     <div id="okna"></div>
     <div id="mapa" hidden></div>
     <div id="prevas"></div>
-    <p id="pocet"></p>
+    <p id="pocet" role="status"></p>
     <div id="zoznam" class="mriezka"><div class="kostra" aria-hidden="true"><i></i><i></i><i></i></div></div>
     <button id="prepni" type="button" hidden></button>
     <button id="viac" type="button" hidden>Zobraziť viac</button>
