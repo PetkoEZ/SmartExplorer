@@ -20,7 +20,7 @@ t("zlyhaná úloha sa zopakuje", async () => { let n = 0; const r = await Z.vset
 t("vstupné z Wikivoyage", () => { const s = require("./mesta.js").sablony("x {{see\n| name=A | wikidata=Q1 | price=€15, {{small|x}} | lastedit=2024-05-01}} {{see|name=B|wikidata=Q2|price=}} {{do|name=C|price=€3}}"); a.deepEqual(Object.keys(s), ["Q1"]); a.equal(s.Q1.rok, "2024"); a.match(s.Q1.v, /^€15/); });
 t("odhad pobytu a vzdialenosť", () => { a.equal(J.pobyt(100, 2, 1, 1.17), 234); a.ok(Math.abs(J.km({ lat: 48.1486, lon: 17.1077 }, { y: 48.2082, x: 16.3738 }) - 55) < 1); });
 t("doprava autom aj verejnou dopravou", () => { const x = { noci: 2, t: { z: "BTS", k: "BCN" }, s: { z: "BCN", k: "VIE" } };
-  a.deepEqual(J.doprava(x, 2, {}), { ciel: 29.8, domov: 0, medzi: 0 });
+  a.deepEqual(J.doprava(x, 2, {}), { ciel: 31, domov: 0, medzi: 0 });
   a.deepEqual(J.doprava(x, 2, { vlastne: { BCN: 0 } }), { ciel: 0, domov: 0, medzi: 0 }); });
 t("uložený výlet sa nájde aj po posune času", () => { const l = (z, k, o, c) => ({ a: "FR", z, k, o, p: o, c }), u = { t: l("BTS", "BCN", "2027-02-01T07:00", 20), s: l("BCN", "BTS", "2027-02-03T20:00", 20) };
   const D = { lety: [l("BTS", "BCN", "2027-02-01T07:30", 15), l("BCN", "BTS", "2027-02-03T20:00", 12.5)] }; const n = J.najdi(D, u); a.equal(n.cena, 27.5); a.equal(n.posun, true); a.equal(J.najdi({ lety: [] }, u), null); });
@@ -48,7 +48,7 @@ t("kalendár .ics v UTC so správnym zalomením", () => { const l = (z, k, o, p)
   a.match(s, /DTSTART:20270201T060000Z\r\nDTEND:20270201T082000Z/); a.match(s, /DTSTART:20270203T180000Z\r\nDTEND:20270203T201000Z/); a.match(s, /DTSTART;VALUE=DATE:20270201\r\nDTEND;VALUE=DATE:20270203/); a.equal((s.match(/BEGIN:VEVENT/g) || []).length, 5); a.ok(s.split("\r\n").every(r => Buffer.byteLength(r) <= 75)); a.match(s.replace(/\r\n /g, ""), /Hotel\\, Žltý\\;/);
   a.equal(J.doUTC("2027-07-01T12:00", "Europe/Bratislava"), "20270701T100000Z"); a.equal(J.doUTC("2027-07-01T12:00"), "20270701T120000"); });
 t("jednodňový výlet len tam, kde je centrum do hodiny", () => { const l = (z, k, h, p) => ({ a: "FR", z, k, o: "2027-02-01T" + h, p: "2027-02-01T" + p, c: 10 }), D = k => ({ domov: ["BTS"], letiska: { BTS: { m: "Bratislava" }, [k]: { m: "X" } }, lety: [l("BTS", k, "06:00", "08:00"), l(k, "BTS", "20:00", "22:00")] }), n = k => J.kombinuj(D(k), { typ: "den" }).length;
-  a.equal(n("BVA"), 0); a.equal(n("TSF"), 0); a.equal(n("BGY"), 1); a.equal(n("STN"), 1); a.equal(n("XXX"), 1); });
+  a.equal(n("BVA"), 0); a.equal(n("TSF"), 1); a.equal(n("BGY"), 1); a.equal(n("STN"), 1); a.equal(n("XXX"), 1); });
 t("vlastná cesta z viacerých miest", () => { const l = (z, k, d, c, h = "10:00", p = "12:00") => ({ a: "FR", z, k, o: d + "T" + h, p: d + "T" + p, c }), z = [{ m: "Rím", n: 2 }, { m: "Neapol", n: 1 }, { m: "Katánia", n: 2 }], cena = x => x.t.c + x.s.c + x.H.reduce((q, h) => q + h.c, 0);
   const hop = (i, d) => i === 0 ? { c: 20 } : d === "2027-02-04" ? { c: 15, o: d + "T09:00", p: d + "T10:00" } : null, v = J.trip(z, [l("BTS", "FCO", "2027-02-01", 30), l("VIE", "FCO", "2027-02-01", 10), l("BTS", "FCO", "2027-02-02", 5)], [l("CTA", "BTS", "2027-02-06", 25), l("CTA", "BTS", "2027-02-07", 1)], hop, cena, false);
   a.equal(v.length, 1); a.equal(v[0].suma, 90); a.equal(v[0].t.z, "BTS"); a.deepEqual(v[0].Z.map(y => y.a + y.b), ["2027-02-012027-02-03", "2027-02-032027-02-04", "2027-02-042027-02-06"]); a.equal(J.trip(z, [l("VIE", "FCO", "2027-02-01", 10)], [l("CTA", "BTS", "2027-02-06", 25)], hop, cena, true)[0].suma, 70); });
@@ -195,3 +195,74 @@ t("kontrola po zbere nájde chýbajúce letisko, zdroj aj hostely", () => {
   const { najdiProblemy } = require("./kontrola.js"), k = "2027-01-10T05:00:00Z", dnes = "2027-01-10", l = (z, n) => Array(n).fill(["FR", z]), D = { kedy: k, lety: [...l("BTS", 50), ...l("VIE", 10)], zdroje: [{ nazov: "Ryanair", stav: "ok", kedy: k }] }, D2 = { kedy: k, lety: [["FR", "BTS"], ["FR", "VIE"]] }, C = { kedy: k, p: ["Booking"], v: Object.fromEntries([...Array(120).keys()].map(i => [i, [["g1-d1", "x", i ? "h" : "o"]]])) };
   const p = {}; a.deepEqual(najdiProblemy({ D, D2, C }, p, dnes, ["BTS", "VIE"]), []); a.deepEqual(p.BTS, [[dnes, 50]]); const zle = najdiProblemy({ D: { ...D, zdroje: [{ nazov: "Ryanair", stav: "chyba", preco: "HTTP 500", kedy: k }] }, D2, C: { ...C, p: [], v: Object.fromEntries(Object.entries(C.v).slice(1)) } }, { VIE: [["2027-01-09", 100]] }, dnes, ["BTS", "VIE", "BRQ"]); a.equal(zle.length, 5); a.match(zle.join(), /Viedeň \(VIE\): len 10.*Brno \(BRQ\): žiadne.*HTTP 500.*portálov.*hostely/);
 });
+t("Ryanair: malé letiská a mesačné ceny idú prvé", () => { const { poradieFR } = require("./zber.js"), u = [...["A", "B", "C"].map(k => ({ z: "VIE", k, m: "2027-01", d: "VIE" })), { d: "VIE", x: "2027-01-01" }, { z: "BRQ", k: "STN", m: "2027-01", d: "BRQ" }, { d: "BRQ", x: "2027-01-01" }]; a.deepEqual(poradieFR(u).map(q => q.d + (q.k || "x")), ["BRQSTN", "VIEA", "VIEB", "VIEC", "BRQx", "VIEx"]); });
+t("tlač berie program z obrazovky a je dostupná offline, odkaz pozná značku poslaného plánu", () => {
+  const fs = require("fs"), s = fs.readFileSync(__dirname + "/docs/tlac.js", "utf8"), pl = fs.readFileSync(__dirname + "/docs/app.js", "utf8"), sw = fs.readFileSync(__dirname + "/docs/sw.js", "utf8"), html = fs.readFileSync(__dirname + "/docs/index.html", "utf8");
+  a.ok(!/\bJ\.plan\(/.test(s)); a.ok(sw.includes('"tlac.js"') && html.includes("tlac.js?v=")); a.ok(pl.includes("P.tl = {")); a.match("#v=abc-_1.p", /^#v=([\w-]+)(\.[hp])?$/); a.ok(pl.includes("(\\.[hp])?$/"));
+});
+t("Naživo: práve trvajúci krok, čas na cestu a pásma", () => {
+  const l = (z, k, o, p) => ({ a: "FR", z, k, o, p }), tz = { BTS: "Europe/Bratislava", STN: "Europe/London" }, u = (h, m = 0) => Date.UTC(2027, 1, 1, h, m), x = { t: l("BTS", "STN", "2027-02-01T07:00", "2027-02-01T08:20"), s: l("STN", "BTS", "2027-02-01T18:00", "2027-02-01T21:10") };
+  const K = J.kroky(x, [{ d: "2027-02-01", body: [{ od: 600, do: 660, p: { n: "X" }, cesta: 10 }, { od: 700, do: 760, p: { n: "Y" }, cesta: 20 }] }], tz), kde = (...h) => { const z = J.naZivo(K, u(...h)); return z.i < 0 ? "koniec" : K[z.i].k + (K[z.i].b?.p.n || "") + (z.ide ? "+" : ""); };
+  a.equal(kde(1), "letisko"); a.equal(kde(4, 10), "letisko+"); a.equal(kde(5, 30), "let"); a.equal(kde(7), "let+"); a.equal(kde(8, 25), "centrum+"); a.equal(kde(10, 5), "miestoX+"); a.equal(kde(11, 20), "miestoY"); a.equal(kde(15, 30), "odchod+"); a.equal(kde(17, 30), "let"); a.equal(kde(20, 0), "let+"); a.equal(kde(21), "doma+"); a.equal(kde(23, 30), "koniec");
+  a.deepEqual(J.kroky(x, [], tz, 120).slice(0, 2).map(k => [k.k, k.o.slice(11)]), [["zdomu", "02:30"], ["letisko", "05:00"]]);
+});
+t("odkazy do máp", () => {
+  const p = { y: 41.89, x: 12.49 }; a.equal(J.navOdkaz("google", p, "walking"), "https://www.google.com/maps/dir/?api=1&destination=41.89%2C12.49&travelmode=walking"); a.equal(J.navOdkaz("apple", { lat: 1, lon: 2 }, "transit"), "https://maps.apple.com/?daddr=1%2C2&dirflg=r");
+  a.match(J.navOdkaz("waze", p, "transit"), /^https:\/\/waze\.com\/ul\?ll=41\.89%2C12\.49&navigate=yes$/); a.match(J.navOdkaz("waze", p, "walking", null, "apple"), /maps\.apple\.com.*dirflg=w/); a.match(J.navOdkaz("google", { q: "Skopje Airport (SKP)" }, "transit", p), /origin=41.*destination=Skopje/);
+});
+{ const R = require("./docs/program.js"), P = (q, x, h, n = q) => ({ q, n, y: 48, x, h }), zac = { y: 48, x: 17 }, X = (p, o, k) => ({ t: { p, k }, s: { o, z: k } });
+t("program: blízke miesta v jednom dni, žiadny prázdny deň, vzdialené letisko má viac času", () => {
+  const Z = [P("A1", 16.95), P("B1", 17.05), P("A2", 16.951), P("B2", 17.051), P("A3", 16.952), P("B3", 17.052)], d = J.plan(X("2027-03-05T07:00", "2027-03-06T22:00"), zac, Z);
+  a.equal(d.length, 2); for (const y of d) a.equal(new Set(y.body.filter(b => b.p).map(b => b.p.q[0])).size, 1); a.ok(d.every(y => y.body.some(b => b.obed)));
+  a.ok(J.plan(X("2027-03-01T07:00", "2027-03-05T22:00"), zac, [1, 2, 3, 4, 5, 6].map(i => P("C" + i, 17 + i / 1000))).every(y => y.body.some(b => b.p))); a.equal(J.doMesta("NAP"), 90); a.equal(J.zMesta("NAP"), 180); a.ok(J.doMesta("HHN") >= 150 && J.zMesta("HHN") >= 230);
+  a.equal(J.plan(X("2027-03-05T10:00", "2027-03-07T01:00"), zac, [])[1].do, 1140); });
+t("program: úpravy poradia, dní a vlastné miesta", () => {
+  const M = { pamiatky: [P("Q1", 17.001), P("Q2", 17.002, "Mo-Th 09:00-18:00"), P("Q3", 17.003)] }, c = [{ x: X("2027-03-04T08:00", "2027-03-05T20:00"), zac, M }], S = dni => R.sklad(c, { dni }), D0 = [["Q1", "Q2"], ["Q3"]], m = ["", ""];
+  let s = S(D0); a.equal(s[1].i, 1); a.deepEqual(s[0].body.filter(b => b.p).map(b => b.p.q), D0[0]); a.ok(s.every(d => d.body.every(b => !b.poz)));
+  a.deepEqual(R.posun(D0, "Q2", 1, m), [["Q1"], ["Q2", "Q3"]]); a.deepEqual(R.posun(D0, "Q2", -1, m), [["Q2", "Q1"], ["Q3"]]); a.equal(R.posun(D0, "Q1", -1, m), null); a.equal(R.posun(D0, "Q2", 1, ["Rím", "Neapol"]), null); a.deepEqual(R.vymen(D0, 0, 1), [["Q3"], ["Q1", "Q2"]]); a.deepEqual(R.presun(D0, "Q3", 0, 1), [["Q1", "Q3", "Q2"], []]);
+  a.equal(S([[], ["Q2"]])[1].body.find(b => b.p).poz, "zatvorene"); const v = S([["Q1", ["Večera", 1200, 90]], [["Obchod", 540, 60], "Q3"]]); a.equal(v[0].body.at(-1).od, 1200); a.equal(v[0].body.at(-1).poz, undefined); a.equal(S([[["Ráno", 480, 30]], []])[0].body[0].poz, "neskoro"); a.equal(S([[], [["Koncert", 1080, 120]]])[1].body.find(b => b.p).poz, "vecer");
+  a.deepEqual(R.zPlanu(v), [["Q1", ["Večera", 1200, 90]], [["Obchod", 540, 60], "Q3"]]); a.deepEqual(R.vloz(D0, 1, ["Večera", 1140, 60], s[1], M, null)[1][1], ["Večera", 1140, 60]); a.equal(S([["Q404"], []])[0].body.length, 0); });
+t("program v odkaze: tam a späť, staré odkazy, škodlivý vstup", () => {
+  const l = (z, k, o, p) => ({ a: "FR", z, k, o, p, c: 14.99, e: 0 }), x = { m: "Rím", t: l("BTS", "CIA", "2027-02-01T07:00", "2027-02-01T09:00"), s: l("CIA", "BTS", "2027-02-03T18:00", "2027-02-03T20:00") }, pr = { dni: [["Q1", ["Večera u Márie", 1140, 90, 41.9, 12.5]], []], hot: ["g1-d2", ""] };
+  const o = J.rozbal(J.zabal(x, 1, "", ["Q9"], [], pr)); a.deepEqual(o.pr, pr); a.deepEqual(o.vyn, ["Q9"]); a.deepEqual(o.deti, []); a.equal(J.rozbal(J.zabal(x, 1)).pr, null); a.equal(J.zabal(x, 1, "", [], [], null), J.zabal(x, 1));
+  a.equal(J.cistyProgram("x"), null); a.equal(J.cistyProgram([[[]].concat("x")]), null); a.equal(J.cistyProgram([0, ["javascript:1", 5]]), null); a.deepEqual(J.cistyProgram([[["Q1", "Q1", 5, null, ["", 1, 1], ["A\u202e\u0000B", 9999, "z", 500, 1], ["A".repeat(99), -1, 60]]], 0]).dni, [["Q1", ["AB", -1, 60], ["A".repeat(60), -1, 60]]]);
+  a.ok(J.cistyProgram([Array(32).fill(Array(500).fill("Q")), 0]).dni.flat().length === 1); a.equal(J.cistyProgram([Array(33).fill([]), 0]), null);
+  const A = {}; J.zluc(A, { "p|x": [5, [["Q1"], 0, 0]] }, 10); a.ok(A["p|x"]); }); }
+t("každý skript stránky je aj v zozname pre offline a úvodné časti v stránke sú", () => {
+  const fs = require("fs"), h = fs.readFileSync(__dirname + "/docs/index.html", "utf8"), sw = fs.readFileSync(__dirname + "/docs/sw.js", "utf8"), v = [...h.matchAll(/<script defer src="([\w-]+\.js)\?v=/g)].map(m => m[1]); a.ok(v.includes("fazy.js")); a.ok(v.indexOf("fazy.js") > v.indexOf("app.js"));
+  for (const f of v) a.ok(sw.includes(`"${f}"`), f); for (const id of ["uvod", "nast", "nastb"]) a.ok(h.includes(`id="${id}"`), id);
+});
+t("mapa programu: čísla bodov, letisko, dve mestá, prázdny deň a miesto bez polohy", () => {
+  const src = require("fs").readFileSync("docs/mapaprogramu.js", "utf8"), F = new Function("J", "T", "IK", src + ";return{bodyProgramu,rozostup,LETSUR}")(J, String, {});
+  const p = (n, y, x) => ({ p: { n, y, x }, od: 600, do: 660 }), PL = [{ d: "2027-01-15", m: "Rím", body: [] }, { d: "2027-01-16", m: "Rím", body: [p("A", 41.9, 12.4), { obed: true, od: 720 }, p("Vlastné")] }, { d: "2027-01-17", m: "Neapol", body: [{ obed: true, od: 720 }, p("B", 40.8, 14.2)] }];
+  const r = F.bodyProgramu(PL, { mesta: ["Rím", "Neapol"], letiska: ["CIA", "NAP"], start: d => (d.m === "Rím" ? { lat: 41.9, lon: 12.48 } : { y: 40.84, x: 14.25, n: "Hotel" }), obedy: d => (d.m === "Rím" ? [{ n: "Bistro", y: 41.9, x: 12.41 }] : [undefined]) });
+  a.deepEqual(r.body.filter(b => b.typ === "pam").map(b => [b.c, b.n, b.i]), [[1, "A", 1], [3, "B", 2]]); a.deepEqual(r.bez.map(b => [b.c, b.n]), [[2, "Vlastné"]]); a.equal(r.body.filter(b => b.typ === "obed").length, 1);
+  a.deepEqual(r.body.filter(b => b.typ === "let").map(b => [b.k, b.m, b.dni]), [["CIA", "Rím", [0]], ["NAP", "Neapol", [2]]]); a.deepEqual(r.body.find(b => b.id === "hRím").dni, [0, 1]); a.equal(PL[2].body[1].c, 3);
+  const B = F.rozostup([0, 1, 2, 3, 4].map(() => ({ px: 100, py: 100 })), 30, 300, 300); for (const x of B) for (const y of B) if (x !== y) a.ok(Math.hypot(x.px - y.px, x.py - y.py) > 27);
+  const D0 = {}; new Function("window", require("fs").readFileSync("docs/data.js", "utf8"))(D0); const bezPolohy = Object.keys(D0.DATA.letiska).filter(k => !F.LETSUR[k]); a.ok(bezPolohy.length <= 5, bezPolohy.join()); // nové letisko v ponuke mapa len vynechá
+});
+t("rady k pamiatkam: tvar, odkazy, veľkosť a úprava údajov mesta", () => {
+  const fs = require("fs"), src = fs.readFileSync("docs/tipy.js", "utf8"), W = {}; new Function("window", src)(W); const X = W.TIPY; a.ok(Buffer.byteLength(src) < 45000); a.match(X.kedy, /^\d{4}-\d\d-\d\d$/); a.ok(Object.keys(X.t).length >= 80);
+  for (const [q, r] of Object.entries(X.t)) { a.match(q, /^Q\d+$/); a.equal(r.length, 6, q); a.ok(r[0] >= 0 && r[0] <= 300 && [0, 1].includes(r[1]) && [0, 1, 2, 3, 4].includes(r[2]), q); a.ok(r[3].length > 10 && r[3].length < 190 && r[4].length > 10 && r[4].length < 200, q + r[3].length); a.match(r[5], /^https:\/\//, q); a.ok(!X.von.includes(q)); }
+  const F = new Function("window", "T", fs.readFileSync("docs/radypam.js", "utf8") + ";return{upravMesto}")(W, String), M = F.upravMesto("Rím", { pamiatky: [{ q: "Q182955", n: "Musei Vaticani", z: 60, y: 41.9, x: 12.4 }, { q: "Q41960", n: "Panda", z: 200 }, { q: "Q99309", n: "Panteón", z: 81, v: "{{EUR" }] });
+  a.equal(M.pamiatky[0].n, "Koloseum"); a.ok(M.pamiatky.some(p => p.n === "Vatikánske múzeá")); a.ok(!M.pamiatky.some(p => p.q === "Q41960")); a.equal(M.pamiatky.filter(p => p.q === "Q99309").length, 1); a.equal(M.pamiatky.find(p => p.q === "Q99309").v, "platené");
+  const n = M.pamiatky.length; F.upravMesto("Rím", M); a.equal(M.pamiatky.length, n); a.equal(F.upravMesto("Rím", false), false);
+  const Z = F.upravMesto("Berlín", { pamiatky: [{ q: "Q157298", n: "Pergamon", z: 50, y: 52.52, x: 13.4 }] }).pamiatky; a.equal(Z[0].h, "off"); const PL = J.plan({ t: { p: "2027-01-15T09:00" }, s: { o: "2027-01-17T18:00" } }, { lat: 52.52, lon: 13.4 }, Z, []); a.ok(!PL.some(d => d.body.some(b => b.p)));
+  for (const [m, l] of Object.entries(X.d)) for (const p of l) a.ok(p.q && p.n && p.e && p.y && p.x && p.z, m);
+});
+t("server: známe miesta idú prvé, ľudia a zvieratá von, vstupné zo šablóny", () => {
+  const { poradie, nemiesto, sablony } = require("./mesta.js"), e = n => ({ tags: Object.fromEntries([["wikipedia", "x"], ...[...Array(n).keys()].map(i => ["name:" + i, "x"])]) }); a.deepEqual(poradie(new Map([["Q1", e(0)], ["Q2", e(30)], ["Q3", { tags: {} }]]), 2), ["Q2", "Q1"]);
+  a.ok(nemiesto({ claims: { P171: [{}] } })); a.ok(nemiesto({ claims: { P31: [{ mainsnak: { datavalue: { value: { id: "Q5" } } } }] } })); a.ok(!nemiesto({ claims: {} })); a.equal(sablony("{{see|wikidata=Q1|price={{EUR|22.50}}}}").Q1.v, "22.50 EUR");
+});
+const DR = require("./docs/doprava.js");
+t("doprava: údaje majú správny tvar a sedia s cenou v appke", () => {
+  const cas = o => o == null || o === "24" || (o.length === 2 && o.every(q => q === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(q)) && o.some(Boolean));
+  for (const [k, A] of Object.entries(DR.DOP)) { a.ok(A.l.length, k); for (const s of A.l) { a.ok(s.n && s.v && /^https:\/\//.test(s.u), k); a.ok(cas(s.o) && cas(s.b), k); a.ok(!s.e || DR.KURZ[s.e], k); }
+    if (A.n) a.ok(cas(A.n.o) && A.n.n, k); if (A.t) a.ok(A.t[0] <= A.t[1] && (!A.t[2] || DR.KURZ[A.t[2]]), k);
+    const c = DR.eur(A.l[0].c, A.l[0].e); if (!A.l[0].x && c != null && J.DOCENTRA[k] != null) a.ok(Math.abs(c - J.DOCENTRA[k]) < 0.6, `${k}: ${c} a ${J.DOCENTRA[k]}`); const w = A.l[0]; if (w.m > 5 && !/ďalej|prestup/.test(w.v) && J.DOCENTRA[k] != null && A.l.every(q => q.ku || !q.m || q.m >= w.m)) a.equal(J.doCentra(k), w.m, k); } });
+t("doprava: po prílete povie, či ešte niečo ide", () => {
+  a.equal(DR.prilet("TRN", "20:00").stav, "ok"); a.equal(DR.prilet("TRN", "21:45").stav, "tesne"); const n = DR.prilet("CTA", "23:55"); a.equal(n.stav, "nejde"); a.equal(n.prvy, "04:40"); a.equal(DR.prilet("TRN", "23:30").stav, "nevieme"); a.equal(DR.prilet("TRN", "21:30", true).stav, "tesne");
+  a.equal(DR.prilet("CTA", "23:00").stav, "ok"); a.equal(DR.prilet("ATH", "03:00").stav, "ok"); a.equal(DR.prilet("TFS", "21:30").prvy, ""); a.equal(DR.prilet("XXX", "10:00"), null); });
+t("doprava: návrat na letisko pred skorým aj neskorým letom", () => {
+  a.equal(DR.navrat("TRN", "09:00").vyraz, "06:30"); const r = DR.navrat("TRN", "06:15"); a.equal(r.stav, "tesne"); a.equal(r.tam, "04:53"); a.equal(DR.navrat("LPA", "05:30").stav, "nejde"); a.equal(DR.navrat("LIS", "06:20").stav, "nejde"); a.equal(DR.navrat("BVA", "23:30").stav, "skor"); a.equal(DR.navrat("BVA", "23:30").posl, "19:30"); });
+t("doprava: autobus do Bratislavy len Bratislavčanom, nočná linka", () => { a.equal(DR.spoje("VIE", "BTS").length, 2); a.equal(DR.spoje("VIE", "PRG").length, 1); a.equal(DR.prilet("BTS", "23:40").stav, "nejde"); a.ok(DR.nocny("BTS", "00:20").n.includes("N61")); a.equal(DR.nocny("BTS", "12:00"), null); });

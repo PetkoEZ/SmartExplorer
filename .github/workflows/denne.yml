@@ -22,7 +22,7 @@ jobs:
       - run: echo "LETENKY_DIR=$RUNNER_TEMP/letenky" >> "$GITHUB_ENV"; echo "LETENKY_STIAHNUTE=$RUNNER_TEMP/letenky/stiahnute" >> "$GITHUB_ENV"
       # Slovo „znova“ v .github/spusti vynúti nový zber, aj keď dnes už prebehol. Platí len pre ručné spustenie, nie pre rozvrh.
       - if: github.event_name == 'push'
-        run: grep -q "^znova" .github/spusti && echo "ZNOVA=--znova" >> "$GITHUB_ENV" || true
+        run: Z=$(grep -oE "^znova(=[A-Z0-9]{2})?" .github/spusti | head -1); [ -n "$Z" ] && echo "ZNOVA=--$Z" >> "$GITHUB_ENV" || true
       - run: node zamok.js otvor
         env: { UPOZORNENIA: "${{ secrets.UPOZORNENIA }}" }
       - name: Stav kľúčov

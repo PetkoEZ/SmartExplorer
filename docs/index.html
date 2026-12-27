@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://services-api.ryanair.com https://api.open-meteo.com https://archive-api.open-meteo.com; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src blob:; img-src 'self' data: blob: https://dynamic-media-cdn.tripadvisor.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://services-api.ryanair.com https://api.open-meteo.com https://archive-api.open-meteo.com https://commons.wikimedia.org https://upload.wikimedia.org; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src blob:; img-src 'self' data: blob: https://dynamic-media-cdn.tripadvisor.com https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lovec úletov">
 <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme:light)">
@@ -22,17 +22,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="icon" href="ikona-192.png" sizes="192x192">
-<link rel="stylesheet" href="styl.css?v=42">
+<link rel="stylesheet" href="styl.css?v=43">
 <link rel="preload" as="script" href="data.js">
 </head>
 <body>
 <header>
-  <div class="hlava"><h1 id="nadpis">Kam vyrazíme?</h1><span id="beta" class="beta">beta</span><button id="stav" type="button" role="status">Načítavam…</button></div>
+  <div class="hlava"><img class="znak" src="logo.svg" alt="" width="40" height="40"><h1 id="nadpis">Kam vyrazíme?</h1><span id="beta" class="beta">beta</span><button id="stav" type="button" role="status">Načítavam…</button><button id="nastb" type="button" class="kruh" aria-label="Nastavenia a účet"></button></div>
   <nav id="nav" aria-label="Hlavné menu"></nav>
 </header>
 <main>
   <div id="oznamy"></div>
   <p id="pozor" hidden></p>
+  <div id="uvod"></div>
   <div id="lety">
     <div class="seg" id="druh"><button type="button" data-typ="den">1 deň</button><button type="button" data-typ="viac">Viac dní</button><button type="button" data-typ="dve">2 mestá</button><button type="button" data-typ="trip">Okruh</button></div>
     <div id="kam"><span id="hlik"></span><input id="hladaj" type="text" role="combobox" aria-label="Kam" aria-expanded="false" aria-controls="hlnas" aria-autocomplete="list" placeholder="Kam? Mesto alebo krajina" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" id="hlx" aria-label="Zrušiť hľadanie" hidden></button><ul id="hlnas" role="listbox" aria-label="Kam" hidden></ul></div>
@@ -56,6 +57,7 @@
     <button id="viac" type="button" hidden>Zobraziť viac</button>
   </div>
   <section id="ulo" hidden></section>
+  <section id="nast" hidden></section>
   <section id="plan" hidden></section>
   <section id="byt" hidden>
     <div id="sumar" hidden></div>
@@ -117,32 +119,38 @@
   <div class="pd"><button id="reset" type="button">Zrušiť</button><button id="ukazb" type="button" class="hl" data-zavri>Zobraziť</button></div>
 </dialog>
 <dialog id="panel" class="panel" aria-labelledby="paneln"><div class="ph"><h2 id="paneln"></h2><button type="button" class="kruh" data-zavri aria-label="Zavrieť"></button></div><div class="pt" id="panelt"></div></dialog>
-<script defer src="jadro.js?v=42"></script>
-<script defer src="en.js?v=42"></script>
-<script defer src="jazyk.js?v=42"></script>
-<script defer src="verzia.js?v=42"></script>
-<script defer src="fotky.js?v=42"></script>
-<script defer src="miesta.js?v=42"></script>
-<script defer src="rady.js?v=42"></script>
-<script defer src="rady-en.js?v=42"></script>
-<script defer src="ucet-nastavenie.js?v=42"></script>
-<script defer src="ucet.js?v=42"></script>
-<script defer src="upozornenia.js?v=42"></script>
-<script defer src="doklady.js?v=42"></script>
-<script defer src="vyvojar.js?v=42"></script>
-<script defer src="trip.js?v=42"></script>
-<script defer src="okruh.js?v=42"></script>
-<script defer src="deti.js?v=42"></script>
-<script defer src="hotely.js?v=42"></script>
-<script defer src="predajca.js?v=42"></script>
-<script defer src="vycuc.js?v=42"></script>
-<script defer src="odchod.js?v=42"></script>
-<script defer src="miesto.js?v=42"></script>
-<script defer src="app.js?v=42"></script>
-<script defer src="pamat.js?v=42"></script>
-<script defer src="prevas.js?v=42"></script>
-<script defer src="oblubene.js?v=42"></script>
-<script defer src="hladaj.js?v=42"></script>
-<script defer src="formy.js?v=42"></script>
+<script defer src="jadro.js?v=43"></script>
+<script defer src="en.js?v=43"></script>
+<script defer src="jazyk.js?v=43"></script>
+<script defer src="verzia.js?v=43"></script>
+<script defer src="fotky.js?v=43"></script>
+<script defer src="miesta.js?v=43"></script>
+<script defer src="rady.js?v=43"></script>
+<script defer src="rady-en.js?v=43"></script>
+<script defer src="ucet-nastavenie.js?v=43"></script>
+<script defer src="ucet.js?v=43"></script>
+<script defer src="upozornenia.js?v=43"></script>
+<script defer src="doklady.js?v=43"></script>
+<script defer src="vyvojar.js?v=43"></script>
+<script defer src="trip.js?v=43"></script>
+<script defer src="okruh.js?v=43"></script>
+<script defer src="deti.js?v=43"></script>
+<script defer src="hotely.js?v=43"></script>
+<script defer src="predajca.js?v=43"></script>
+<script defer src="vycuc.js?v=43"></script>
+<script defer src="odchod.js?v=43"></script>
+<script defer src="miesto.js?v=43"></script>
+<script defer src="app.js?v=43"></script>
+<script defer src="program.js?v=43"></script>
+<script defer src="tlac.js?v=43"></script>
+<script defer src="mapaprogramu.js?v=43"></script>
+<script defer src="radypam.js?v=43"></script>
+<script defer src="pamat.js?v=43"></script>
+<script defer src="prevas.js?v=43"></script>
+<script defer src="oblubene.js?v=43"></script>
+<script defer src="hladaj.js?v=43"></script>
+<script defer src="formy.js?v=43"></script>
+<script defer src="naceste.js?v=43"></script>
+<script defer src="fazy.js?v=43"></script>
 </body>
 </html>

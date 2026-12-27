@@ -25,7 +25,7 @@ function pamPopis(z) {
 }
 const pamPlati = z => { const d = dnesD(); try { return z.typ === "byt" ? !!z.bmesto && z.bod >= d && !!pamPopis(z) : z.typ === "trip" ? z.cesta.length > 0 && z.cesta.every(y => typeof y.m === "string") : ["den", "viac", "dve"].includes(z.typ) && !((z.do || z.od) < d) && !!pamPopis(z); } catch { return false; } }, pamHladania = () => PAM.h.filter(pamPlati);
 function pamOtvor(z) {
-  if ($("filtre").open) $("filtre").close(); if ($("panel").open) $("panel").close();
+  if ($("filtre").open) $("filtre").close(); if ($("panel").open) $("panel").close(); histDalej(z.typ === "byt" ? "byt" : "vyl");
   if (z.typ === "byt") { vylet = null; vybrany = null; navratV = null; for (const k of PAMB) S[k] = z[k]; S.typ = "byt"; $("bform").open = false; }
   else if (z.typ === "trip") { S.cesta = z.cesta.map(y => ({ ...y })); TRV.vyb = ""; S.typ = "trip"; S.pohlad = "zoznam"; }
   else { for (const k of PAMK) S[k] = structuredClone(z[k] ?? ZAKLAD[k]); S.typ = z.typ; S.pohlad = "zoznam"; ukaz = 30; }
@@ -97,7 +97,7 @@ function zdielPanel(o) {
   panel(T("Zdieľať"), () => {
     const O = [el("p", "sprava", text)], w = el("div", "kup stlpec zdk"), wa = ext("WhatsApp", "https://wa.me/?text=" + encodeURIComponent(text + "\n" + u), "slabe"); wa.prepend(ik("sprava"));
     if (sys) w.append(tlac(T("Messenger a iné appky"), async e => { const b = e.currentTarget; if (!await posun({ title: o.nadpis, text, url: u })) skop(b, text + "\n" + u); }, "hl", "zdiel"));
-    w.append(wa, tlac(el("span", "", T("Kopírovať odkaz")), e => skop(e.currentTarget, u), "", "odkaz")); O.push(w);
+    w.append(wa, tlac(el("span", "", T("Kopírovať odkaz")), e => skop(e.currentTarget, u), "", "odkaz")); if (o.tlac) w.append(tlac(T("Uložiť ako PDF alebo vytlačiť"), tlacPlan, "", "tlac")); O.push(w);
     if (o.obr) {
       O.push(el("h3", "", T("Obrázok do správy"))); if (nahlad) O.push(nahlad); else O.push(el("p", "meta", stavO === "zle" ? T("Obrázok sa nepodarilo vytvoriť.") : T("Kreslím obrázok…")));
       if (subor) { const q = el("div", "kup"); if (navigator.canShare?.({ files: [subor] })) q.append(tlac(T("Poslať obrázok"), async e => { const b = e.currentTarget; if (!await posun({ files: [subor], text: text + "\n" + u })) b.lastChild.textContent = T("Nepodarilo sa odoslať"); }, "", "zdiel")); if (!window.OBCHOD) { const a = el("a", "slabe", T("Uložiť obrázok")); a.href = url0.u; a.download = subor.name; q.append(a); } O.push(q); }
@@ -121,7 +121,7 @@ const cenaZo = () => T`cena z ${datum(D.kedy)}, môže sa zmeniť`;
 /* Zdieľanie výletu aj s vybraným hotelom. Pri kúpenom výlete sa zaplatená suma neposiela, pri lete mimo ponuky cenu nepoznáme. */
 function zdielVylet() {
   const x = P.x, h = hotelX(x, P.hotel), c = skutocna(x, h?.hotel || 0).suma, hotov = !!kupa(x) || !!P.chyba, cena = T`asi ${c} € ${pre()}`, nad = nazovV(x), riad = [termin(x) + odkial0(x), ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])];
-  zdielPanel({ nadpis: `${nad}, ${termin(x)}`, riadky: hotov ? [] : [`${cena}${x.noci && !h ? T(", bez hotela") : ""} (${T("letenky")} ${Math.round(letenky(x) * S.osob)} €), ${cenaZo()}`, ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])].map(mena), hash: "#v=" + J.zabal(x, S.osob, P.hotel, P.vyn, detiOdkaz()), mesto: x.m,
+  zdielPanel({ nadpis: `${nad}, ${termin(x)}`, riadky: hotov ? [] : [`${cena}${x.noci && !h ? T(", bez hotela") : ""} (${T("letenky")} ${Math.round(letenky(x) * S.osob)} €), ${cenaZo()}`, ...(h ? [T`Ubytovanie: ${h.h.n}`] : [])].map(mena), hash: "#v=" + J.zabal(x, S.osob, P.hotel || (!druhe(x) && h?.h?.k), P.vyn, detiOdkaz(), prgExtra()) + ".p", tlac: mozeTlacit(), mesto: x.m,
     obr: hotov ? null : () => obrazokVyletu({ mesto: x.m, nadpis: nad, riadky: riad, cena, malym: (x.noci && !h ? T("letenky a doprava, bez hotela") : x.noci ? T("letenky, doprava aj hotel") : T("letenky aj doprava")) + " · " + cenaZo() }) });
 }
 /* Vlastná cesta: v odkaze sú len mestá, počty nocí, vybraný termín, počet miest v lietadle a letisko odletu. Ceny si appka príjemcu vypočíta z jeho letísk. */

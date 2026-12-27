@@ -23,7 +23,7 @@ function okuRiadky() {
   for (const u of [...OKU].sort((a, b) => (J.ulOkruh(a.t).x.t.o < J.ulOkruh(b.t).x.t.o ? -1 : 1))) {
     const o = J.ulOkruh(u.t), n = J.najdi(D, o.x), c = n?.cena ?? u.h[u.h.length - 1][1], d = Math.round((c - u.h[0][1]) * S.osob), k = el("div", "ulr"), nah = el("span", "nah"), t = el("span"), cz = el("span", "cz"), f = fotka(o.z[0].m); if (f) nah.append(f);
     t.append(el("b", "", o.z.map(y => J.mn(y.m)).join(" → ")), el("small", "", `${datum(o.x.t.o)} – ${datum(o.x.s.o)}`)); t.append(!n ? el("small", "hore", T("let teraz nie je v ponuke")) : d ? el("small", d < 0 ? "dole" : "hore", T`${d < 0 ? "↓" : "↑"} ${Math.abs(d)} € od uloženia`) : el("small", "", T("cena sa nezmenila")));
-    cz.append(el("b", "", `${Math.round(c * S.osob)} €`), el("small", "", T("letenky"))); const b = tlac("", () => { if (prijmiCestu(u.t.split(".")[0])) { OKR.sam = true; kresli(); scrollTo(0, 0); } }); b.append(nah, t, cz);
+    cz.append(el("b", "", `${Math.round(c * S.osob)} €`), el("small", "", T("letenky"))); const b = tlac("", () => { histDalej("vyl"); if (prijmiCestu(u.t.split(".")[0])) { OKR.sam = true; kresli(); scrollTo(0, 0); } }); b.append(nah, t, cz);
     k.append(b, srdce(true, () => { OKU = OKU.filter(y => y.id !== u.id); return false; }, o.z.map(y => J.mn(y.m)).join(" → "))); O.push(k);
   } O.push(el("p", "meta", T("Pri okruhu strážime letenky z domu a domov. Doprava medzi mestami má stálu cenu."))); return O;
 }
