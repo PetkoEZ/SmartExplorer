@@ -1,1 +1,1 @@
-window.MEDZI=Object.assign(window.MEDZI||{},{"Tuzla":{"kedy":"2026-12-27T21:36:40.488Z","t":{}}});
+window.MEDZI=Object.assign(window.MEDZI||{},{"Tuzla":{"kedy":"2026-12-28T14:22:34.095Z","t":{"TZL|CGN":[["W6","2027-01-03T16:40","2027-01-03T18:50",188,0]]}}});
