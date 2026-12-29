@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Súkromný stav upozornení na serveri: v repozitári je len zašifrovaný súbor stav-sukromny.enc (AES-256-GCM, kľúč z NTFY_TEMA).
    node zamok.js otvor | zamkni   Priečinok určuje LETENKY_DIR, nastavenie z appky je v tajnej hodnote UPOZORNENIA. */
-const fs = require("fs"), path = require("path"), C = require("crypto"), SUBOR = path.join(__dirname, "stav-sukromny.enc"), CO = ["stav.json", "sukromne.json"];
+const fs = require("fs"), path = require("path"), C = require("crypto"), SUBOR = process.env.STAV_SUKROMNY || path.join(__dirname, "stav-sukromny.enc"), CO = ["stav.json", "sukromne.json"];
 const kluc = (h, s) => C.scryptSync(h, s, 32);
 function zasifruj(t, h) { const s = C.randomBytes(16), iv = C.randomBytes(12), c = C.createCipheriv("aes-256-gcm", kluc(h, s), iv), d = Buffer.concat([c.update(t, "utf8"), c.final()]); return Buffer.concat([s, iv, c.getAuthTag(), d]).toString("base64"); }
 function desifruj(b, h) { const x = Buffer.from(b, "base64"), c = C.createDecipheriv("aes-256-gcm", kluc(h, x.subarray(0, 16)), x.subarray(16, 28)); c.setAuthTag(x.subarray(28, 44)); return Buffer.concat([c.update(x.subarray(44)), c.final()]).toString("utf8"); }
