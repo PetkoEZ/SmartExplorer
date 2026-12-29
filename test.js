@@ -258,6 +258,9 @@ t("doprava: údaje majú správny tvar a sedia s cenou v appke", () => {
   for (const [k, A] of Object.entries(DR.DOP)) { a.ok(A.l.length, k); for (const s of A.l) { a.ok(s.n && s.v && /^https:\/\//.test(s.u), k); a.ok(cas(s.o) && cas(s.b), k); a.ok(!s.e || DR.KURZ[s.e], k); }
     if (A.n) a.ok(cas(A.n.o) && A.n.n, k); if (A.t) a.ok(A.t[0] <= A.t[1] && (!A.t[2] || DR.KURZ[A.t[2]]), k);
     const c = DR.eur(A.l[0].c, A.l[0].e); if (!A.l[0].x && c != null && J.DOCENTRA[k] != null) a.ok(Math.abs(c - J.DOCENTRA[k]) < 0.6, `${k}: ${c} a ${J.DOCENTRA[k]}`); const w = A.l[0]; if (w.m > 5 && !/ďalej|prestup/.test(w.v) && J.DOCENTRA[k] != null && A.l.every(q => q.ku || !q.m || q.m >= w.m)) a.equal(J.doCentra(k), w.m, k); } });
+t("doprava: appky na MHD majú platné odkazy", () => {
+  for (const m of Object.keys(DR.APPKY)) { const A = DR.appka(m); a.ok(A.n && (A.ios || A.android), m); if (A.ios) a.match(A.ios, /^https:\/\/apps\.apple\.com\/sk\/app\/id\d{9,10}$/, m); if (A.android) a.match(A.android, /\?id=[A-Za-z]\w*(\.\w+)+$/, m); }
+  for (const m of ["Rím", "Krakov", "Poprad", "Pafos"]) a.ok(DR.appka(m), m); a.equal(DR.appka("Tirana"), null); });
 t("doprava: po prílete povie, či ešte niečo ide", () => {
   a.equal(DR.prilet("TRN", "20:00").stav, "ok"); a.equal(DR.prilet("TRN", "21:45").stav, "tesne"); const n = DR.prilet("CTA", "23:55"); a.equal(n.stav, "nejde"); a.equal(n.prvy, "04:40"); a.equal(DR.prilet("TRN", "23:30").stav, "nevieme"); a.equal(DR.prilet("TRN", "21:30", true).stav, "tesne");
   a.equal(DR.prilet("CTA", "23:00").stav, "ok"); a.equal(DR.prilet("ATH", "03:00").stav, "ok"); a.equal(DR.prilet("TFS", "21:30").prvy, ""); a.equal(DR.prilet("XXX", "10:00"), null); });

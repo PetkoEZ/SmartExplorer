@@ -99,6 +99,94 @@ const DOPR = (() => {
     "Istanbul": { j: 46.2, e: "TRY", t: "Kúpte si kartu Istanbulkart, prestupy do dvoch hodín sú lacnejšie.|Get an Istanbulkart, transfers within two hours are cheaper." },
     "Bukurešť": { j: 3, d: 14, e: "RON", m: 90, t: "Plaťte kartou vo vozidle. Denný za 8 RON je bez metra, za 14 RON s metrom.|Pay by card on board. The RON 8 day ticket excludes the metro, RON 14 includes it.", u: "https://tpbi.ro/en/prices/" },
   };
+  /* Appka na dopravu v meste: [názov, číslo v App Store (0 = nie je), balík v Google Play ("" = nie je)]. Kľúč môže mať viac miest. Len appky dopravcov a miest, výnimkou sú Jakdojade a IDOS. Odkazy overené 29. 12. 2026. */
+  const APPKY = Object.fromEntries(Object.entries({
+    "Londýn": ["TfL Go", 1419541638, "uk.gov.tfl.gotfl"],
+    "Miláno": ["ATM Milano", 415637297, "it.atm.appmobile"],
+    "Rím": ["Atac Roma", 1544302659, "it.roma.atac.mobile"],
+    "Benátky": ["AVM Venezia", 1051672947, "net.pluservice.Actv"],
+    "Paríž": ["Île-de-France Mobilités", 484527651, "com.applidium.vianavigo"],
+    "Brusel": ["STIB-MIVB", 1325048789, "be.stib.mivb.mobile"],
+    "Varšava,Krakov,Gdansk": ["Jakdojade", 506795511, "com.citynav.jakdojade.pl.android"],
+    "Atény": ["OASA Telematics", 1104863353, "com.att.android.tfa"],
+    "Neapol": ["Unico Campania", 1504055273, "net.pluservice.unicoc"],
+    "Turín": ["TO Move", 1403883785, "it.to.gtt.tomove"],
+    "Solún": ["OSETH Bus", 6748433667, "com.amco.city.thessaloniki"],
+    "Dublin,Shannon": ["TFI Live", 1581820088, "com.trapezegroup.TFILive.nta"],
+    "Amsterdam,Eindhoven": ["9292", 556557690, "nl.negentwee"],
+    "Lisabon": ["CARRISway", 6450958568, "com.carris.passcard"],
+    "Porto": ["Anda", 6480051027, "pt.opt.anda"],
+    "Faro": ["Vamus Algarve", 6774577051, "pt.algarveAmi.move_me3"],
+    "Kolín nad Rýnom": ["KVB-App", 1441639226, "koeln.kvb.ticket.app"],
+    "Bukurešť": ["Info Transport Bucharest", 1454773234, "ro.stbsa"],
+    "Sofia": ["Sofia2Go", 6747072901, "com.sofiatraffic.sofiago"],
+    "Varna": ["busVarna", 0, "com.busvarna.android"],
+    "Štokholm": ["SL", 918418291, "com.sl.SLBiljetter"],
+    "Göteborg": ["Västtrafik To Go", 424903083, "com.vaesttrafik.vaesttrafik"],
+    "Helsinki": ["HSL", 1340229182, "fi.hsl.app"],
+    "Tallinn": ["Pilet.ee", 1518803712, "com.pilet.ee.live"],
+    "Riga": ["Rīgas satiksmes koda biļete", 1584070455, "com.flutter.rspassenger"],
+    "Vilnius": ["JUDU", 6477285112, "com.judu"],
+    "Berlín": ["BVG Fahrinfo", 284971745, "de.eos.uptrade.android.fahrinfo.berlin"],
+    "Hamburg": ["hvv", 501995569, "de.eos.uptrade.android.fahrinfo.hamburg"],
+    "Düsseldorf": ["Rheinbahn", 1583017950, "mentz.net.rheinbahn_journey_planner"],
+    "Stuttgart": ["VVS Mobil", 6464310701, "com.mentz.vvsmobile"],
+    "Norimberg": ["VGN Fahrplan & Tickets", 932422485, "com.mdv.VGNCompanion"],
+    "Bologna": ["Roger", 1444734244, "net.pluservice.roger"],
+    "Katánia": ["AMTS Smart Ticketing", 6474297769, "it.amts.mobile.customer"],
+    "Palermo": ["MyAMAT", 6478278474, "net.pluservice.amatpalermo"],
+    "Bari": ["Muvt", 1456106022, "net.pluservice.muvt"],
+    "Pisa": ["at bus", 1636455849, "com.ratp.toscane"],
+    "Terst": ["TPL FVG", 1481314758, "net.pluservice.tplfvg"],
+    "Cagliari": ["CTM BusFinder", 537254928, "biz.zetesis.busfinderdroid"],
+    "Malaga": ["EMT Málaga", 742179220, "es.ingenia.emt"],
+    "Palma de Mallorca": ["EMT Palma", 6739418294, "es.emtpalma.app"],
+    "Madrid": ["Metro de Madrid", 481638277, "es.metromadrid.metroandroid"],
+    "Valencia": ["EMT Valencia", 563794473, "es.emtvalencia.emt"],
+    "Barcelona": ["TMB App", 387847254, "com.geomobile.tmbmobile"],
+    "Sevilla": ["AppTUSSAM", 570963740, "com.geoactio.tussam"],
+    "Alicante": ["Alicante Bus", 0, "com.cuatroochenta.subusalicante"],
+    "Bilbao": ["Bilbobus", 454427933, "net.bilbao.bilbobusapp"],
+    "Zaragoza": ["Zaragoza Urban Buses", 546618215, ""],
+    "Tenerife": ["ten+móvil", 691945071, "com.metrotenerife.viamovil"],
+    "Gran Canaria": ["GuaguasLPA", 915709667, "com.desicsl.milinea"],
+    "Lanzarote": ["IntercityBus Lanzarote", 1489698096, "com.desicsl.iblz"],
+    "Malta": ["Tallinja", 1074287322, "com.mpt.tallinjaapp"],
+    "Larnaka,Pafos": ["Pame App", 1517815656, "app.meep.cyprus.pame"],
+    "Bratislava": ["IDS BK", 1360894243, "com.casperise.urbi.online.bid"],
+    "Košice,Poprad": ["Ubian", 1216229926, "eu.ubian"],
+    "Brno": ["DPMBinfo", 1269475431, "cz.dpmb.dpmbinfo"],
+    "Praha": ["PID Lítačka", 983071129, "cz.dpp.praguepublictransport"],
+    "Ostrava,Pardubice": ["IDOS", 473503749, "cz.mafra.jizdnirady"],
+    "Viedeň": ["WienMobil", 1107918142, "at.wienerlinien.wienmobillab"],
+    "Budapešť": ["BudapestGO", 916193835, "hu.webvalto.bkkfutar"],
+    "Kodaň": ["Rejsebillet", 1664432486, "dk.rejsekort.rejsebillet"],
+    "Oslo": ["Ruter", 993620197, "no.ruter.reise"],
+    "Bergen": ["Skyss Billett", 589500678, "no.wtw.mobillett.skyss"],
+    "Edinburgh": ["Bus & Tram", 6468092588, "travel.ticketless.app.lothian"],
+    "Manchester": ["Bee Network", 1669705230, "com.tfgm.beenetwork"],
+    "Liverpool": ["Merseytravel", 0, "com.mentz.mergullivrapp"],
+    "Birmingham": ["WM Bus mTicket", 1151163268, "com.justride.nxwm"],
+    "Bristol,Leeds": ["First Bus", 566586379, "com.firstgroup.first.bus"],
+    "Nottingham": ["NCTX Buses", 952687024, "uk.co.nctx.mobile"],
+    "Marseille": ["RTM", 734548463, "com.c4mprod.rtm"],
+    "Nice": ["Lignes d’Azur Mobile", 423316741, "fr.cityway.android.st2n"],
+    "Toulouse": ["Tisséo", 818553522, "fr.tisseo.android"],
+    "Lyon": ["TCL", 579379606, "com.micropole.android.tcl_mobile"],
+    "Bordeaux": ["TBM mobilités", 1492096341, "com.infotbm.tbm"],
+    "Nantes": ["Naolib", 502653639, "com.semitan.tan"],
+    "Ženeva": ["tpg", 421132153, "ch.tpg.android"],
+    "Bazilej": ["Basel & Regio", 509514142, "com.mdv.BVBCompanion"],
+    "Reykjavík": ["Klappið", 1522675092, "is.klappid"],
+    "Skopje": ["SkopjeBus", 6478974997, "com.modeshift.jsp"],
+    "Sarajevo": ["Javni prevoz KS", 1642530373, "org.msks.ticketsMobileApp"],
+    "Dubaj": ["DubaiTransport", 1214681230, "com.rta.suhail"],
+    "Izmir": ["ESHOT Mobil", 1287891299, "izmirbb.eshotmobile"],
+    "Antalya": ["Antalyakart", 1076290540, "kentkart.mobile.antalyakart"],
+    "Tel Aviv": ["Rav-Pass", 807807458, "co.hopon.client"],
+    "Kutaisi": ["Kutaisi Transport", 6553993165, "com.azry.pts.pis.kutaisi"],
+  }).flatMap(([m, a]) => m.split(",").map(q => [q, a])));
+  const appka = m => { const [n, i, a] = APPKY[m] || []; return n ? { n, ios: i ? "https://apps.apple.com/sk/app/id" + i : "", android: a ? "https://play.google.com/store/apps/details?id=" + a : "" } : null; };
   /* Hrubý kurz 12/2026, len na zaokrúhlenú cenu v eurách. */
   const KURZ = { CZK: 0.0408, HUF: 0.00273, GBP: 1.195, PLN: 0.225, DKK: 0.134, SEK: 0.0886, NOK: 0.0935, RON: 0.187, TRY: 0.0182, ALL: 0.0103, BAM: 0.511 };
   const min = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), cas = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
@@ -133,7 +221,7 @@ const DOPR = (() => {
   /* Pre mapu a navigáciu: { letisko, centrum } ako { y, x } alebo null. */
   const poloha = k => { const [a, b] = POLOHA[k] || [], p = q => (q ? { y: q[0], x: q[1] } : null); return { letisko: p(a), centrum: p(b) }; };
   const nocny = (k, hm) => { const n = DOP[k]?.n; return n && okno(n.o, min(hm))?.ide !== false ? n : null; };
-  return { DOP, LISTOK, POLOHA, poloha, KURZ, okno, prilet, navrat, nocny, eur, spoje, min, cas };
+  return { DOP, LISTOK, APPKY, appka, POLOHA, poloha, KURZ, okno, prilet, navrat, nocny, eur, spoje, min, cas };
 })();
 if (typeof module !== "undefined") module.exports = DOPR; else window.DOPR = DOPR;
 /* ---------- zobrazenie ---------- */
@@ -177,6 +265,7 @@ function dopKarta(x) {
   for (const q of l) {
     const A = DOPR.DOP[q], [prvy, ...ine0] = DOPR.spoje(q, dopDomov()); if (dve) k.append(el("p", "dpl", letisko(q))); k.append(dopSpoj(prvy, q)); k.append(...dopDocas(A, x));
     k.append(...[q === x.t.k && dopStav(dopPrilet(q, x.t.p.slice(11))), q === x.s.z && dopStav(dopNavrat(q, x.s.o.slice(11)))].filter(Boolean));
+    const ap = q === l.find(y => D.letiska[y]?.m === D.letiska[q]?.m) && dopAppka(q); if (ap) k.append(ap);
     const d = el("details", "uprav"), m = D.letiska[q]?.m, L = DOPR.LISTOK[m]; d.append(el("summary", "", T("Iný spoj, noc, taxi a lístok po meste"))); d.append(...ine0.map(s => dopSpoj(s))); const t = dopTaxi(q), n = A.n;
     if (n || n === 0) d.append(riadokDop(T("V noci"), n ? [dopT(n.n), n.o && n.o !== "24" && `${n.o[0]} – ${n.o[1]}`, n.c != null && dopMena(n.c, n.e)].filter(Boolean).join(" · ") : T("Verejná doprava nejde."))); if (t) d.append(riadokDop(T("Taxi"), t)); if (L && !(dve && q === l[1] && D.letiska[l[0]]?.m === m)) d.append(dopMesto(m, L)); if (d.children.length > 1) k.append(d);
   }
@@ -185,10 +274,16 @@ function dopKarta(x) {
 const dopDocas = (A, x) => (A.p && (!A.pd || x.t.o.slice(0, 10) <= A.pd) ? [el("p", "vystraha", dopT(A.p))] : []);
 const riadokDop = (n, t) => { const r = el("div", "dpr"); r.append(el("b", "", n), el("span", "", t)); return r; };
 function dopMesto(m, L) { const r = riadokDop(T`Po meste: ${m}`, [L.j != null && T`jeden lístok ${dopMena(L.j, L.e)}${L.m ? T`, platí ${L.m} min` : ""}`, L.d != null && T`denný ${dopMena(L.d, L.e)}`].filter(Boolean).join(" · ")); if (L.t) r.append(el("span", "", dopT(L.t))); if (L.u) r.append(ext(T("Lístky v meste"), L.u)); return r; }
+/* Appka na MHD v meste pri letisku. V telefóne len obchod, ktorý v ňom funguje, na počítači oba. */
+function dopAppka(k) {
+  const m = D.letiska[k]?.m, A = DOPR.appka(m); if (!A) return null; const ios = [A.ios, "App Store"], an = [A.android, "Google Play"], O = (jablko ? [ios] : /Android/.test(navigator.userAgent) ? [an] : [ios, an]).filter(o => o[0]); if (!O.length) return null;
+  const z = el("div", "dpz dpa"), r = el("div", "lisr"), t = el("div"), w = el("div", "kup"); t.append(el("b", "", T`Appka na dopravu: ${A.n}`), el("small", "", T`${m}: spoje a zastávky v telefóne`)); r.append(ik("mobil"), t);
+  for (const [u, n] of O) { const a = ext(O.length > 1 ? n : T("Stiahnuť appku"), u, "hl2 slabe"); a.setAttribute("aria-label", T`Stiahnuť ${A.n} z ${n}`); a.prepend(ik("mobil")); w.append(a); } z.append(r, w); return z;
+}
 /* Cesta z domu na letisko a po návrate domov. */
 function dopDoma(x) {
   const l = [...new Set([x.t.z, x.s.k])].filter(k => DOPR.DOP[k]); if (!l.length) return null; const k = riadkova("dom", T("Cesta na letisko a domov"));
-  for (const q of l) { const S0 = DOPR.spoje(q, dopDomov()), L = S0.some(s => s.ku) ? S0.filter(s => s.ku) : S0; k.append(el("p", "dpl", letisko(q)), ...L.map(s => dopSpoj(s))); k.append(...dopDocas(DOPR.DOP[q], x)); k.append(...[q === x.t.z && dopStav(dopNavrat(q, x.t.o.slice(11))), q === x.s.k && dopStav(dopPrilet(q, x.s.p.slice(11)))].filter(Boolean)); }
+  for (const q of l) { const S0 = DOPR.spoje(q, dopDomov()), L = S0.some(s => s.ku) ? S0.filter(s => s.ku) : S0; k.append(el("p", "dpl", letisko(q)), ...L.map(s => dopSpoj(s))); k.append(...dopDocas(DOPR.DOP[q], x)); { const ap = dopAppka(q); if (ap) k.append(ap); } k.append(...[q === x.t.z && dopStav(dopNavrat(q, x.t.o.slice(11))), q === x.s.k && dopStav(dopPrilet(q, x.s.p.slice(11)))].filter(Boolean)); }
   return k;
 }
 /* Krátka rada pre obrazovku Naživo: [linka, text, odkaz]. */
