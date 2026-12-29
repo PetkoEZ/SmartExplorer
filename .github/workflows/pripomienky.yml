@@ -1,9 +1,9 @@
-name: Pripomienky a strážca
+name: Pripomienky
 on:
   schedule: [{ cron: "6,26,46 * * * *" }]
   workflow_dispatch:
   push: { branches: [main], paths: [".github/workflows/pripomienky.yml", "pripomienky.js"] }
-permissions: { contents: write, actions: write }
+permissions: { contents: write }
 concurrency: pripomienky
 jobs:
   pripomienky:
@@ -19,7 +19,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node pripomienky.js
-        env: { GITHUB_TOKEN: "${{ github.token }}" }
       - name: Zapamätať odoslané
         run: |
           test -f stav-pripomienky.enc && git add stav-pripomienky.enc
