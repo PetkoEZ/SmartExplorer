@@ -1,1 +1,1 @@
-window.MEDZI=Object.assign(window.MEDZI||{},{"Zadar":{"kedy":"2026-12-31T13:35:36.699Z","t":{}}});
+window.MEDZI=Object.assign(window.MEDZI||{},{"Zadar":{"kedy":"2027-01-01T14:04:55.856Z","t":{}}});
