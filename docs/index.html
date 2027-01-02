@@ -22,7 +22,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="icon" href="ikona-192.png" sizes="192x192">
-<link rel="stylesheet" href="styl.css?v=58">
+<link rel="stylesheet" href="styl.css?v=59">
 <link rel="preload" as="script" href="data.js">
 </head>
 <body>
@@ -42,7 +42,7 @@
       <button type="button" id="detib"></button>
       <select id="bat" aria-label="Batožina"><option value="0">Malá taška</option><option value="1">+ kufrík 10 kg</option><option value="2">+ kufor 20 kg</option></select>
       <select id="spanie" aria-label="Ubytovanie"><option value="hotel">S hotelom</option><option value="hostel">Aj hostely</option><option value="bez">Bez ubytovania</option></select>
-      <select id="zorad" aria-label="Zoradiť"><option value="spolu">Najlacnejšie spolu</option><option value="cena">Najlacnejšie letenky</option><option value="datum">Najskôr</option><option value="hodin">Najviac času</option></select>
+      <select id="zorad" aria-label="Zoradiť"><option value="spolu">Najlacnejšie spolu</option><option value="cena">Najlacnejšie letenky</option><option value="zlava">Najväčšia zľava</option><option value="datum">Najskôr</option><option value="hodin">Najviac času</option></select>
       <span id="kedy" class="vik"></span><span id="dlzka" class="vik"></span>
     </div>
     <div class="pas" id="nalady" role="group" aria-label="Nálada"></div>
@@ -84,6 +84,7 @@
     <div class="pole"><span class="n">Odkiaľ</span><div class="cipy" id="odkial"></div><button type="button" id="ulet" class="odkazb">Zmeniť letiská</button></div>
     <input id="osob" type="hidden">
     <label class="pole"><span class="n">Letenka najviac (€/os.)</span><input id="max" type="number" inputmode="numeric" min="0" placeholder="bez limitu"></label>
+    <label class="pole"><span class="n">Zľava oproti bežnej cene trasy</span><select id="zlava"><option value="">hocijaká</option><option value="20">aspoň 20 %</option><option value="30">aspoň 30 %</option><option value="40">aspoň 40 %</option><option value="50">aspoň 50 %</option></select></label>
     <div class="pole vik"><span class="n">Deň odletu</span><div class="cipy uzke" id="odlet"></div></div>
     <div class="pole"><span class="n" id="fdatn">Kedy máte voľno</span><button type="button" id="fdat" class="polet" aria-describedby="fdatn"></button><input id="od" type="hidden"><input id="do" type="hidden"></div>
     <div class="dva">
@@ -121,43 +122,43 @@
   <div class="pd"><button id="breset" type="button">Vymazať filtre</button><button type="button" class="hl" data-zavri>Zobraziť</button></div>
 </dialog>
 <dialog id="panel" class="panel" aria-labelledby="paneln"><div class="ph"><h2 id="paneln"></h2><button type="button" class="kruh" data-zavri aria-label="Zavrieť"></button></div><div class="pt" id="panelt"></div></dialog>
-<script defer src="ucet-nastavenie.js?v=58"></script>
-<script defer src="chyby.js?v=58"></script>
-<script defer src="jadro.js?v=58"></script>
-<script defer src="en.js?v=58"></script>
-<script defer src="jazyk.js?v=58"></script>
-<script defer src="verzia.js?v=58"></script>
-<script defer src="fotky.js?v=58"></script>
-<script defer src="miesta.js?v=58"></script>
-<script defer src="rady.js?v=58"></script>
-<script defer src="rady-en.js?v=58"></script>
-<script defer src="ucet.js?v=58"></script>
-<script defer src="upozornenia.js?v=58"></script>
-<script defer src="doklady.js?v=58"></script>
-<script defer src="vyvojar.js?v=58"></script>
-<script defer src="trip.js?v=58"></script>
-<script defer src="okruh.js?v=58"></script>
-<script defer src="deti.js?v=58"></script>
-<script defer src="hotely.js?v=58"></script>
-<script defer src="predajca.js?v=58"></script>
-<script defer src="vycuc.js?v=58"></script>
-<script defer src="odchod.js?v=58"></script>
-<script defer src="miesto.js?v=58"></script>
-<script defer src="app.js?v=58"></script>
-<script defer src="program.js?v=58"></script>
-<script defer src="tlac.js?v=58"></script>
-<script defer src="mapaprogramu.js?v=58"></script>
-<script defer src="radypam.js?v=58"></script>
-<script defer src="pamat.js?v=58"></script>
-<script defer src="prevas.js?v=58"></script>
-<script defer src="oblubene.js?v=58"></script>
-<script defer src="hladaj.js?v=58"></script>
-<script defer src="formy.js?v=58"></script>
-<script defer src="naceste.js?v=58"></script>
-<script defer src="rozpocet.js?v=58"></script>
-<script defer src="fazy.js?v=58"></script>
-<script defer src="kroky.js?v=58"></script>
-<script defer src="navod.js?v=58"></script>
-<script defer src="okruhplan.js?v=58"></script>
+<script defer src="ucet-nastavenie.js?v=59"></script>
+<script defer src="chyby.js?v=59"></script>
+<script defer src="jadro.js?v=59"></script>
+<script defer src="en.js?v=59"></script>
+<script defer src="jazyk.js?v=59"></script>
+<script defer src="verzia.js?v=59"></script>
+<script defer src="fotky.js?v=59"></script>
+<script defer src="miesta.js?v=59"></script>
+<script defer src="rady.js?v=59"></script>
+<script defer src="rady-en.js?v=59"></script>
+<script defer src="ucet.js?v=59"></script>
+<script defer src="upozornenia.js?v=59"></script>
+<script defer src="doklady.js?v=59"></script>
+<script defer src="vyvojar.js?v=59"></script>
+<script defer src="trip.js?v=59"></script>
+<script defer src="okruh.js?v=59"></script>
+<script defer src="deti.js?v=59"></script>
+<script defer src="hotely.js?v=59"></script>
+<script defer src="predajca.js?v=59"></script>
+<script defer src="vycuc.js?v=59"></script>
+<script defer src="odchod.js?v=59"></script>
+<script defer src="miesto.js?v=59"></script>
+<script defer src="app.js?v=59"></script>
+<script defer src="program.js?v=59"></script>
+<script defer src="tlac.js?v=59"></script>
+<script defer src="mapaprogramu.js?v=59"></script>
+<script defer src="radypam.js?v=59"></script>
+<script defer src="pamat.js?v=59"></script>
+<script defer src="prevas.js?v=59"></script>
+<script defer src="oblubene.js?v=59"></script>
+<script defer src="hladaj.js?v=59"></script>
+<script defer src="formy.js?v=59"></script>
+<script defer src="naceste.js?v=59"></script>
+<script defer src="rozpocet.js?v=59"></script>
+<script defer src="fazy.js?v=59"></script>
+<script defer src="kroky.js?v=59"></script>
+<script defer src="navod.js?v=59"></script>
+<script defer src="okruhplan.js?v=59"></script>
 </body>
 </html>
